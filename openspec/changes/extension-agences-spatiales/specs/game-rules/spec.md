@@ -1,11 +1,15 @@
 ## ADDED Requirements
 
 ### Requirement: Option de l'extension Agences spatiales
-Une partie SHALL être créée avec ou sans l'option de l'extension « Agences spatiales », désactivée par défaut et gardée dans la partie et ses sauvegardes. Sans l'option, le jeu SHALL être celui du jeu de base ; avec l'option, il SHALL ajouter le contenu disponible de l'extension (jetons Signal, espèces et cartes de l'extension).
+Une partie SHALL être créée avec ou sans l'option de l'extension « Agences spatiales », désactivée par défaut et gardée dans la partie et ses sauvegardes. Sans l'option, le jeu SHALL être celui du jeu de base, mêmes tirages compris ; avec l'option, il SHALL imposer tout le contenu disponible de l'extension : partie en 4 manches avec agences et cartes Démarrage rapide, ajustement neutre à 2 joueurs, jetons Signal, espèces et cartes de l'extension.
 
 #### Scenario: Option désactivée
 - **WHEN** une partie est créée sans préciser l'option
-- **THEN** elle n'utilise ni jeton Signal, ni espèce, ni carte de l'extension
+- **THEN** elle se joue en 5 manches avec la carte Revenus de départ, sans agence, ni jeton Signal, ni espèce, ni carte de l'extension
+
+#### Scenario: Option activée
+- **WHEN** une partie est créée avec l'option
+- **THEN** elle se joue en 4 manches avec agences et cartes Démarrage rapide, sans possibilité de garder les 5 manches
 
 #### Scenario: Ancienne sauvegarde
 - **WHEN** le joueur charge une sauvegarde antérieure à l'extension

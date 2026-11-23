@@ -16,7 +16,7 @@ Les Glyphides SHALL faire partie des espèces tirées au sort (deux par partie, 
 - **THEN** les deux espèces sont tirées parmi les 6 espèces (5 du jeu de base et les Glyphides)
 
 ### Requirement: Jetons Glyphe
-Le jeu SHALL compter 35 jetons Glyphe : 7 symboles (lune sur fond gris, ampoule sur fond jaune, triangle sur fond orange, carré sur fond violet, rond sur fond rouge, étoile sur fond bleu, nuage sur fond vert) en 5 exemplaires. Un jeton face cachée montre un dos commun. Les jetons d'un joueur sont visibles de tous.
+Le jeu SHALL compter 35 jetons Glyphe : 7 symboles (lune sur fond gris, ampoule sur fond jaune, triangle sur fond orange, carré sur fond violet, rond sur fond rouge, étoile sur fond bleu, nuage sur fond vert) en 5 exemplaires. Un jeton a la forme d'un écusson ; face cachée, il montre le dos commun dessiné page 3 du livret de l'extension (écusson vert aux reflets clairs). Les jetons d'un joueur sont visibles de tous.
 
 #### Scenario: Pile face cachée
 - **WHEN** les Glyphides sont découvertes
