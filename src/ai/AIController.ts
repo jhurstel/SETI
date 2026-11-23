@@ -1,4 +1,5 @@
 import { Game, InteractionState, ObjectiveTile, Player, ProbeState, DiskName, SectorNumber, HistoryEntry, AlienBoardType, AutomaticInteraction, ChoiceInteractionType, Interaction } from '../core/types';
+import { AgencySystem } from '../systems/AgencySystem';
 import { CardSystem } from '../systems/CardSystem';
 import { ComputerSystem } from '../systems/ComputerSystem';
 import { ProbeSystem } from '../systems/ProbeSystem';
@@ -190,6 +191,30 @@ export class AIController {
             if (!best || value > best.value) best = { result, value };
         }
         return best!.result;
+    }
+
+    /**
+     * Mise en place de l'extension : le robot simule chaque agence avec chaque paire de cartes Démarrage rapide qui lui
+     * sont proposées (sa seule mise en place, sans voir celle des autres) et garde la mieux évaluée ; le Débutant et le
+     * niveau PASS prennent la première agence et les deux premières cartes, le Débutant une combinaison au hasard.
+     */
+    static bestSetupChoice(game: Game, player: Player): { agencyId: string; quickStartIds: string[] } {
+        const offer = requirePlayer(game, player.id).setupOffer!;
+        const pairs: string[][] = [];
+        offer.quickStartIds.forEach((a, i) => offer.quickStartIds.slice(i + 1).forEach(b => pairs.push([a, b])));
+        const options = offer.agencyIds.flatMap(agencyId => pairs.map(quickStartIds => ({ agencyId, quickStartIds })));
+        if (!AIBehavior.isStrategic(player)) {
+            return AIBehavior.getDifficulty(player) === 'EASY' ? options[Math.floor(random() * options.length)] : options[0];
+        }
+        let best: { option: { agencyId: string; quickStartIds: string[] }; value: number } | null = null;
+        for (const option of options) {
+            const chosen = AgencySystem.chooseSetup(game, player.id, option.agencyId, option.quickStartIds).updatedGame;
+            const resolved = AgencySystem.resolveSetup(chosen, player.id);
+            const followUp = this.processInteractionQueue(resolved.updatedGame, resolved.newPendingInteractions, 'ai-setup', player);
+            const value = AIEvaluator.evaluate(followUp.updatedGame, player.id);
+            if (!best || value > best.value) best = { option, value };
+        }
+        return best!.option;
     }
 
     /**

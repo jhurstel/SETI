@@ -15,12 +15,12 @@
 
 ## 3. Cartes Démarrage rapide, mise en place et neutres
 
-- [ ] 3.1 `DataLoader.loadQuickStart` : moitié haute (signaux d'une étoile, orbiteur, trace), moitié basse (bonus, revenu glissé) ; table des noms d'étoile ↔ secteurs (test du catalogue des 21 cartes)
-- [ ] 3.2 Poses de départ : signaux et orbiteur sans récompense, trace sur l'emplacement Découverte du plateau de droite avec son bonus (neutre : sans bonus) (tests)
-- [ ] 3.3 Marqueurs neutres : signaux (résolution, au plus 2, jamais couvrant, neutre 2e gardé en 1re position) et orbiteurs (premier orbiteur) (tests de la spec)
-- [ ] 3.4 Ajustement à 2 joueurs : 4 cartes révélées, moitiés hautes en neutre, défausse (test, partie à 3 sans neutre)
-- [ ] 3.5 Interaction `CHOOSING_SETUP` (une par joueur, hors tête de file, choix secrets dans `viewFor`) et `InteractionChoices.chooseSetup` ; `AgencySystem.resolveSetup` (Démarrage rapide, départ de l'agence, réservations une à une) ; passage à `PLAYING` (tests : choix incomplet refusé, ordre de résolution, réservations, partie reçue intacte)
-- [ ] 3.6 Robots : `ROBOT_HANDLERS.CHOOSING_SETUP` par simulation de la mise en place (test)
+- [x] 3.1 `DataLoader.loadQuickStart` : moitié haute (signaux d'une étoile, orbiteur, trace), moitié basse (bonus, revenu glissé) ; table des noms d'étoile ↔ secteurs (test du catalogue des 21 cartes)
+- [x] 3.2 Poses de départ : signaux et orbiteur sans récompense, trace sur l'emplacement Découverte du plateau de droite avec son bonus (neutre : sans bonus) (tests)
+- [x] 3.3 Marqueurs neutres : signaux (résolution, au plus 2, jamais couvrant, neutre 2e gardé en 1re position) et orbiteurs (premier orbiteur) (tests de la spec)
+- [x] 3.4 Ajustement à 2 joueurs : 4 cartes révélées, moitiés hautes en neutre, défausse (test, partie à 3 sans neutre)
+- [x] 3.5 Interaction `CHOOSING_SETUP` (une par joueur, hors tête de file, choix secrets dans `viewFor`) et `InteractionChoices.chooseSetup` ; `AgencySystem.resolveSetup` (Démarrage rapide, départ de l'agence, réservations une à une) ; passage à `PLAYING` (tests : choix incomplet refusé, ordre de résolution, réservations, partie reçue intacte)
+- [x] 3.6 Robots : `ROBOT_HANDLERS.CHOOSING_SETUP` par simulation de la mise en place (test)
 - [ ] 3.7 Interface : `SetupChoiceModal` (agences, Démarrage rapide, 4 cartes, neutres), choix en ligne simultanés (test de composant, test e2e d'une partie en ligne à deux avec l'extension)
 
 ## 4. Cadre des agences et skill `ajouter-agence`

@@ -1,4 +1,5 @@
-import { Card, Game, GamePhase, Player, Decks, Species, DataComputer, GAME_CONSTANTS, Technology, SectorType, GameLogEntry, LifeTraceType, NEUTRAL_MILESTONES, AlienBoardType, SignalType, Planet, GameOptions } from '../core/types';
+import { Card, Game, GamePhase, Player, Decks, Species, DataComputer, GAME_CONSTANTS, Technology, SectorType, GameLogEntry, LifeTraceType, NEUTRAL_MILESTONES, AlienBoardType, SignalType, Planet, GameOptions, Agency, QuickStartCard } from '../core/types';
+import { AgencySystem } from '../systems/AgencySystem';
 import { BoardManager } from './Board';
 import { CardSystem } from '../systems/CardSystem';
 import { Logger } from '../core/Logger';
@@ -16,6 +17,15 @@ export const PLAYER_COLORS = ['#4a90e2', '#ff6b6b', '#ffd700', '#4caf50'];
 const CARD_FILES = ['main', 'mascamites', 'anomalies', 'oumuamua', 'centauriens', 'exertiens'] as const;
 type CardFile = typeof CARD_FILES[number];
 
+/** Données de règles figées (agences, cartes Démarrage rapide) : partagées entre les copies de la partie */
+function deepFrozen<T>(value: T): T {
+  if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.values(value).forEach(deepFrozen);
+    Object.freeze(value);
+  }
+  return value;
+}
+
 export class GameFactory {
   /**
    * Crée une nouvelle partie
@@ -23,7 +33,8 @@ export class GameFactory {
   static async createGame(playerNames: string[], humanIsFirstPlayer: boolean = true, seed: number = newSeed(), options: GameOptions = {}): Promise<Game> {
     // Cartes lues d'abord : la mise en place tire ensuite sans interruption (pas d'await entre deux tirages)
     const cards = await this.loadAllCards();
-    return this.createGameFromCards(cards, playerNames, humanIsFirstPlayer, seed, options);
+    const material = options.expansion ? await DataLoader.loadExpansion() : undefined;
+    return this.createGameFromCards(cards, playerNames, humanIsFirstPlayer, seed, options, material);
   }
 
   /** Fichiers des cartes (base et espèces), lus en parallèle */
@@ -33,7 +44,8 @@ export class GameFactory {
   }
 
   /** Partie créée à partir des cartes lues, synchrone ; l'état du générateur atteint est noté dans `rngState` */
-  private static createGameFromCards(cards: Record<CardFile, Card[]>, playerNames: string[], humanIsFirstPlayer: boolean, seed: number, options: GameOptions): Game {
+  private static createGameFromCards(cards: Record<CardFile, Card[]>, playerNames: string[], humanIsFirstPlayer: boolean, seed: number, options: GameOptions,
+    material?: { agencies: Agency[]; quickStarts: QuickStartCard[] }): Game {
     const expansion = options.expansion === true;
     // Toute la mise en place (et la suite de la partie) découle de la graine
     seedRandom(seed);
@@ -96,7 +108,15 @@ export class GameFactory {
       gameLog,
       neutralMilestonesAvailable,
       isSpeciesDiscovered: false,
-      ...(expansion ? { options: { expansion: true } } : {})
+      ...(expansion ? { options: { expansion: true } } : {}),
+      // Matériel de l'extension : agences et cartes Démarrage rapide figées, partagées par les copies de la partie
+      ...(expansion && material ? {
+        expansion: {
+          agencies: deepFrozen(material.agencies),
+          quickStarts: material.quickStarts.map(deepFrozen),
+          quickStartCatalog: deepFrozen(material.quickStarts),
+        },
+      } : {}),
     };
 
     // Les tirages suivants (premier joueur, initializeGame) reprennent de cet état
@@ -237,6 +257,11 @@ export class GameFactory {
 
     // Mélanger les technologies et appliquer les bonus de pile
     this.shuffleTechnologies(updatedGame);
+
+    // Extension : marqueurs neutres (2 joueurs), puis agences et cartes Démarrage rapide proposées à chacun
+    if (updatedGame.expansion) {
+      AgencySystem.dealSetup(updatedGame).forEach(log => Logger.log(updatedGame, log));
+    }
 
     Logger.log(updatedGame, "--- PHASE DE RÉSERVATION ---");
 

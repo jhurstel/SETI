@@ -11,3 +11,4 @@ export * from './model/game';
 export * from './model/interactions';
 export * from './model/constants';
 export * from './model/ai';
+export * from './model/agencies';

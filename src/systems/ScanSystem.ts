@@ -8,6 +8,7 @@ import { ProbeSystem } from './ProbeSystem';
 import { CardSystem } from './CardSystem';
 import { uniqueId } from '../core/ids';
 import { requirePlayer } from '../core/players';
+import { MAX_NEUTRAL_SIGNALS, NEUTRAL_ID } from '../core/expansion';
 import { playerText } from '../core/historyText';
 
 type ScanSectorSelection = Extract<InteractionState, { type: 'SELECTING_SCAN_SECTOR' }>;
@@ -31,6 +32,12 @@ const SIGNAL_TRIGGERS: Partial<Record<SectorType, string>> = {
   [SectorType.YELLOW]: 'GAIN_ON_YELLOW_SIGNAL',
   [SectorType.RED]: 'GAIN_ON_RED_SIGNAL',
   [SectorType.BLUE]: 'GAIN_ON_BLUE_SIGNAL',
+};
+
+/** Nom (partiel) de chaque étoile dans le nom de son secteur du plateau */
+const STAR_NAMES: Partial<Record<SectorType, string>> = {
+  [SectorType.VEGA]: 'Véga', [SectorType.PICTORIS]: 'Pictoris', [SectorType.KEPLER]: 'Kepler', [SectorType.VIRGINIS]: 'Virginis',
+  [SectorType.BARNARD]: 'Barnard', [SectorType.PROXIMA]: 'Proxima', [SectorType.PROCYON]: 'Procyon', [SectorType.SIRIUS]: 'Sirius',
 };
 
 export class ScanSystem {
@@ -155,6 +162,33 @@ export class ScanSystem {
     return { updatedGame, logs, bonuses, sourcedBonuses };
   }
 
+  /** Secteur d'une étoile (signal « Kepler 22 »…, cartes Démarrage rapide) ; undefined pour une autre portée */
+  static starSector(game: Game, scope: SectorType): Sector | undefined {
+    const name = STAR_NAMES[scope];
+    return name ? game.board.sectors.find(s => s.name.includes(name)) : undefined;
+  }
+
+  /**
+   * Signaux de départ (cartes Démarrage rapide, extension) : marqués dans le secteur de l'étoile sans aucune récompense
+   * (ni donnée, ni PV, ni résolution du secteur). `ownerId` : un joueur ou le neutre (au plus 2 marqueurs neutres par
+   * secteur). Rend le message de l'historique (sans le nom du joueur).
+   */
+  static placeStartSignals(game: Game, ownerId: string, scope: SectorType, amount: number): { updatedGame: Game; message: string } {
+    const updatedGame = cloneGame(game);
+    const sector = this.starSector(updatedGame, scope);
+    if (!sector) return { updatedGame: game, message: '' };
+    const allowed = ownerId === NEUTRAL_ID ? Math.max(0, MAX_NEUTRAL_SIGNALS - sector.signals.filter(s => s.markedBy === NEUTRAL_ID).length) : amount;
+    let placed = 0;
+    for (const signal of sector.signals) {
+      if (placed >= Math.min(amount, allowed)) break;
+      if (signal.marked) continue;
+      signal.marked = true;
+      signal.markedBy = ownerId;
+      placed++;
+    }
+    return { updatedGame, message: `marque ${placed} signal${placed > 1 ? 'aux' : ''} ${sector.color} dans le secteur ${sector.name} (sans récompense)` };
+  }
+
   /**
    * Vérifie si un secteur est couvert
    */
@@ -198,10 +232,11 @@ export class ScanSystem {
     const sourcedBonuses: Bonus = {};
     const newPendingInteractions: { interaction: InteractionState, playerId: string }[] = [];
     const majorities = this.calculateMajorities(sector);
-    if (majorities.length === 0) {
+    // Marqueurs neutres (extension) : comptés comme un autre joueur, mais le neutre ne couvre jamais le secteur
+    const winnerId = majorities.find(m => m.playerId !== NEUTRAL_ID)?.playerId;
+    if (!winnerId) {
       return { updatedGame, logs: [], bonuses: {}, newPendingInteractions: [] };
     }
-    const winnerId = majorities[0].playerId;
 
     let winner = updatedGame.players.find(p => p.id === winnerId);
     if (winner) {

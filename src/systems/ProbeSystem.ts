@@ -1276,6 +1276,32 @@ export class ProbeSystem {
   /**
    * Vérifie si un joueur a une présence (orbiteur ou atterrisseur) sur une planète ou ses lunes
    */
+  /**
+   * Orbiteur de départ (cartes Démarrage rapide, extension) : posé autour de la planète sans payer ni gagner sa
+   * récompense, à la place du prochain orbiteur. `ownerId` : un joueur (sa sonde, en orbite) ou le neutre (sur la planète
+   * seulement, sans compter pour personne). Rend le message de l'historique (sans le nom du joueur).
+   */
+  static placeStartOrbiter(game: Game, ownerId: string, planetId: string): { updatedGame: Game; message: string } {
+    const updatedGame = cloneGame(game);
+    const planet = updatedGame.board.planets.find(p => p.id === planetId);
+    if (!planet) return { updatedGame: game, message: '' };
+    const solarSystem = updatedGame.board.solarSystem;
+    const position = getObjectPosition(planetId, solarSystem.rotationAngleLevel1, solarSystem.rotationAngleLevel2, solarSystem.rotationAngleLevel3, solarSystem.extraCelestialObjects)!;
+    const probe: Probe = {
+      id: `probe_${uniqueId()}_${ownerId}`,
+      ownerId,
+      position: { x: 0, y: 0 },
+      solarPosition: { disk: position.disk, sector: position.absoluteSector, level: 0 },
+      state: ProbeState.IN_ORBIT,
+      planetId,
+      isOrbiter: true,
+      isLander: false,
+    };
+    planet.orbiters.push(probe);
+    updatedGame.players.find(p => p.id === ownerId)?.probes.push(probe);
+    return { updatedGame, message: `place un orbiteur autour de ${planet.name} (sans récompense)` };
+  }
+
   static hasPresenceOnPlanet(game: Game, playerId: string, planetId: string): boolean {
     let planet = game.board.planets.find(p => p.id === planetId);
     if (!planet && planetId === 'oumuamua') {

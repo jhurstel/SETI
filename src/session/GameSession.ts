@@ -1,4 +1,6 @@
 import { acceptsChoice, ChoiceFor, ChoiceInteractionType, Game, GamePhase, HistoryEntry, Interaction, InteractionState, InteractionType, isAutomaticInteraction, isSkippable } from '../core/types';
+import { AgencySystem } from '../systems/AgencySystem';
+import { isExpansion } from '../core/expansion';
 import { GameEngine } from '../engine/Game';
 import { BaseAction } from '../actions/Action';
 import { LaunchProbeAction } from '../actions/LaunchProbeAction';
@@ -145,7 +147,8 @@ const CHOICE_HANDLERS: { [T in ChosenInteractionType]: ChoiceHandler<T> } = {
   USING_SIGNAL_TOKEN: (c, active, choice) => InteractionChoices.spendSignalToken(c.base, c.playerId, active, choice.cardId ?? wrongChoice()),
   RESERVING_CARD: (c, active, choice) => {
     const result = InteractionChoices.reserveCards(c.base, c.playerId, active, choice.cardIds);
-    if (result.error || c.game.phase !== GamePhase.SETUP) return result;
+    // Mise en place : au joueur suivant une fois toutes ses réservations faites (agences de l'extension : plusieurs)
+    if (result.error || c.game.phase !== GamePhase.SETUP || result.nextInteraction) return result;
     // Mise en place : la réservation faite, au joueur suivant
     c.outcome.add(result.historyEntries);
     const setup = TurnManager.advanceSetup(result.updatedGame);
@@ -221,6 +224,11 @@ export class GameSession {
           return { game, entries: [], notifications: [] };
         case 'SETUP_RESERVED': {
           outcome.add(step.historyEntries);
+          // Extension : `settle` passe au joueur suivant une fois toutes les réservations de l'agence faites
+          if (isExpansion(step.updatedGame)) {
+            updated = step.updatedGame;
+            break;
+          }
           const setup = TurnManager.advanceSetup(step.updatedGame);
           outcome.add(setup.historyEntries);
           updated = setup.updatedGame;
@@ -262,6 +270,14 @@ export class GameSession {
       if (command.type === 'SKIP') return this.skip(game, active);
       if (command.type === 'MOVE_PROBE' && active.type === 'MOVING_PROBE') return this.moveProbe(game, playerId, command, outcome);
       refuse("Terminez d'abord l'action en cours");
+    }
+
+    // Mise en place de l'extension : chaque joueur choisit son agence et ses cartes Démarrage rapide, quel que soit le tour
+    if (command.type === 'SETUP_CHOICE') {
+      if (game.phase !== GamePhase.SETUP) refuse('La mise en place est terminée');
+      const res = AgencySystem.chooseSetup(game, playerId, command.agencyId, command.quickStartIds);
+      if (res.error) refuse(res.error);
+      return res.updatedGame;
     }
 
     const current = game.players[game.currentPlayerIndex];
@@ -430,6 +446,35 @@ export class GameSession {
         outcome.add(turn.turnEntries);
         current = { ...turn.updatedGame, endingTurn: false };
         continue;
+      }
+
+      if (current.phase === GamePhase.SETUP && isExpansion(current)) {
+        // Robots : leur choix de mise en place, par la même opération que le joueur humain
+        const robot = AgencySystem.playersToChoose(current).find(p => p.type === 'robot');
+        if (robot) {
+          const choice = AIController.bestSetupChoice(current, robot);
+          current = AgencySystem.chooseSetup(current, robot.id, choice.agencyId, choice.quickStartIds).updatedGame;
+          continue;
+        }
+        // Humains qui n'ont pas encore choisi : la fenêtre de mise en place les attend
+        if (AgencySystem.playersToChoose(current).length > 0) return current;
+        if (!AgencySystem.isSetupResolved(current)) {
+          const res = AgencySystem.resolveSetup(current);
+          outcome.add(res.historyEntries);
+          current = InteractionQueue.enqueue(res.updatedGame, res.newPendingInteractions);
+          continue;
+        }
+        // Réservations de l'agence, joueur après joueur (aucune : au suivant)
+        const player = current.players[current.currentPlayerIndex];
+        const left = AgencySystem.setupReservationsLeft(current, player);
+        if (left === 0) {
+          const setup = TurnManager.advanceSetup(current);
+          outcome.add(setup.historyEntries);
+          current = setup.updatedGame;
+          continue;
+        }
+        if (player.type === 'human') return InteractionQueue.set(current, { type: 'RESERVING_CARD', count: left, selectedCards: [] });
+        return current;
       }
 
       if (current.phase === GamePhase.SETUP) {

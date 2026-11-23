@@ -1,4 +1,6 @@
 import React from 'react';
+import { NEUTRAL_MARKER_COLOR } from '../markerOwner';
+import { NEUTRAL_ID } from '../../core/expansion';
 import { SLOT_COLORS } from '../styles/slotColors';
 import { ActionType, Game, Planet, ProbeState, InteractionState } from '../../core/types';
 import { tutorialAllows, useTutorialFocus } from '../tutorialFocus';
@@ -134,7 +136,7 @@ export const PlanetIcon: React.FC<PlanetIconProps> = ({ id, size, planetData, ga
               }}
               onMouseLeave={() => setHoveredSlot(null)}
             >
-              <circle r="10" fill={player?.color || 'rgba(0,0,0,0.5)'} stroke="rgba(255,255,255,0.9)" strokeWidth="1.5" />
+              <circle r="10" fill={player?.color || (probe?.ownerId === NEUTRAL_ID ? NEUTRAL_MARKER_COLOR : 'rgba(0,0,0,0.5)')} stroke="rgba(255,255,255,0.9)" strokeWidth="1.5" />
               {!player && (
                 <g transform="scale(0.8)">
                   <SvgBonus bonus={bonus} />
@@ -333,7 +335,7 @@ export const PlanetIcon: React.FC<PlanetIconProps> = ({ id, size, planetData, ga
                         <>
                           <circle
                             r={orbiterCircleRadius}
-                            fill={player?.color || '#222'}
+                            fill={player?.color || (probe?.ownerId === NEUTRAL_ID ? NEUTRAL_MARKER_COLOR : '#222')}
                             stroke="#fff"
                             strokeWidth="1.5"
                             style={{
@@ -401,7 +403,7 @@ export const PlanetIcon: React.FC<PlanetIconProps> = ({ id, size, planetData, ga
                         <>
                           <circle
                             r={landerCircleRadius}
-                            fill={player?.color || 'rgba(0,0,0,0.6)'}
+                            fill={player?.color || (probe?.ownerId === NEUTRAL_ID ? NEUTRAL_MARKER_COLOR : 'rgba(0,0,0,0.6)')}
                             stroke="rgba(255,255,255,0.8)"
                             strokeWidth="1.5"
                             style={{

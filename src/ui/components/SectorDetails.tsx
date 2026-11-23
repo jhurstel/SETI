@@ -1,4 +1,5 @@
 import React from 'react';
+import { markerOwner } from '../markerOwner';
 import { signalSlotState } from './signalSlotState';
 import { tutorialAllows, useTutorialFocus } from '../tutorialFocus';
 import { SlotTooltip } from './SlotTooltip';
@@ -147,7 +148,7 @@ export const SectorDetails: React.FC<SectorDetailsProps> = ({ game, interactionS
           const angle = firstSlotAngle + (idx * slotSpacing);
           const pos = polarToCartesian(100, 100, slotRadius, angle);
 
-          const player = signal.markedBy ? game.players.find(p => p.id === signal.markedBy) : null;
+          const player = markerOwner(game, signal.markedBy);
 
           const isWhiteSlot = signal.type === SignalType.OTHER;
           const strokeColor = isWhiteSlot ? '#ffffff' : color;

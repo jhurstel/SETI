@@ -28,4 +28,6 @@ export type Command =
   | { type: 'CHOOSE'; choice: Choice }
   | { type: 'SKIP' }
   // Tour
-  | { type: 'END_TURN' };
+  | { type: 'END_TURN' }
+  // Mise en place de l'extension (tous les joueurs choisissent en même temps, en secret)
+  | { type: 'SETUP_CHOICE'; agencyId: string; quickStartIds: string[] };

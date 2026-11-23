@@ -17,6 +17,7 @@ const SOURCES = ['src', 'server'];
 
 /** Systèmes de règles mutuellement récursifs (seul cycle admis) */
 const ALLOWED_CYCLE = new Set([
+  'src/systems/AgencySystem.ts',
   'src/systems/CardSystem.ts',
   'src/systems/PlayCardEffects.ts',
   'src/systems/ProbeSystem.ts',

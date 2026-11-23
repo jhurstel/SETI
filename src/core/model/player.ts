@@ -3,6 +3,7 @@ import type { AIDifficulty } from './ai';
 import type { LifeTrace, Probe, Technology } from './board';
 import type { Card, CardEffect, Mission } from './cards';
 import type { GlyphSymbol } from './enums';
+import type { AgencyState, SetupOffer } from './agencies';
 
 export interface Player {
   id: string;
@@ -45,6 +46,10 @@ export interface Player {
   revenueSignalTokens?: number;
   /** Jetons Glyphe non posés (Glyphides) */
   glyphs: GlyphSymbol[];
+  /** Extension : agences et cartes Démarrage rapide proposées, puis choisies (cachées aux autres jusqu'à ce que tous aient choisi) */
+  setupOffer?: SetupOffer;
+  /** Extension : agence du joueur et son état */
+  agency?: AgencyState;
 }
 
 export interface DataComputer {

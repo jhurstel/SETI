@@ -1,5 +1,7 @@
 import { Card, CardType, FreeActionType, SectorType, RevenueType, CardEffect, TechnologyCategory, LifeTraceType, CostType } from './types';
 import { trace } from './trace';
+import { parseAgencies, parseQuickStarts } from './expansionData';
+import type { Agency, QuickStartCard } from './types';
 
 /** Lit un fichier de données (chemin relatif à public/, ex. « cards/main.csv ») */
 export type TextReader = (path: string) => Promise<string>;
@@ -31,6 +33,20 @@ export class DataLoader {
     } catch (error) {
       trace.error(`Impossible de charger les cartes depuis ${path}`, error);
       return [];
+    }
+  }
+
+  /** Matériel de l'extension « Agences spatiales » : agences et cartes Démarrage rapide (vide si un fichier manque) */
+  static async loadExpansion(): Promise<{ agencies: Agency[]; quickStarts: QuickStartCard[] }> {
+    try {
+      const [agencyText, quickStartText] = await Promise.all([this.readText('agencies/agencies_ext1.csv'), this.readText('cards/early_start_ext1.csv')]);
+      const agencies = parseAgencies(agencyText);
+      const quickStarts = parseQuickStarts(quickStartText);
+      [...agencies.errors, ...quickStarts.errors].forEach(error => trace.error(`Extension : élément non reconnu (${error})`));
+      return { agencies: agencies.agencies, quickStarts: quickStarts.cards };
+    } catch (error) {
+      trace.error("Impossible de charger le matériel de l'extension", error);
+      return { agencies: [], quickStarts: [] };
     }
   }
 

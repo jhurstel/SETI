@@ -29,6 +29,7 @@ import { PassModal } from './modals/PassModal';
 import { DiscardCardIcon, ResourceIcon, ResourceIconKind, SignalGainIcon } from './components/GameIcons';
 import { ReservationIcon } from './components/ObjectiveSymbol';
 import { CardPickModal } from './modals/CardPickModal';
+import { SetupChoiceModal } from './modals/SetupChoiceModal';
 import { setActiveTooltip } from './tooltipStore';
 import { TooltipLayer } from './TooltipLayer';
 import { ObjectiveBoardUI } from './ObjectiveBoardUI';
@@ -964,6 +965,14 @@ export const BoardUI: React.FC = () => {
       {interactionState.type === 'CHOOSING_MEDIA_OR_MOVE' && (
         <MediaOrMoveModal onChoice={(choice: 'MEDIA' | 'MOVE') => choose({ kind: 'MEDIA_OR_MOVE', choice })} />
       )}
+
+      {/* Mise en place de l'extension : agence et cartes Démarrage rapide (choix secret, en même temps que les autres) */}
+      {game.phase === GamePhase.SETUP && (() => {
+        const chooser = game.players.find(p => p.type === 'human' && p.setupOffer && !p.setupOffer.chosen);
+        return chooser && (
+          <SetupChoiceModal game={game} player={chooser} onConfirm={(agencyId, quickStartIds) => run({ type: 'SETUP_CHOICE', agencyId, quickStartIds })} />
+        );
+      })()}
 
       {/* Jeton Signal pendant l'action Scanner (extension) : une carte de plus de la rangée */}
       {interactionState.type === 'USING_SIGNAL_TOKEN' && (

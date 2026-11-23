@@ -61,7 +61,16 @@ export function viewFor(game: Game, viewerId: string): Game {
     if (!finalScoring) player.danger = ScoreManager.exertienTrackDanger(game, player);
     player.playedCards = hideCards(player.playedCards, card => finalScoring || card.type !== CardType.EXERTIEN);
     player.probes.forEach(probe => { if (probe.specimen) probe.specimen = { bonus: {} }; });
+    // Extension : agences et cartes Démarrage rapide proposées aux autres, et leur choix tant que tous n'ont pas choisi
+    if (player.setupOffer) {
+      const allChosen = game.players.every(p => !p.setupOffer || p.setupOffer.chosen);
+      player.setupOffer = allChosen && player.setupOffer.chosen
+        ? { agencyIds: [], quickStartIds: [], chosen: player.setupOffer.chosen }
+        : { agencyIds: [], quickStartIds: [], ...(player.setupOffer.chosen ? { chosen: { agencyId: '', quickStartIds: [] } } : {}) };
+    }
   });
+  // Pioche des cartes Démarrage rapide : face cachée
+  if (view.expansion) view.expansion.quickStarts = [];
 
   // Spécimens Mascamites face cachée sur Jupiter et Saturne : visibles seulement par un joueur qui les a regardés
   // (en en prélevant ou en en étudiant un) ou qui est en train d'en choisir un ; celui d'une capsule, par son propriétaire

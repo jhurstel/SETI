@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { markerOwner } from './markerOwner';
 import { tutorialAllows, useTutorialFocus } from './tutorialFocus';
 import { useFoldablePanel } from './hooks/useFoldablePanel';
 import { SlotTooltipContent } from './solar/slotTooltip';
@@ -148,10 +149,10 @@ const PlanetBoardUIView: React.FC<PlanetBoardUIProps> = ({ game, interactionStat
         return (
             <div className="planet-probe-owners">
                 {rows.map(row => row.probes.length === 0 ? <div key={row.kind} className="planet-probe-row empty" aria-hidden="true" /> : (
-                    <div key={row.kind} className="planet-probe-row" aria-label={`${row.label} : ${row.probes.map(p => game.players.find(pl => pl.id === p.ownerId)?.name).join(', ')}`}>
+                    <div key={row.kind} className="planet-probe-row" aria-label={`${row.label} : ${row.probes.map(p => markerOwner(game, p.ownerId)?.name).join(', ')}`}>
                         {row.kind === 'orbit' ? <OrbiterIcon size={13} /> : <LanderIcon size={13} />}
                         {row.probes.map(probe => (
-                            <span key={probe.id} className="planet-probe-dot" style={{ background: game.players.find(p => p.id === probe.ownerId)?.color ?? '#888' }} />
+                            <span key={probe.id} className="planet-probe-dot" style={{ background: markerOwner(game, probe.ownerId)?.color ?? '#888' }} />
                         ))}
                     </div>
                 ))}

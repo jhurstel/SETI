@@ -117,6 +117,7 @@ export const BonusIcons: React.FC<{ bonus?: Bonus | null; size?: number; empty?:
     if (bonus.speciesCard) add('speciesCard', <ResourceIcon kind="alienCard" amount={bonus.speciesCard} size={size} />, amountLabel(bonus.speciesCard, 'Carte Alien', 'Cartes Alien'));
     if (bonus.token && bonus.token > 0) add('token', <ResourceIcon kind="token" amount={bonus.token} size={size} />, amountLabel(bonus.token, 'Jeton Oumuamua', 'Jetons Oumuamua'));
     if (bonus.data) add('data', <ResourceIcon kind="data" amount={bonus.data} size={size} />, amountLabel(bonus.data, 'Donnée'));
+    if (bonus.signalToken) add('signalToken', <ResourceIcon kind="signalToken" amount={bonus.signalToken} size={size} />, amountLabel(bonus.signalToken, 'Jeton Signal', 'Jetons Signal'));
     if (bonus.movements) add('movements', <ResourceIcon kind="movement" amount={bonus.movements} size={size} />, amountLabel(bonus.movements, 'Déplacement'));
     if (bonus.revenue) addRepeated('revenue', bonus.revenue, <ReservationIcon size={size} />, 'Réservation');
     if (bonus.probe) addRepeated('probe', bonus.probe, <ActionHexIcon kind="launch" size={size + 2} />, 'Sonde');
@@ -130,7 +131,7 @@ export const BonusIcons: React.FC<{ bonus?: Bonus | null; size?: number; empty?:
       if (signal) addRepeated(`signal-${i}`, s.amount, <SignalGainIcon color={signal.color} badge={signal.badge} size={size + 2} />, `Signal ${SIGNAL_TARGETS[s.scope] ?? `(${s.scope})`}`);
     });
     rest.signals = otherSignals.length > 0 ? otherSignals : undefined;
-    delete rest.speciesCard; delete rest.token;
+    delete rest.speciesCard; delete rest.token; delete rest.signalToken;
     delete rest.probe; delete rest.landing; delete rest.scan; delete rest.rotation; delete rest.technologies;
     delete rest.pv; delete rest.credits; delete rest.energy; delete rest.media; delete rest.data; delete rest.movements; delete rest.revenue; delete rest.card; delete rest.anycard;
     (bonus.lifetraces || []).forEach((l, i) => {

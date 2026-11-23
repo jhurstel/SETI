@@ -5,6 +5,7 @@ import { ActionType, EventType, GamePhase } from './enums';
 import type { InteractionState } from './interactions';
 import type { Player } from './player';
 import type { Species } from './species';
+import type { Agency, QuickStartCard } from './agencies';
 
 export interface GameLogEntry {
   id: string;
@@ -68,6 +69,17 @@ export interface Game {
   strictUndo?: boolean;
   /** Options de la partie choisies à la création (absentes : jeu de base) */
   options?: GameOptions;
+  /** Matériel de l'extension (partie avec l'option) : agences (figées, partagées) et pioche des cartes Démarrage rapide */
+  expansion?: ExpansionMaterial;
+}
+
+/** Matériel de l'extension « Agences spatiales » gardé dans la partie */
+export interface ExpansionMaterial {
+  agencies: Agency[];
+  /** Cartes Démarrage rapide pas encore distribuées (face cachée) */
+  quickStarts: QuickStartCard[];
+  /** Toutes les cartes Démarrage rapide (pour retrouver celles distribuées) */
+  quickStartCatalog: QuickStartCard[];
 }
 
 /** Options d'une partie, fixées à la création */

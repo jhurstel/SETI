@@ -446,21 +446,7 @@ export class ResourceSystem {
               if (sector) targetSectorId = sector.id;
             }
           } else {
-            let searchName = '';
-            switch (signalBonus.scope) {
-              case SectorType.VEGA: searchName = 'Véga'; break;
-              case SectorType.PICTORIS: searchName = 'Pictoris'; break;
-              case SectorType.KEPLER: searchName = 'Kepler'; break;
-              case SectorType.VIRGINIS: searchName = 'Virginis'; break;
-              case SectorType.BARNARD: searchName = 'Barnard'; break;
-              case SectorType.PROXIMA: searchName = 'Proxima'; break;
-              case SectorType.PROCYON: searchName = 'Procyon'; break;
-              case SectorType.SIRIUS: searchName = 'Sirius'; break;
-            }
-            if (searchName) {
-              const sector = updatedGame.board.sectors.find(s => s.name.includes(searchName));
-              if (sector) targetSectorId = sector.id;
-            }
+            targetSectorId = ScanSystem.starSector(updatedGame, signalBonus.scope)?.id ?? targetSectorId;
           }
 
           if (targetSectorId) {

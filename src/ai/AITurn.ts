@@ -1,4 +1,6 @@
 import { Game, Player, ActionType, GamePhase, ProbeState, DiskName, SectorNumber, HistoryEntry, InteractionState, AIDecision, Card, GAME_CONSTANTS } from '../core/types';
+import { AgencySystem } from '../systems/AgencySystem';
+import { isExpansion } from '../core/expansion';
 import { GameEngine } from '../engine/Game';
 import { TurnManager } from '../engine/TurnManager';
 import { InteractionResolver } from '../engine/InteractionResolver';
@@ -154,6 +156,8 @@ export class AITurn {
   }
 
   private static reserveForSetup(game: Game, player: Player): AIStep {
+    // Extension : réservations de l'agence, une à la fois, une fois la mise en place résolue (la session passe ensuite)
+    if (isExpansion(game) && AgencySystem.setupReservationsLeft(game, player) === 0) return { kind: 'WAIT' };
     const cardId = AIBehavior.decideReservation(game, player);
     if (!cardId) return { kind: 'WAIT' };
 
