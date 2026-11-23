@@ -29,7 +29,7 @@ L'extension doit laisser le jeu de base identique, robots compris, quand l'optio
 
 ### Cartes Démarrage rapide (core)
 - `early_start_ext1.csv` (colonnes du paquet, `Id;Nom` remplis) : `DataLoader.loadQuickStart` découpe le nom en **moitié haute** (`Signaux <étoile>` → `{ startSignals: { sector, amount } }`, `Orbiteur <planète> (sans gagner les bonus)` → `{ startOrbiter: planetId }`, `Trace <couleur>` → `{ startLifeTrace: color }`) et **moitié basse** (`Bonus` habituel : PV, Médias, Crédit, Énergie, Pioche, Donnée, Jeton Signal ; `Augmentez vos revenus de 1 <ressource> grâce à cette carte` → `{ revenueTuck: RevenueType }`, la carte reste sous les revenus). Les noms d'étoile du CSV sont rapprochés des noms de secteurs (`Kepler-22` ↔ `Kepler 22`, `l'Etoile de Barnard` ↔ `Barnard's Star`, `Proxima du Centaure`, `Vega`…) par une table explicite testée.
-- Pose sans récompense : `ScanSystem.placeStartSignal`, `ProbeSystem.placeStartOrbiter`, `SpeciesSystem.placeStartLifeTrace` (emplacement Découverte de la couleur sur le plateau Alien de droite, `isFirstBoard: false`, sans bonus ni choix ; trace neutre au même endroit). Un secteur rempli à la mise en place n'est pas résolu (impossible en pratique : 2 marqueurs par carte).
+- Pose sans récompense : `ScanSystem.placeStartSignal`, `ProbeSystem.placeStartOrbiter`, `SpeciesSystem.placeStartLifeTrace` (emplacement Découverte de la couleur sur le plateau Alien de droite, `isFirstBoard: false`, sans choix ; le joueur gagne le bonus de l'emplacement, 3 PV et 1 Média ; trace neutre au même endroit, bonus gagné par personne). Un secteur rempli à la mise en place n'est pas résolu (impossible en pratique : 2 marqueurs par carte).
 
 ### Agences (core, systems)
 - `public/agencies/agencies_ext1.csv` reçoit deux colonnes de code, `Code passif` et `Code action`, remplies comme `Contrainte` pour les cartes (skill `ajouter-agence`). `Départ` et `Revenus` utilisent la syntaxe de bonus existante, plus `Réservation(s)` et `Jeton Futurespan`. La ligne Futurespan a été corrigée par l'utilisateur (revenus « 2 Crédits + 1 Énergie + 1 Pioche »).
@@ -70,6 +70,7 @@ L'extension doit laisser le jeu de base identique, robots compris, quand l'optio
 - `SpeciesSystem.setupGlyphides` à la découverte ; `takeGlyph` appelé par `ScanSystem` (gagnant de la couverture), `ProbeSystem` (orbite, atterrissage, lunes comprises), `TechnologySystem` (dessus d'une pile), `processBonuses` (`glyphToken`, infini réapprovisionné depuis la pile).
 - Déchiffrer : action gratuite `DECIPHER_GLYPH { symbol, slotIndex }`, `canDecipher` / `decipherGlyph`.
 - Symboles des cartes : ressource de l'emplacement déchiffré, rien sinon (historique, `lostBonusWarning` avant une défausse sans effet). Choix « A OU B » : interaction de choix existante si elle convient, sinon `Bonus.choice`.
+- Noms des cartes : suites fixes de 3 à 5 symboles Glyphe tirées une fois pour toutes (hors partie) et écrites dans la colonne `Nom` de `glyphides.csv` (ex. `Lune Triangle Etoile`), dessinées en écussons sur la face (`CardFace`) et dans le glossaire ; l'historique les écrit en mots.
 - Codage `glyphides.csv` (skill `modifier-carte`) avec les déclencheurs existants ; décompte `ScoreManager` (séries 1/3/5/8/11/15/20, `GLYPH_MOST_SYMBOL:3`, `GLYPH_LARGEST_SET:1`).
 - **Dos des jetons** : l'image du livret (page 3, fiche de l'espèce) ne fait qu'une douzaine de pixels ; le dos est redessiné en SVG d'après elle (écusson vert aux volutes claires), comme les 7 faces (symbole blanc sur écusson de couleur). Aucune image du livret n'est copiée dans le dépôt.
 
@@ -114,6 +115,6 @@ Sauvegardes migrées (5 → 6) ; protocole en ligne : version mineure, anciens c
 
 ## Open Questions
 
-Réponses de l'utilisateur (2026-11-23) intégrées ci-dessus : Mission Relay (dernier emplacement de la tuile Missions), Helion (réservation d'une carte de la main), Futurespan (CSV corrigé), Xenolab (pas d'action gratuite par manche, coût réduit d'action principale), cartes « Trace » (emplacement Découverte du plateau Alien de droite, sans bonus).
+Réponses de l'utilisateur (2026-11-23) intégrées ci-dessus : Mission Relay (dernier emplacement de la tuile Missions), Helion (réservation d'une carte de la main), Futurespan (CSV corrigé), Xenolab (pas d'action gratuite par manche, coût réduit d'action principale), cartes « Trace » (emplacement Découverte du plateau Alien de droite, bonus gagné), noms des cartes Glyphides (suites de symboles Glyphe).
 
-- Noms définitifs des cartes Glyphides (provisoires en attendant).
+Aucune question ouverte.

@@ -16,7 +16,7 @@
 ## 3. Cartes Démarrage rapide, mise en place et neutres
 
 - [ ] 3.1 `DataLoader.loadQuickStart` : moitié haute (signaux d'une étoile, orbiteur, trace), moitié basse (bonus, revenu glissé) ; table des noms d'étoile ↔ secteurs (test du catalogue des 21 cartes)
-- [ ] 3.2 Poses sans récompense : signaux de départ, orbiteur de départ, trace de départ (`noBonus`) (tests)
+- [ ] 3.2 Poses de départ : signaux et orbiteur sans récompense, trace sur l'emplacement Découverte du plateau de droite avec son bonus (neutre : sans bonus) (tests)
 - [ ] 3.3 Marqueurs neutres : signaux (résolution, au plus 2, jamais couvrant, neutre 2e gardé en 1re position) et orbiteurs (premier orbiteur) (tests de la spec)
 - [ ] 3.4 Ajustement à 2 joueurs : 4 cartes révélées, moitiés hautes en neutre, défausse (test, partie à 3 sans neutre)
 - [ ] 3.5 Interaction `CHOOSING_SETUP` (une par joueur, hors tête de file, choix secrets dans `viewFor`) et `InteractionChoices.chooseSetup` ; `AgencySystem.resolveSetup` (Démarrage rapide, départ de l'agence, réservations une à une) ; passage à `PLAYING` (tests : choix incomplet refusé, ordre de résolution, réservations, partie reçue intacte)
@@ -47,7 +47,7 @@
 ## 6. Glyphides : modèle et mise en jeu
 
 - [ ] 6.1 `AlienBoardType.GLYPHIDES`, `GlyphSymbol`, `GlyphState`, `Player.glyphs`, `Bonus.glyph`, `Bonus.glyphToken`, symboles dans `FreeActionType` ; `cloneGame` (test d'immutabilité)
-- [ ] 6.2 Espèce dans `createSpecies` et cartes de `glyphides.csv` avec noms provisoires
+- [ ] 6.2 Espèce dans `createSpecies` et cartes de `glyphides.csv` ; noms en suites de symboles Glyphe écrits dans la colonne `Nom`, dessinés en écussons sur la face
 - [ ] 6.3 `SpeciesSystem.setupGlyphides` à la découverte (35 jetons, secteurs, planètes hors Terre, piles avec tuile 2 PV, 6 emplacements, pile ; plateau Traduction tiré) (tests, graine fixe)
 - [ ] 6.4 `viewFor` masque l'ordre de la pile (test)
 

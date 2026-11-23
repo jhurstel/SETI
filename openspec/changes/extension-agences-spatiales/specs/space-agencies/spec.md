@@ -27,7 +27,7 @@ Avec l'extension, chaque joueur SHALL recevoir 2 agences et 3 cartes Démarrage 
 - **THEN** le choix est refusé avec sa raison
 
 ### Requirement: Résolution de la mise en place
-Quand tous ont choisi, les joueurs SHALL résoudre, dans l'ordre du tour : leurs 2 cartes Démarrage rapide (moitié haute : orbiteur, signaux ou trace posés sans aucune récompense ni effet ; moitié basse : ressources, PV, revenu), puis les ressources de départ de leur agence, puis leurs réservations de revenus. Les revenus de l'agence ne sont pas perçus en début de partie.
+Quand tous ont choisi, les joueurs SHALL résoudre, dans l'ordre du tour : leurs 2 cartes Démarrage rapide (moitié haute : orbiteur ou signaux posés sans récompense, trace posée avec le bonus de son emplacement Découverte ; moitié basse : ressources, PV, revenu), puis les ressources de départ de leur agence, puis leurs réservations de revenus. Les revenus de l'agence ne sont pas perçus en début de partie.
 
 #### Scenario: Orbiteur sans bonus
 - **WHEN** un joueur résout la carte « 1 Orbiteur Vénus + 3 PV + 1 Média + 1 Énergie »
@@ -39,7 +39,7 @@ Quand tous ont choisi, les joueurs SHALL résoudre, dans l'ordre du tour : leurs
 
 #### Scenario: Trace de départ
 - **WHEN** un joueur résout la carte « 1 Trace Rouge »
-- **THEN** il pose une trace de vie rouge sur l'emplacement Découverte rouge du plateau Alien de droite, sans le bonus de l'emplacement
+- **THEN** il pose une trace de vie rouge sur l'emplacement Découverte rouge du plateau Alien de droite et gagne le bonus de cet emplacement (3 PV et 1 Média)
 
 #### Scenario: Revenu par la carte
 - **WHEN** un joueur résout la carte « 1 Orbiteur Neptune + Augmentez vos revenus de 1 Donnée »
@@ -171,7 +171,7 @@ Dans une partie à 2 joueurs avec l'extension, 4 cartes Démarrage rapide SHALL 
 - **THEN** un marqueur neutre reste en 1re position du secteur
 
 ### Requirement: Orbiteurs et traces neutres
-Un orbiteur neutre SHALL occuper la planète comme celui d'un autre joueur (il prend la place du premier orbiteur) sans compter pour aucun joueur ; une trace neutre se pose, comme celle d'un joueur, sur l'emplacement Découverte de sa couleur du plateau Alien de droite, sans bonus.
+Un orbiteur neutre SHALL occuper la planète comme celui d'un autre joueur (il prend la place du premier orbiteur) sans compter pour aucun joueur ; une trace neutre se pose, comme celle d'un joueur, sur l'emplacement Découverte de sa couleur du plateau Alien de droite, et son bonus n'est gagné par personne.
 
 #### Scenario: Premier orbiteur
 - **WHEN** Mars porte un orbiteur neutre et qu'un joueur met une sonde en orbite autour de Mars
