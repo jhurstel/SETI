@@ -39,7 +39,7 @@ Quand tous ont choisi, les joueurs SHALL résoudre, dans l'ordre du tour : leurs
 
 #### Scenario: Trace de départ
 - **WHEN** un joueur résout la carte « 1 Trace Rouge »
-- **THEN** il pose une trace de vie rouge sur l'emplacement de son choix d'un plateau Alien, sans le bonus de l'emplacement
+- **THEN** il pose une trace de vie rouge sur l'emplacement Découverte rouge du plateau Alien de droite, sans le bonus de l'emplacement
 
 #### Scenario: Revenu par la carte
 - **WHEN** un joueur résout la carte « 1 Orbiteur Neptune + Augmentez vos revenus de 1 Donnée »
@@ -106,7 +106,7 @@ Les capacités de Helion Assembly et Cosmos Strategy Group SHALL être des empla
 
 #### Scenario: Technologie posée par Helion
 - **WHEN** un joueur de Helion Assembly utilise son action gratuite sur une de ses technologies Exploration
-- **THEN** la technologie est posée à côté de son plateau, ses revenus augmentent, il ne peut plus utiliser sa capacité mais elle compte comme acquise, et ses emplacements Récompense sont libérés
+- **THEN** la technologie est posée à côté de son plateau, il réserve une carte de sa main (elle passe sous ses revenus et lui donne aussitôt sa ressource), il ne peut plus utiliser la capacité de la technologie mais elle compte comme acquise, et ses emplacements Récompense sont libérés
 
 ### Requirement: Tuiles Xenolab
 Xenolab SHALL commencer avec 3 tuiles sur leur face active : lancer une sonde pour 1 Crédit, scanner un secteur pour 2 Énergies, rechercher une technologie pour 4 Médias. En action principale, le joueur SHALL pouvoir payer le coût d'une tuile active au lieu du coût habituel de cette action ; la tuile passe alors sur sa face inactive. Une trace de vie bleue, jaune ou rouge marquée par le joueur SHALL réactiver respectivement la tuile de lancement, de scan ou de recherche.
@@ -171,7 +171,7 @@ Dans une partie à 2 joueurs avec l'extension, 4 cartes Démarrage rapide SHALL 
 - **THEN** un marqueur neutre reste en 1re position du secteur
 
 ### Requirement: Orbiteurs et traces neutres
-Un orbiteur neutre SHALL occuper la planète comme celui d'un autre joueur (il prend la place du premier orbiteur) sans compter pour aucun joueur ; une trace neutre suit la règle des traces neutres du jeu de base.
+Un orbiteur neutre SHALL occuper la planète comme celui d'un autre joueur (il prend la place du premier orbiteur) sans compter pour aucun joueur ; une trace neutre se pose, comme celle d'un joueur, sur l'emplacement Découverte de sa couleur du plateau Alien de droite, sans bonus.
 
 #### Scenario: Premier orbiteur
 - **WHEN** Mars porte un orbiteur neutre et qu'un joueur met une sonde en orbite autour de Mars

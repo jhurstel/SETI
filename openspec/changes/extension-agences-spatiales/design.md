@@ -29,10 +29,10 @@ L'extension doit laisser le jeu de base identique, robots compris, quand l'optio
 
 ### Cartes Démarrage rapide (core)
 - `early_start_ext1.csv` (colonnes du paquet, `Id;Nom` remplis) : `DataLoader.loadQuickStart` découpe le nom en **moitié haute** (`Signaux <étoile>` → `{ startSignals: { sector, amount } }`, `Orbiteur <planète> (sans gagner les bonus)` → `{ startOrbiter: planetId }`, `Trace <couleur>` → `{ startLifeTrace: color }`) et **moitié basse** (`Bonus` habituel : PV, Médias, Crédit, Énergie, Pioche, Donnée, Jeton Signal ; `Augmentez vos revenus de 1 <ressource> grâce à cette carte` → `{ revenueTuck: RevenueType }`, la carte reste sous les revenus). Les noms d'étoile du CSV sont rapprochés des noms de secteurs (`Kepler-22` ↔ `Kepler 22`, `l'Etoile de Barnard` ↔ `Barnard's Star`, `Proxima du Centaure`, `Vega`…) par une table explicite testée.
-- Pose sans récompense : `ScanSystem.placeStartSignal`, `ProbeSystem.placeStartOrbiter`, `SpeciesSystem.placeStartLifeTrace` (emplacement de découverte au choix, sans bonus : interaction `PLACING_LIFE_TRACE` avec un drapeau `noBonus`). Un secteur rempli à la mise en place n'est pas résolu (impossible en pratique : 2 marqueurs par carte).
+- Pose sans récompense : `ScanSystem.placeStartSignal`, `ProbeSystem.placeStartOrbiter`, `SpeciesSystem.placeStartLifeTrace` (emplacement Découverte de la couleur sur le plateau Alien de droite, `isFirstBoard: false`, sans bonus ni choix ; trace neutre au même endroit). Un secteur rempli à la mise en place n'est pas résolu (impossible en pratique : 2 marqueurs par carte).
 
 ### Agences (core, systems)
-- `public/agencies/agencies_ext1.csv` reçoit deux colonnes de code, `Code passif` et `Code action`, remplies comme `Contrainte` pour les cartes (skill `ajouter-agence`). `Départ` et `Revenus` utilisent la syntaxe de bonus existante, plus `Réservation(s)` et `Jeton Futurespan`. Correction de données : la ligne Futurespan a ses colonnes décalées (revenus manquants) ; d'après la face de l'agence dans le livret, ses revenus sont « 2 Crédits + 1 Énergie + 1 Pioche ».
+- `public/agencies/agencies_ext1.csv` reçoit deux colonnes de code, `Code passif` et `Code action`, remplies comme `Contrainte` pour les cartes (skill `ajouter-agence`). `Départ` et `Revenus` utilisent la syntaxe de bonus existante, plus `Réservation(s)` et `Jeton Futurespan`. La ligne Futurespan a été corrigée par l'utilisateur (revenus « 2 Crédits + 1 Énergie + 1 Pioche »).
 - Modèle : `Agency { id, number, name, flavor, start: Bonus, reservations, revenue: Bonus, passive: AgencyEffect[], freeAction: AgencyEffect }` figé et partagé ; `Player.agency?: { id, freeActionUsed: boolean, rewardSlots?: Record<string, boolean>, xenolabTiles?: Record<'launch'|'scan'|'research', boolean>, futurespan?: { position?: number, cardId?: string }, borrowedTech?: string, parkedTechs?: string[] }`.
 - `AgencySystem` (systems, dans le groupe des règles) : `canUseFreeAction` (`RuleCheck`), `useFreeAction(game, playerId, params)` aiguillé par le code de l'action, et les crochets passifs appelés par les systèmes existants : `probeLimit` (ProbeSystem), `researchMediaCost` (TechnologySystem), `analyzeEnergyCost` (AnalyzeDataAction), `onResearch` (Turing, Helion), `onLaunch` (Sentinel), `onPlayCardMain` (Cosmos, Mission Relay, Sentinel : carte jouée ce tour retenue), `onLifeTrace` (Xenolab). Codes prévus :
 
@@ -54,8 +54,8 @@ L'extension doit laisser le jeu de base identique, robots compris, quand l'optio
 - **Xenolab** : coût alternatif d'une action principale ; `LAUNCH_PROBE`, `SCAN`, `RESEARCH_TECH` reçoivent `useXenolabTile?: boolean` (validé par l'action, coût remplacé, tuile retournée). Réactivation par `onLifeTrace(couleur)` : bleue → lancement, jaune → scan, rouge → recherche.
 - **Futurespan** : action gratuite `PREPARE_CARD { cardId }` (jeton requis en main, une seule carte, carte hors main dans `futurespan.cardId`, position = score + 15/25/35/45 selon le coût) ; action principale `PLAY_PREPARED_CARD` acceptée quand `score >= position` (carte jouée sans payer, jeton repris). Action par manche : position + 3, pioche 1, refusée si le jeton n'est pas sur la piste.
 - **Turing** : `borrowedTech` valable jusqu'à la fin du tour ; `TechnologySystem.hasTech` en tient compte, sans récompense.
-- **Helion** : la technologie posée quitte les technologies actives mais compte comme acquise ; revenus augmentés selon l'icône de la face (voir Open Questions).
-- **Mission Relay** : marqueur posé sur la tuile Missions à la mise en place (voir Open Questions).
+- **Helion** : la technologie posée quitte les technologies actives mais compte comme acquise ; le joueur réserve une carte de sa main (`RESERVING_CARD`, count 1 : ressource gagnée aussitôt), puis ses emplacements Récompense sont libérés.
+- **Mission Relay** : marqueur du joueur posé à la mise en place sur le dernier emplacement de la tuile Missions (celui qui rapporte le moins).
 
 ### Jeton Signal (core, systems, engine)
 - `Player.signalTokens: number` ; `Bonus.signalToken?: number` (CSV « Jeton Signal ») ; `processBonuses`.
@@ -114,9 +114,6 @@ Sauvegardes migrées (5 → 6) ; protocole en ligne : version mineure, anciens c
 
 ## Open Questions
 
-- **Mission Relay** : « le dernier slot de la tuile objectif Mission déjà rempli » est compris comme un marqueur du joueur posé d'office sur le dernier emplacement de la tuile Missions (celui qui rapporte le moins). À confirmer.
-- **Helion Assembly** : quel revenu augmente quand on pose une technologie à côté du plateau (au choix du joueur, ou un revenu fixe dessiné sur la face) ?
-- **Futurespan** : revenus pris sur la face du livret (2 Crédits, 1 Énergie, 1 Pioche), la ligne du CSV étant décalée. À confirmer.
-- **Xenolab** : la colonne « Action gratuite » du CSV décrit en fait un coût alternatif d'action principale ; Xenolab n'a donc pas d'action gratuite par manche (comme sur la face du livret).
-- **Cartes Démarrage rapide « Trace »** : trace posée sur un emplacement de découverte au choix (sans bonus) ; à 2 joueurs, trace neutre posée comme celle d'un palier neutre.
-- Noms définitifs des cartes Glyphides.
+Réponses de l'utilisateur (2026-11-23) intégrées ci-dessus : Mission Relay (dernier emplacement de la tuile Missions), Helion (réservation d'une carte de la main), Futurespan (CSV corrigé), Xenolab (pas d'action gratuite par manche, coût réduit d'action principale), cartes « Trace » (emplacement Découverte du plateau Alien de droite, sans bonus).
+
+- Noms définitifs des cartes Glyphides (provisoires en attendant).

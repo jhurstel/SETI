@@ -25,7 +25,7 @@
 
 ## 4. Cadre des agences et skill `ajouter-agence`
 
-- [ ] 4.1 Modèle `Agency` et état `Player.agency` ; `DataLoader.loadAgencies` (`Départ`, `Revenus`, réservations, colonnes `Code passif` et `Code action`) ; correction de la ligne Futurespan (revenus) après confirmation (test du catalogue des agences : chaque code est traité)
+- [ ] 4.1 Modèle `Agency` et état `Player.agency` ; `DataLoader.loadAgencies` (`Départ`, `Revenus`, réservations, colonnes `Code passif` et `Code action`) (test du catalogue des agences : chaque code est traité)
 - [ ] 4.2 `AgencySystem` : `canUseFreeAction`, `useFreeAction`, crochets passifs ; commande `AGENCY_FREE_ACTION` ; réarmement aux revenus ; revenus de l'agence aux manches 3, 4, 5 (tests)
 - [ ] 4.3 `AgencyFace` sur le plateau joueur (action gratuite cliquable, grisée avec sa raison), planche `{{agences}}` dans la documentation
 - [ ] 4.4 Écrire `.claude/skills/ajouter-agence/SKILL.md` (codes du CSV, crochet ou action dans `AgencySystem`, commande ou interaction, robots, face, documentation, tests) à partir du cadre
@@ -39,10 +39,10 @@
 - [ ] 5.5 Turing Systems (Média à la recherche informatique, amélioration empruntée pour le tour)
 - [ ] 5.6 Cosmos Strategy Group (emplacements Récompense par couleur de signal, pioche et libération)
 - [ ] 5.7 Sentinel Probe Network (signal au lancement, action gratuite d'une carte jouée ce tour)
-- [ ] 5.8 Mission Relay (Média par carte Mission, marqueur de départ sur la tuile Missions, 2 Médias contre carte et ressource de revenu)
+- [ ] 5.8 Mission Relay (Média par carte Mission, marqueur de départ sur le dernier emplacement de la tuile Missions, 2 Médias contre carte et ressource de revenu)
 - [ ] 5.9 Xenolab (3 tuiles : coût alternatif de lancement, scan, recherche ; réactivation par la trace de sa couleur ; drapeau `useXenolabTile`)
 - [ ] 5.10 Futurespan Institute (jeton, `PREPARE_CARD`, `PLAY_PREPARED_CARD`, avance de 3 cases contre une carte ; jeton sur la piste de score)
-- [ ] 5.11 Helion Assembly (emplacements Récompense par catégorie de technologie, technologie posée pour les revenus et libération)
+- [ ] 5.11 Helion Assembly (emplacements Récompense par catégorie de technologie, technologie posée, réservation d'une carte de la main et libération)
 
 ## 6. Glyphides : modèle et mise en jeu
 
