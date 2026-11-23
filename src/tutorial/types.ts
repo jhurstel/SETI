@@ -72,6 +72,8 @@ export interface TutorialChapter {
   seed?: number;
   /** Chapitre d'une espèce : verrouillé tant que l'espèce n'a pas été découverte dans une vraie partie */
   species?: AlienBoardType;
+  /** Partie avec l'extension Agences spatiales (mise en place des agences faite d'office : première agence proposée) */
+  expansion?: boolean;
   /**
    * L'espèce découverte pendant le chapitre reste anonyme à l'écran si le joueur ne l'a pas débloquée
    * (« Traces de vie et espèces » : enseigner la découverte sans dévoiler d'espèce)

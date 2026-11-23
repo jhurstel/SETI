@@ -69,14 +69,14 @@
 
 ## 9. Robots : mesure
 
-- [ ] 9.1 Actions candidates d'agence (action gratuite, tuile Xenolab, carte préparée Futurespan) dans `AITurn` ; valeur de l'action d'agence disponible dans `AIEvaluator` (tests)
-- [ ] 9.2 `npm run bench:ai` (empreinte inchangée sans l'option, temps par étape avec), `npm run tune:ai -- levels` avec l'extension sur une cinquantaine de parties ; consigner dans `.claude/skills/mesurer-robots/resultats.md`
+- [x] 9.1 Actions candidates d'agence (action gratuite, tuile Xenolab, carte préparée Futurespan) dans `AITurn` ; valeur de l'action d'agence disponible dans `AIEvaluator` (tests)
+- [x] 9.2 `npm run bench:ai` (empreinte inchangée sans l'option, temps par étape avec), `npm run tune:ai -- levels` avec l'extension sur une cinquantaine de parties ; consigner dans `.claude/skills/mesurer-robots/resultats.md`
 
 ## 10. Tutoriel, documentation, skills, vérification
 
-- [ ] 10.1 Chapitre `glyphides` dans `speciesChapters.ts` (mise en place de l'extension fixée), textes dans `tutoriel.md`, graine et impasses ; tests du tutoriel
-- [ ] 10.2 `documentation.md` : option et partie en 4 manches (1.1, partie en ligne), fenêtre de mise en place (1.3), agences, Démarrage rapide, neutres, jeton Signal (règles et glossaire), section Glyphides de 3.5 avec `<!-- espece:Glyphides -->`, `{{symboles-espece:Glyphides}}`, `{{cartes-espece:Glyphides}}` ; captures (`SETI_DOC_SCREENSHOTS=1 npx playwright test docMenus`) ; `TutorialText.test` vert
-- [ ] 10.3 Écrire `.claude/skills/ajouter-espece/SKILL.md` à partir des Glyphides (modèle, jetons et symboles, pistes, CSV et codage, mise en jeu, robots, plateau et glossaire, tutoriel, documentation, sauvegardes, tests)
-- [ ] 10.4 Mettre à jour `.claude/rules/` (engine, game-rules, robots, ui, online) et CLAUDE.md (fichiers de cartes et d'agences, skills)
+- [x] 10.1 Chapitre `glyphides` dans `speciesChapters.ts` (mise en place de l'extension fixée), textes dans `tutoriel.md`, graine et impasses ; tests du tutoriel
+- [x] 10.2 `documentation.md` : option et partie en 4 manches (1.1, partie en ligne), fenêtre de mise en place (1.3), agences, Démarrage rapide, neutres, jeton Signal (règles et glossaire), section Glyphides de 3.5 avec `<!-- espece:Glyphides -->`, `{{symboles-espece:Glyphides}}`, `{{cartes-espece:Glyphides}}` ; captures (`SETI_DOC_SCREENSHOTS=1 npx playwright test docMenus`) ; `TutorialText.test` vert
+- [x] 10.3 Écrire `.claude/skills/ajouter-espece/SKILL.md` à partir des Glyphides (modèle, jetons et symboles, pistes, CSV et codage, mise en jeu, robots, plateau et glossaire, tutoriel, documentation, sauvegardes, tests)
+- [x] 10.4 Mettre à jour `.claude/rules/` (engine, game-rules, robots, ui, online) et CLAUDE.md (fichiers de cartes et d'agences, skills)
 - [ ] 10.5 Vérification dans le navigateur : partie à 2 avec l'extension (neutres, choix de mise en place, agence, découverte des Glyphides en mode débogage)
 - [ ] 10.6 `npm run check` et `npm run test:e2e` verts ; commits sur la branche `extension-agences-spatiales`

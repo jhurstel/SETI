@@ -1,4 +1,4 @@
-import { Game, HistoryEntry } from '../core/types';
+import { Game, GamePhase, HistoryEntry } from '../core/types';
 import { cloneGame } from '../core/cloneGame';
 import { setRandomState } from '../core/random';
 import { uniqueId } from '../core/ids';
@@ -65,18 +65,33 @@ export async function prepareChapter(chapter: TutorialChapter, humanName: string
   if (chapter.seed === undefined) throw new Error(`Tutoriel : le chapitre ${chapter.id} n'a pas de position préparée`);
   const created = await GameSetup.newGame(
     [{ name: humanName, type: 'human' }, { name: TUTORIAL_OPPONENT_NAME, type: 'robot', aiDifficulty: 'IDLE' }],
-    { seed: chapter.seed, firstPlayer: 0 },
+    { seed: chapter.seed, firstPlayer: 0, ...(chapter.expansion ? { expansion: true } : {}) },
   );
   const humanId = created.game.players[0].id;
   const started = GameSession.start(created.game);
   let game = started.game;
   const entries: HistoryEntry[] = [...created.entries, ...started.entries];
 
-  // Mise en place : le joueur (premier) réserve la première carte de sa main, puis les robots réservent la leur
-  const first = CardSystem.getHandCards(game.players[0])[0];
-  const reserved = applyTutorialCommand(game, humanId, { type: 'CHOOSE', choice: { kind: 'CARDS', cardIds: [first.id] } });
-  game = reserved.game;
-  entries.push(...reserved.entries);
+  if (chapter.expansion) {
+    // Extension : première agence et deux premières cartes Démarrage rapide proposées, puis les réservations de
+    // l'agence (premières cartes de la main) ; le robot passif choisit et réserve de son côté
+    const offer = game.players[0].setupOffer!;
+    const chosen = applyTutorialCommand(game, humanId, { type: 'SETUP_CHOICE', agencyId: offer.agencyIds[0], quickStartIds: offer.quickStartIds.slice(0, 2) });
+    game = chosen.game;
+    entries.push(...chosen.entries);
+    for (let i = 0; i < MAX_ROBOT_STEPS && game.phase === GamePhase.SETUP && game.interaction?.type === 'RESERVING_CARD'; i++) {
+      const count = game.interaction.count;
+      const reserved = applyTutorialCommand(game, humanId, { type: 'CHOOSE', choice: { kind: 'CARDS', cardIds: CardSystem.getHandCards(game.players[0]).slice(0, count).map(c => c.id) } });
+      game = reserved.game;
+      entries.push(...reserved.entries);
+    }
+  } else {
+    // Mise en place : le joueur (premier) réserve la première carte de sa main, puis les robots réservent la leur
+    const first = CardSystem.getHandCards(game.players[0])[0];
+    const reserved = applyTutorialCommand(game, humanId, { type: 'CHOOSE', choice: { kind: 'CARDS', cardIds: [first.id] } });
+    game = reserved.game;
+    entries.push(...reserved.entries);
+  }
 
   if (chapter.adjust) game = chapter.adjust(cloneGame(game), humanId, options);
 

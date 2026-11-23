@@ -634,6 +634,54 @@ Votre **énergie** ne suffit plus pour analyser les données (1 énergie) : un �
 
 Ouvrez l'**historique** (il s'ouvre ici tout seul) et cliquez sur la flèche **↩** de son bandeau titre pour annuler votre dernière action ; recommencez jusqu'à ce que cette bulle disparaisse. Vous pouvez aussi **recommencer le chapitre**.
 
+# Glyphides {#glyphides}
+Gagnez un jeton Glyphe et déchiffrez-le (extension Agences spatiales).
+
+## Une espèce à découvrir {#intro}
+Cette partie se joue avec l'**extension Agences spatiales** : votre agence est déjà choisie. Vos traces rouge et jaune sont posées sur le triangle de découverte de la première espèce : il ne manque que la bleue. Vous découvrirez ici les **Glyphides**.
+
+## Analysez {#analyser}
+La ligne du haut de votre ordinateur est pleine : cliquez sur **Analyser les données** pour gagner une **trace de vie bleue**.
+
+## Posez la trace bleue {#poser}
+Cliquez sur l'emplacement **bleu** du triangle de la première espèce : ses trois emplacements seront occupés et l'espèce sera **découverte à la fin du tour**.
+
+## Terminez votre tour {#reveler}
+Les trois emplacements sont occupés, mais une découverte se résout **à la fin du tour**. Cliquez sur **Fin du tour** : l'espèce est révélée.
+
+## Les Glyphides {#decouverte}
+L'espèce est révélée : ses **pistes** remplacent le triangle et vous recevez des **cartes Alien**. Leurs noms s'écrivent en symboles Glyphe. Votre adversaire a passé : c'est déjà à vous de rejouer.
+
+## Les jetons Glyphe {#jetons}
+À la découverte, des **jetons Glyphe** ont été posés sur chaque secteur, à côté des planètes, sur les piles de technologies et sur le plateau de l'espèce. On les gagne en couvrant un secteur, en orbitant ou atterrissant, en recherchant une technologie ou en marquant la case qui en porte un.
+
+## Scannez {#scanner}
+Vos signaux remplissent presque le secteur de la Terre. Cliquez sur **Scanner** : votre signal le couvre, vous gagnez son **jeton Glyphe** et une **trace de vie rouge**.
+
+## Montez sur la piste {#piste}
+Posez la trace rouge sur la case du **bas** de la piste rouge des Glyphides : 7 PV et le jeton Glyphe qui s'y trouve.
+
+## Déchiffrez un glyphe {#dechiffrer}
+Au-dessus des pistes, le **plateau Traduction** : choisissez un de vos jetons, puis un emplacement libre mis en avant (action gratuite). Vous gagnez sa ressource, et ce symbole est déchiffré pour tous : sur une carte, il rapportera désormais cette ressource.
+
+## Le langage se dévoile {#conclusion}
+Les emplacements du haut s'ouvrent quand les deux du dessous sont occupés. En fin de partie, vos jetons non posés rapportent leurs séries de symboles différents. La documentation détaille toutes les règles de l'espèce.
+
+## Annulez la trace {#annuler-trace-bleue}
+Votre trace bleue est sur l'**autre plateau Alien** : les Glyphides ne seront pas découverts. Une pose s'annule (relancez l'analyse si elle est annulée avec).
+
+Ouvrez l'**historique** (il s'ouvre ici tout seul) et cliquez sur la flèche **↩** de son bandeau titre pour annuler votre dernière action ; recommencez jusqu'à ce que cette bulle disparaisse. Vous pouvez aussi **recommencer le chapitre**.
+
+## Annulez l'échange {#annuler-credits}
+Vos **crédits** ne suffisent plus pour scanner : un échange les a dépensés. Un échange s'annule.
+
+Ouvrez l'**historique** (il s'ouvre ici tout seul) et cliquez sur la flèche **↩** de son bandeau titre pour annuler votre dernière action ; recommencez jusqu'à ce que cette bulle disparaisse. Vous pouvez aussi **recommencer le chapitre**.
+
+## Annulez l'échange {#annuler-energie}
+Votre **énergie** ne suffit plus pour analyser puis scanner : un échange l'a dépensée. Un échange s'annule.
+
+Ouvrez l'**historique** (il s'ouvre ici tout seul) et cliquez sur la flèche **↩** de son bandeau titre pour annuler votre dernière action ; recommencez jusqu'à ce que cette bulle disparaisse. Vous pouvez aussi **recommencer le chapitre**.
+
 # Première vraie partie {#premiere-partie}
 Contre un robot Débutant, avec conseils.
 

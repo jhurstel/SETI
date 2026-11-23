@@ -118,3 +118,12 @@ Sauvegardes migrées (5 → 6) ; protocole en ligne : version mineure, anciens c
 Réponses de l'utilisateur (2026-11-23) intégrées ci-dessus : Mission Relay (dernier emplacement de la tuile Missions), Helion (réservation d'une carte de la main), Futurespan (CSV corrigé), Xenolab (pas d'action gratuite par manche, coût réduit d'action principale), cartes « Trace » (emplacement Découverte du plateau Alien de droite, bonus gagné), noms des cartes Glyphides (suites de symboles Glyphe).
 
 Aucune question ouverte.
+
+## Écarts à l'implémentation (notés pendant l'application)
+
+- **Choix de mise en place** : pas d'interaction `CHOOSING_SETUP`, mais une commande `SETUP_CHOICE` acceptée de chaque joueur en phase SETUP, dans n'importe quel ordre ; la session fait choisir les robots (`AIController.bestSetupChoice`), résout la mise en place quand tous ont choisi, puis enchaîne les réservations de l'agence (`RESERVING_CARD` du compte de l'agence ; Helion : aucune). Plus simple en ligne : chaque client envoie sa commande sans file partagée.
+- **Action d'agence** : commande `AGENCY_ACTION { params }` (pas `AGENCY_FREE_ACTION`) ; Orbital Dynamics utilise `MOVING_PROBE` avec `distinctProbes` (une case par sonde) ; Helion réserve par `RESERVING_CARD` (1).
+- **Capacités de technologie** : toutes passent par `hasTechAbility` (`core/agencyRules.ts`), qui ignore les technologies posées par Helion et ajoute celle empruntée par Turing (au lieu de modifier `player.technologies`).
+- **Cartes Glyphides** : renumérotées ET.56 à ET.65 (ET.1 à ET.10 étaient pris par les Mascamites) ; choix « A OU B » codé `GLYPH_CHOICE:carre*2,rond|etoile*2,nuage`, interaction `CHOOSING_GLYPH_GROUP`.
+- **Banc des robots** : `SETI_EXPANSION=1` fait jouer le fil de calcul de `tools/spsa` par la session (mise en place comprise).
+- **Mission Relay** : `ObjectiveTile.lastMarkers` (récompense « autres »), compté comme un marqueur posé pour les choix de tuile.

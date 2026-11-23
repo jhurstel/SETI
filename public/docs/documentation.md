@@ -40,6 +40,7 @@ L'écran d'accueil s'ouvre au lancement, et par ⚙️ en cours de partie. Il pr
 - Votre nom (gardé pour la partie suivante, en solo comme en ligne), puis les places : la vôtre et 1 à 3 robots, chacun à sa couleur et avec son propre niveau (« + Ajouter un robot », ✕ pour en retirer un).
 - **Annulation stricte** (case décochée par défaut, fixée pour toute la partie) : une action qui vous révèle une information cachée (carte piochée, nouvelle carte de la rangée, pile de fin de manche, spécimen regardé…) ne s'annule plus, ni ce qui la précède, comme en ligne ; une carte montrée par un robot aussi. Sans elle, tout s'annule librement.
 - Le premier joueur est tiré au hasard au démarrage et annoncé par un radar, qui couvre tout l'écran avant que le plateau n'apparaisse : les joueurs sont des signaux autour d'un radiotélescope, le faisceau tourne, ralentit et se verrouille sur le premier joueur (« X commence ! ») ; un clic le ferme.
+- **Extension Agences spatiales** (case décochée par défaut, fixée pour toute la partie) : partie en 4 manches avec agences et cartes Démarrage rapide, jetons Signal et nouvelles espèces (règles : 2.10 ; agences : 3.6). Sans elle, la partie est celle du jeu de base.
 - La fenêtre garde le fond de l'accueil, même ouverte pendant une partie.
 
 ![Tirage du premier joueur](docs/images/ecrans/accueil-tirage.png)
@@ -66,6 +67,7 @@ Un robot joue une étape toutes les 1,5 s ; son calcul ne fige pas l'interface.
 
 - Bouton présent quand un serveur est configuré.
 - **Créer une salle** : même présentation que Nouvelle partie. Votre nom, puis les places, chacune à sa couleur : la vôtre et les autres (Humain avec sa silhouette, ou robot avec ses barres de niveau), de 2 à 4 joueurs en tout ; le premier joueur est tiré au hasard au démarrage. Le jeu donne un **code de 5 lettres** à transmettre aux autres joueurs.
+- **Extension Agences spatiales** : même case qu'en Nouvelle partie, choisie à la création ; la liste des salles et le salon l'indiquent. Chaque joueur choisit son agence sur son écran, en même temps que les autres.
 - **Rejoindre** : votre nom et le code de la salle, ou **Rejoindre** sur une des salles qui attendent des joueurs (liste relue toutes les 5 s : code, places à leurs couleurs, places libres). Les parties en cours sont listées dessous (joueurs, manche). Un salon resté vide plus d'un jour n'est plus listé. La partie commence dès que toutes les places humaines sont prises.
 
 ![Partie en ligne : rejoindre une salle](docs/images/ecrans/accueil-en-ligne-rejoindre.png)
@@ -106,6 +108,7 @@ Le plateau du joueur est à gauche, le système solaire occupe le reste de l'éc
 
 - Les onglets en haut affichent le plateau de chaque joueur (devant le nom : silhouette pour un humain, barres de niveau pour un robot ; 👑 pour le premier joueur) ; le contour du plateau prend la couleur du joueur affiché. Seul le plateau défile, sous les onglets.
 - **Ressources** : score, crédits, énergie, cartes en main, Médias et données, puis les revenus ; la limite d'une ressource est écrite sous son symbole (cartes : « Fin de tour : 4 », gardées en passant ; Médias : « (max 10) » ; données : « (max 6) »). L'infobulle d'une ressource montre ses actions gratuites (échanges, achat d'une carte), en boutons à icônes. La tuile des revenus montre les cartes réservées et les revenus de chaque manche ; son infobulle liste les cartes réservées.
+- **Extension** : la tuile des jetons Signal (« Scan : 2 max ») et, une fois gagnés, les jetons Glyphe par symbole avec les PV de leurs séries. La section **Agence** montre la face de votre agence : ressources de départ, revenus, capacité, et son action gratuite **1×** (un clic la lance ; ✓ une fois utilisée dans la manche, grisée avec sa raison si elle est impossible), les emplacements Récompense marqués, les tuiles Xenolab (un clic fait l'action principale à leur coût réduit ; inactive, la tuile dit quelle trace la réactive) et le jeton Futurespan (préparer une carte, puis la jouer).
 - **Actions** : les 8 actions principales en hexagones (lancer, orbite, atterrir, scanner, analyser, jouer une carte, rechercher, passer) et, dans son propre cadre, la fin du tour ; leur infobulle donne le coût et le bonus sur une même ligne. Une action possible clignote ; une action impossible maintenant est grisée (pas votre tour, action principale déjà faite, ressources insuffisantes, pas de sonde sur une planète, aucune carte jouable…) et son infobulle dit pourquoi ; la fin du tour aussi, tant que l'action principale n'est pas faite.
 - Dessous : sur une même ligne, les emplacements des technologies Exploration et les étapes du scan avec les technologies Observation (en petit : leur infobulle donne le détail) ; l'ordinateur de données ; les cartes en main (celles d'un robot qu'on n'a pas vues sont montrées de dos ; une carte Alien porte au dos le symbole de son espèce) ; les missions et les cartes jouées. Sur un écran étroit, Exploration et Observation passent l'une sous l'autre. Les cartes du plateau sont en petit : leur infobulle les montre en grand, et l'icône à droite du titre **Main** ouvre une fenêtre avec toute la main en grand, où les cartes ont les mêmes boutons (Échap, **Fermer** ou un clic à côté la referment).
 
@@ -199,6 +202,12 @@ Une tuile par bonus possible, toutes de même taille sur une ligne. Même fenêt
 - **Assistance gravitationnelle** (carte 19) : en arrivant sur une planète, 1 Média ou 1 déplacement gratuit.
 - **Mission déclenchée** pendant le tour d'un autre joueur : le cercle à recouvrir (un seul, avec sa récompense en symboles), ou le cercle barré pour ne pas en profiter (voir 2.5).
 - **Tuile à prendre** : les options déjà prises par un autre joueur sont grisées, avec son nom dans l'infobulle.
+
+#### Extension : mise en place, jeton Signal, glyphes
+
+- **Mise en place** : gardez 1 agence parmi 2 et 2 cartes Démarrage rapide parmi 3 (haut de la carte : posé sans récompense ; bas : gagné), en voyant vos 4 cartes ; **Voir le plateau** montre les marqueurs neutres à 2 joueurs. **Valider** n'est actif qu'avec un choix complet. Les réservations de l'agence suivent, dans la fenêtre de réservation.
+- **Jeton Signal** : pendant l'action Scanner, une option par carte de la rangée (signal dans le secteur de sa couleur) et « Ne pas utiliser de jeton ».
+- **Glyphes** : une carte Glyphides à choix propose ses deux groupes de symboles ; un symbole non déchiffré est estompé. Le plateau Traduction se trouve au-dessus des pistes des Glyphides : choisissez un de vos jetons, puis un emplacement mis en avant.
 
 #### Confirmations
 
@@ -327,6 +336,18 @@ Ce chapitre franchit un palier de score, pose un marqueur sur une tuile objectif
 - **R5** À la fin de la 5ᵉ manche, le décompte final ajoute les points des tuiles objectif et des cartes Fin de partie.
 - **R6** L'écran de fin montre le détail des scores de chaque joueur par catégorie, le ou les vainqueurs, le résumé de la partie (action principale de chaque tour) et l'historique complet (voir 1.4).
 
+### 2.10 Extension Agences spatiales
+
+Option de la partie (Nouvelle partie, Partie en ligne) ; sans elle, rien de ce qui suit ne s'applique.
+
+- **R1** **4 manches** : on joue les manches 2 à 5 ; piles de fin de manche pour les manches 2, 3 et 4. Tous commencent avec une couverture médiatique de 0, les PV de départ suivant l'ordre du tour.
+- **R2** **Mise en place** : chacun reçoit 2 agences, 3 cartes Démarrage rapide et 4 cartes du paquet, et garde 1 agence et 2 cartes Démarrage rapide ; les choix restent secrets jusqu'à ce que tous aient choisi (les robots choisissent aussitôt).
+- **R3** Puis, dans l'ordre du tour : les **cartes Démarrage rapide** (moitié haute : orbiteur ou signaux posés sans récompense, trace de vie sur l'emplacement Découverte de sa couleur du plateau Alien de droite, avec son bonus ; moitié basse : ressources, PV, revenu glissé), les **ressources de départ de l'agence**, puis ses **réservations** (chacune donne aussitôt la ressource de la carte réservée).
+- **R4** L'**agence** remplace la carte Revenus de départ : ses revenus s'ajoutent à ceux des cartes réservées au début des manches 3, 4 et 5. Sa capacité passive s'applique toute la partie ; son **action gratuite** se joue une fois par manche, pendant votre tour, et redevient disponible avec les revenus.
+- **R5** **À 2 joueurs**, 4 cartes Démarrage rapide sont révélées avant les choix : leurs orbiteurs, signaux et traces sont posés en **couleur neutre** (gris), leur moitié basse est ignorée. Un signal neutre compte comme celui d'un autre joueur pour la majorité, mais le neutre ne couvre jamais un secteur ; s'il est 2ᵉ, un marqueur neutre reste en 1ʳᵉ position. Au plus 2 marqueurs neutres par secteur. Un orbiteur neutre prend la place du premier orbiteur.
+- **R6** **Jeton Signal** : pendant une action Scanner (ou un effet « Scan » de carte), défaussez-en au plus 2 : chacun défausse une carte de plus de la rangée et marque un signal dans le secteur de sa couleur. La rangée n'est réapprovisionnée qu'à la fin de l'action.
+- **R7** Les **Glyphides** (3.5) rejoignent les espèces tirées au sort.
+
 ## 3. Glossaire
 
 ### 3.1 Symboles
@@ -426,3 +447,18 @@ Espèce de l'extension Agences spatiales : elle n'est tirée que dans une partie
 {{symboles-espece:Glyphides}}
 
 {{cartes-espece:Glyphides}}
+
+### 3.6 Agences
+
+Extension Agences spatiales : les 11 agences (numéro en haut à droite), puis les 21 cartes Démarrage rapide. Précisions :
+
+- **Orbital Dynamics** : son action fait avancer jusqu'à 2 sondes différentes d'une case chacune.
+- **Fenwick Research Center** : 1 Média pour une carte (rangée ou pioche) dont l'action gratuite s'applique aussitôt.
+- **Turing Systems** : l'amélioration empruntée vaut jusqu'à la fin du tour, sans la récompense de la technologie.
+- **Cosmos Strategy Group** et **Helion Assembly** : leurs emplacements Récompense se marquent une fois chacun (couleur du signal de la carte jouée en action principale, noir : tous ; catégorie de la technologie recherchée) jusqu'à ce que l'action de l'agence les libère. Ce ne sont pas des missions : un même déclencheur peut marquer un emplacement et une mission.
+- **Helion Assembly** : la technologie posée à côté du plateau compte toujours comme acquise, sans sa capacité ; vous réservez une carte de votre main.
+- **Mission Relay** : un marqueur occupe d'office le dernier emplacement de la tuile objectif Missions.
+- **Xenolab** : pas d'action gratuite par manche ; chaque tuile active rend une action principale moins chère (lancer : 1 Crédit, scanner : 2 Énergies, rechercher : 4 Médias), puis passe sur sa face inactive jusqu'à votre prochaine trace de vie bleue, jaune ou rouge.
+- **Futurespan Institute** : une seule carte préparée à la fois, hors de votre main ; le jeton avance de 15, 25, 35 ou 45 cases selon son coût et apparaît sur la piste de score. La carte se joue gratuitement en action principale quand votre score atteint le jeton.
+
+{{agences}}

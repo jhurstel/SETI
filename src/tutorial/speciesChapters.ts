@@ -3,6 +3,7 @@
  * (`species`). Le joueur découvre lui-même l'espèce (troisième trace de vie, par une analyse), puis pratique sa
  * mécanique principale. Textes dans public/docs/tutoriel.md ; solutions vérifiées par test/TutorialChapters.test.ts.
  */
+import { glyphState } from '../core/glyphs';
 import {
   ActionType, AlienBoardType, GAME_CONSTANTS, Game, LifeTraceLocation, LifeTraceType, ProbeState, SignalType,
 } from '../core/types';
@@ -357,4 +358,49 @@ const anomalies: TutorialChapter = {
 };
 
 /** Chapitres d'espèce, dans l'ordre du menu */
-export const SPECIES_CHAPTERS: TutorialChapter[] = [mascamites, anomalies, oumuamua, centauriens, exertiens];
+// --- Glyphides (extension) : jetons Glyphe et plateau Traduction ---
+
+const glyphsOf = ({ game, humanId }: TutorialContext) => humanOf(game, humanId).glyphs.length;
+/** Un symbole est déchiffré sur le plateau Traduction */
+const deciphered = ({ game }: TutorialContext) => !!glyphState(game)?.translation.some(slot => slot.glyph);
+
+const glyphides: TutorialChapter = {
+  id: 'glyphides',
+  seed: SEED,
+  species: AlienBoardType.GLYPHIDES,
+  expansion: true,
+  // Après la découverte, un scan couvre le secteur de la Terre : son jeton Glyphe et une trace rouge, posée sur la
+  // case du bas de la piste rouge (7 PV et son jeton)
+  adjust: (game, humanId) => {
+    const updated = fillEarthSector(readyToDiscover(opponentsPassed(game, humanId), humanId, AlienBoardType.GLYPHIDES), humanId);
+    const human = requirePlayer(updated, humanId);
+    human.credits = Math.max(human.credits, GAME_CONSTANTS.SCAN_COST_CREDITS);
+    human.energy = Math.max(human.energy, GAME_CONSTANTS.ANALYZE_COST_ENERGY + GAME_CONSTANTS.SCAN_COST_ENERGY);
+    human.signalTokens = 0;
+    return updated;
+  },
+  prepare: [],
+  steps: [
+    ...discoverySteps(AlienBoardType.GLYPHIDES),
+    { id: 'jetons', target: 'species' },
+    // Scan fait : le secteur couvert donne son jeton Glyphe et une trace rouge à poser (l'étape suivante s'affiche pendant ce choix)
+    {
+      id: 'scanner', target: 'actions', allowedActions: [ActionType.SCAN_SECTOR],
+      done: c => glyphsOf(c) > 0 || (discovered(c) && c.game.interaction?.type === 'PLACING_LIFE_TRACE'),
+    },
+    { id: 'piste', target: 'species', duringChoice: 'PLACING_LIFE_TRACE', done: c => onTrack(c, LifeTraceType.RED) },
+    { id: 'dechiffrer', target: 'species', done: deciphered, docLink: SPECIES_DOC[AlienBoardType.GLYPHIDES] },
+    { id: 'conclusion', docLink: SPECIES_DOC[AlienBoardType.GLYPHIDES] },
+  ],
+  deadEnds: [BLUE_TRACE_DEAD_END, ...scanDeadEnds(c => glyphsOf(c) > 0 || deciphered(c))],
+  solution: [
+    { type: 'ANALYZE' }, { type: 'END_TURN' }, { type: 'SCAN' },
+    (game, humanId) => ({ type: 'DECIPHER_GLYPH', symbol: requirePlayer(game, humanId).glyphs[0], slotIndex: 0 }),
+  ],
+  // Trace rouge du scan : la case du bas de la piste rouge des Glyphides (7 PV et son jeton)
+  answer: game => (game.interaction?.type === 'PLACING_LIFE_TRACE' && game.board.alienBoards[0].isDiscovered
+    ? { type: 'CHOOSE', choice: { kind: 'LIFE_TRACE', boardIndex: 0, color: LifeTraceType.RED, slotType: LifeTraceLocation.SPECIES, slotIndex: 0 } }
+    : undefined),
+};
+
+export const SPECIES_CHAPTERS: TutorialChapter[] = [mascamites, anomalies, oumuamua, centauriens, exertiens, glyphides];

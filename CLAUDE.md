@@ -11,7 +11,7 @@ Adaptation numérique du jeu de société **SETI** (Iello) en TypeScript + React
 Ce fichier ne garde que l'essentiel. Le reste se charge à la demande :
 
 - **Règles par chemin** (`.claude/rules/`, chargées quand un fichier correspondant est lu ou modifié) : `engine.md` (core, systems, actions, engine, session : état immuable, historique, interactions, cartes, hasard, persistance, version, traces), `game-rules.md` (espèces, missions, fin de manche, fin de partie), `robots.md` (ai/, banc), `ui.md` (ui/, e2e), `online.md` (serveur, client, hébergement), `tests.md`, `docs.md`.
-- **Skills** (`.claude/skills/`) : `ajouter-interaction`, `modifier-carte`, `mesurer-robots` (avec `resultats.md` : historique des mesures), `publier-version` (`/publier-version`, manuel) ; skills OpenSpec `openspec-*`.
+- **Skills** (`.claude/skills/`) : `ajouter-interaction`, `modifier-carte`, `ajouter-espece`, `ajouter-agence`, `mesurer-robots` (avec `resultats.md` : historique des mesures), `publier-version` (`/publier-version`, manuel) ; skills OpenSpec `openspec-*`.
 - **Agents** (`.claude/agents/`) : `verificateur` (Haiku : `npm run check` et tests, ne rend que les erreurs), `regles-seti` (Sonnet : question de règle dans les PDF).
 - **Specs** (`openspec/`, voir `openspec/README.md`) : ce que le jeu doit faire (`game-rules`, `robots`, `online-play`, `tutorial`, `card-display`, `board-display`, `error-reporting`, `undo`). Évolution notable (nouvelle règle, espèce, interaction, protocole en ligne, comportement des robots) : proposer (`/openspec-propose`), faire valider, appliquer (`/openspec-apply-change`), archiver (`/openspec-archive-change`). Correctif ou réglage : directement.
 
@@ -43,7 +43,8 @@ La CI (`.github/workflows/ci.yml`) exécute typecheck, lint, tests avec seuils d
 ## Arborescence
 
 ```
-public/cards/      # Cartes (CSV ';') : main.csv + une feuille par espèce (mascamites, anomalies, oumuamua, centauriens, exertiens)
+public/cards/      # Cartes (CSV ';') : main.csv + une feuille par espèce (mascamites, anomalies, oumuamua, centauriens, exertiens, glyphides) ; extension : early_start_ext1.csv (Démarrage rapide), main_ext1.csv (à venir)
+public/agencies/   # Agences de l'extension Agences spatiales (agencies_ext1.csv, avec les codes de capacité et d'action)
 public/docs/       # Règles et FAQ (PDF), documentation.md du jeu, images
 src/core/          # Modèle (types dans core/model/, importés depuis core/types), géométrie, DataLoader, persistance, hasard
 src/systems/       # Règles métier (Probe, Card, Scan, Resource, Computer, Technology, Rotation, Species)
@@ -68,7 +69,7 @@ Détail fichier par fichier : en tête de `.claude/rules/engine.md`, `robots.md`
 - **Tester chaque opération du moteur.** Toute nouvelle opération ou toute correction du moteur s'accompagne d'un test Jest dans `test/` (avec une vraie partie via `createTestGame()`), qui vérifie le résultat et que la partie reçue n'est pas modifiée. Un bug corrigé reçoit un test de non-régression ; un bug connu non corrigé, un `test.failing`.
 - **Les robots passent par les mêmes opérations que le joueur humain** (pas de copie des règles dans `ai/`), et chaque opération de robot est testée. Une commande du joueur que la session traite elle-même (pas de déplacement, défausse pour action gratuite…) a son opération dans le moteur (`InteractionChoices.moveProbe`, `CardSystem.discardFromHandForFreeAction`), appelée par `GameSession` et par les robots ; un choix du joueur sur une interaction passe par `InteractionChoices`, robots compris (achat : `acquireCard`, recherche : `acquireTech`, réservation de mise en place : `reserveCards`).
 - Lancer `npm run check` avant chaque commit (agent `verificateur` pour ne garder que les erreurs).
-- **Cycles d'import** : un seul est admis, entre les systèmes de règles mutuellement récursifs (Card, PlayCardEffects, Probe, Resource, Rotation, Scan, Species, Technology : un bonus peut lancer un scan ou une sonde qui rapporte un bonus). La géométrie, `core/` (modèle et helpers), l'IA, la session et l'interface restent hors de tout cycle ; `npm run check:cycles` (CI comprise) le vérifie. Une fonction pure dont un module hors du groupe a besoin va dans un module sans dépendance vers les règles (comme `core/hand.ts`), pas dans un système.
+- **Cycles d'import** : un seul est admis, entre les systèmes de règles mutuellement récursifs (Agency, Card, PlayCardEffects, Probe, Resource, Rotation, Scan, Species, Technology : un bonus peut lancer un scan ou une sonde qui rapporte un bonus). La géométrie, `core/` (modèle et helpers), l'IA, la session et l'interface restent hors de tout cycle ; `npm run check:cycles` (CI comprise) le vérifie. Une fonction pure dont un module hors du groupe a besoin va dans un module sans dépendance vers les règles (comme `core/hand.ts`), pas dans un système.
 
 ## Architecture en bref
 
@@ -78,6 +79,7 @@ Détail fichier par fichier : en tête de `.claude/rules/engine.md`, `robots.md`
 - **Hasard** : jamais `Math.random()` dans le moteur ni `ai/`, toujours `random()` de `core/random.ts` (graine dans `game.seed`, état dans `game.rngState`).
 - **Interactions** : `InteractionState` + registre `INTERACTIONS` (`core/model/interactions.ts`), file dans la partie ; choix par `InteractionChoices`, résolutions automatiques par `InteractionResolver` (skill `ajouter-interaction`).
 - **Cartes Exertiens** : dans `player.cards` mais **pas en main** : pour la main, `CardSystem.getHandCards(player)`.
+- **Extension Agences spatiales** : option de partie (`game.options.expansion`, `isExpansion`, `core/expansion.ts`) ; sans elle, le jeu et ses tirages sont ceux du jeu de base (empreinte de `npm run bench:ai` inchangée). Détail : `.claude/rules/game-rules.md`.
 - Sauvegardes versionnées (`SAVE_VERSION` + migration à tout changement incompatible) ; `GAME_VERSION` = version de `package.json`, à augmenter à chaque version publiée.
 
 ## Style
