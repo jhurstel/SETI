@@ -350,6 +350,19 @@ export class AIController {
                 }
             }
         },
+        CHOOSING_GLYPH_GROUP: (c, interaction) => {
+            // Chaque groupe est simulé (ressources des symboles déchiffrés) et le mieux évalué est gardé
+            let best: { res: ReturnType<typeof InteractionChoices.chooseGlyphGroup>; value: number } | null = null;
+            interaction.groups.forEach((_group, index) => {
+                const res = InteractionChoices.chooseGlyphGroup(c.updatedGame, c.player.id, { ...interaction, sequenceId: c.sequenceId }, index);
+                const value = AIEvaluator.evaluate(res.updatedGame, c.player.id);
+                if (!best || value > best.value) best = { res, value };
+            });
+            const chosen = best!.res;
+            c.updatedGame = chosen.updatedGame;
+            c.historyEntries.push(...chosen.historyEntries);
+            c.newPendingInteractions.push(...chosen.newPendingInteractions);
+        },
         USING_SIGNAL_TOKEN: (c, interaction) => {
             const res = AIController.bestSignalToken(c.updatedGame, c.player, interaction, c.sequenceId);
             c.updatedGame = res.updatedGame;

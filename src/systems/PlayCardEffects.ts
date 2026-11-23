@@ -1,5 +1,6 @@
-import { effectNumber, effectAmount, effectPvOrBonus } from '../core/cardEffects';
-import { Game, Card, ProbeState, FreeActionType, Bonus, GAME_CONSTANTS, RevenueType, InteractionState, LifeTraceType, Player, CardEffect, SectorType, SectorNumber, TechnologyCategory, CelestialObject } from '../core/types';
+import { effectNumber, effectAmount, effectPvOrBonus, effectString } from '../core/cardEffects';
+import { parseGlyphGroups } from '../core/glyphs';
+import { Game, Card, ProbeState, FreeActionType, Bonus, GAME_CONSTANTS, RevenueType, InteractionState, LifeTraceType, Player, CardEffect, SectorType, SectorNumber, TechnologyCategory, CelestialObject, GlyphSymbol } from '../core/types';
 import { createRotationState, calculateAbsolutePosition, getCell, getAdjacentCells, getObjectPosition, getAllCelestialObjects, getAbsoluteSectorForProbe, RotationState } from '../core/SolarSystemPosition';
 import { ResourceSystem } from './ResourceSystem';
 import { anomaliesOf, anomalySectors, nextAnomaly } from '../core/anomalies';
@@ -55,6 +56,7 @@ const IMMEDIATE_GAINS: Record<string, (bonuses: Bonus, effect: CardEffect) => vo
   'GAIN:PROBE': (b, e) => add(b, 'probe', effectNumber(e)),
   'GAIN:TOKEN': (b, e) => add(b, 'token', effectNumber(e)),
   'GAIN:SIGNAL_TOKEN': (b, e) => add(b, 'signalToken', effectNumber(e)),
+  'GAIN:GLYPH': (b, e) => { const { amount, scope } = effectAmount<GlyphSymbol>(e); (b.glyph ??= []).push({ symbol: scope, amount }); },
   'ACTION:ANYCARD': (b, e) => add(b, 'anycard', effectNumber(e)),
   'ACTION:ROTATION': (b, e) => add(b, 'rotation', effectNumber(e)),
   'ACTION:LAND': (b, e) => add(b, 'landing', effectNumber(e)),
@@ -124,6 +126,10 @@ const FLAG_EFFECTS: Record<string, (bonuses: Bonus, effect: CardEffect) => void>
 };
 
 const PASSIVE_HANDLERS: Record<string, PassiveHandler> = {
+  // Glyphides : le joueur choisit l'un des deux groupes de symboles de la carte
+  'GLYPH_CHOICE': ({ card, sequenceId, extraInteractions }, effect) => {
+    extraInteractions.push({ type: 'CHOOSING_GLYPH_GROUP', groups: parseGlyphGroups(effectString(effect)), cardName: card.name, sequenceId });
+  },
   // Défausser 1 Token pour un gain (ET.24, ET.28), autant de fois que voulu puis 1 Atterrissage (ET.25) : proposé s'il a des tokens
   'DISCARD_TOKEN_FOR': ({ player, card, extraInteractions }, effect) => {
     if (player.tokens) extraInteractions.push(tokenDiscard(card, effect));

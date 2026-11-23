@@ -1,4 +1,4 @@
-import { AlienBoardType, Card, CardType, CostType, FreeActionType, Game, GamePhase, HistoryEntry, InteractionState, RevenueType, SectorType } from '../core/types';
+import { AlienBoardType, Card, CardType, CostType, FreeActionType, Game, GamePhase, HistoryEntry, InteractionState, RevenueType, SectorType, GlyphSymbol } from '../core/types';
 import { textFor } from '../core/historyText';
 import { cloneGame } from '../core/cloneGame';
 import { InteractionQueue } from './InteractionQueue';
@@ -71,6 +71,10 @@ export function viewFor(game: Game, viewerId: string): Game {
   });
   // Pioche des cartes Démarrage rapide : face cachée
   if (view.expansion) view.expansion.quickStarts = [];
+  // Pile face cachée des jetons Glyphe : seulement leur nombre
+  view.species.forEach(species => {
+    if (species.glyphs) species.glyphs = { ...species.glyphs, pile: species.glyphs.pile.map(() => GlyphSymbol.LUNE) };
+  });
 
   // Spécimens Mascamites face cachée sur Jupiter et Saturne : visibles seulement par un joueur qui les a regardés
   // (en en prélevant ou en en étudiant un) ou qui est en train d'en choisir un ; celui d'une capsule, par son propriétaire

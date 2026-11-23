@@ -1,4 +1,5 @@
 import { effectNumber, effectString } from '../core/cardEffects';
+import { SpeciesSystem } from './SpeciesSystem';
 import { actionCost, missingCostReason, xenolabRefusal } from '../core/agencyRules';
 import { AgencySystem } from './AgencySystem';
 import { hasTechAbility } from '../core/agencyRules';
@@ -311,6 +312,9 @@ export class ScanSystem {
       // Marquer le secteur comme couvert
       sector.isCovered = true;
       sector.coveredBy.push(winnerId);
+      // Glyphides (extension) : le joueur qui couvre le secteur prend son jeton Glyphe
+      const glyph = SpeciesSystem.takeGlyph(updatedGame, winnerId, 'onSectors', sectorId);
+      if (glyph) logs.push(winnerId === playerId ? glyph : `${playerText(winnerId, winner!.name)} ${glyph}`);
 
       // Reset signals
       // Le gagnant (1er) retire ses marqueurs.

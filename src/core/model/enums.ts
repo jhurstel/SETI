@@ -76,6 +76,14 @@ export enum FreeActionType {
   PV_MOVEMENT = "PV + Déplacement",
   PV_DATA = "PV + Donnée",
   TWO_MEDIA = "2 Médias",
+  // Glyphides (extension) : la ressource du symbole déchiffré
+  GLYPH_LUNE = "1 Lune",
+  GLYPH_AMPOULE = "1 Ampoule",
+  GLYPH_TRIANGLE = "1 Triangle",
+  GLYPH_CARRE = "1 Carré",
+  GLYPH_ROND = "1 Rond",
+  GLYPH_ETOILE = "1 Etoile",
+  GLYPH_NUAGE = "1 Nuage",
   UNDEFINED = "Non défini"
 }
 

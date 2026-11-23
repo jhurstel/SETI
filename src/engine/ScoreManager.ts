@@ -14,6 +14,7 @@
  * - Effets spécifiques d'espèces
  */
 
+import { glyphSetPoints, glyphSets, mostGlyphs } from '../core/glyphs';
 import { effectNumber, effectString } from '../core/cardEffects';
 import { cloneGame } from '../core/cloneGame';
 import {
@@ -64,7 +65,7 @@ export class ScoreManager {
 
     scores.missionEndGame = this.calculateMissionEndGame(player, game, details?.missionEndGame);
 
-    scores.speciesBonuses = this.calculateSpeciesBonuses(player, game.discoveredSpecies);
+    scores.speciesBonuses = this.calculateSpeciesBonuses(player, game.discoveredSpecies, details?.speciesBonuses);
 
     scores.objectiveTiles = this.calculateObjectiveTiles(player, game.board, details?.objectiveTiles);
 
@@ -171,6 +172,12 @@ export class ScoreManager {
             .filter(tile => !tile.markers.includes(player.id) && !tile.lastMarkers?.includes(player.id))
             .reduce((max, tile) => Math.max(max, this.objectiveTileSeries(player, game.board, tile) * tile.rewards.others), 0);
           bonus += best;
+        } else if (effect.type === 'GLYPH_MOST_SYMBOL') {
+          // Glyphides : PV par jeton du symbole que le joueur possède le plus
+          bonus += mostGlyphs(player.glyphs) * effectNumber(effect);
+        } else if (effect.type === 'GLYPH_LARGEST_SET') {
+          // Glyphides : PV par jeton de sa plus grande série de symboles différents
+          bonus += Math.max(0, ...glyphSets(player.glyphs)) * effectNumber(effect);
         } else if (effect.type === 'SCORE_PER_SPECIES_LIFETRACE') {
           // ET.5, ET.24 : PV par trace de vie marquée pour l'espèce de la carte
           const count = effect.target ? SpeciesSystem.playerTracesForSpecies(game, player.id, effect.target).length : 0;
@@ -298,13 +305,18 @@ export class ScoreManager {
    * Calcule les bonus spécifiques des espèces découvertes
    */
   private static calculateSpeciesBonuses(
-    _player: Player,
-    _discoveredSpecies: Species[]
+    player: Player,
+    _discoveredSpecies: Species[],
+    details?: string[]
   ): number {
-    // Règles (p. 21) : « certaines espèces peuvent ajouter une étape de décompte supplémentaire ». Seuls les
-    // Exertiens en ajoutent une (cartes Exertiens jouées et danger : voir revealExertienCards et calculateExertienDanger).
+    // Règles (p. 21) : « certaines espèces peuvent ajouter une étape de décompte supplémentaire ». Les Exertiens en
+    // ajoutent une (cartes Exertiens jouées et danger : voir revealExertienCards et calculateExertienDanger), les Glyphides
+    // aussi (extension) : jetons Glyphe non posés, par séries de symboles différents (1/3/5/8/11/15/20 PV).
     // Les exofossiles d'Oumuamua ne rapportent rien (FAQ Q42) ; les cartes Fin de partie des espèces sont dans missionEndGame.
-    return 0;
+    if (player.glyphs.length === 0) return 0;
+    const points = glyphSetPoints(player.glyphs);
+    details?.push(`Glyphides — jetons Glyphe (séries de ${glyphSets(player.glyphs).join(', ')}) : ${points} PV`);
+    return points;
   }
 
   /**

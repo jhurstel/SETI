@@ -1,5 +1,5 @@
 /** Cartes, effets de cartes, missions et bonus */
-import { CardType, CostType, FreeActionType, LifeTraceType, RevenueType, SectorType, TechnologyCategory } from './enums';
+import { CardType, CostType, FreeActionType, GlyphSymbol, LifeTraceType, RevenueType, SectorType, TechnologyCategory } from './enums';
 
 export interface Card {
   id: string;
@@ -80,6 +80,10 @@ export interface Bonus {
   token?: number;
   /** Jetons Signal (extension) */
   signalToken?: number;
+  /** Symboles Glyphe d'une carte (Glyphides) : la ressource de leur emplacement déchiffré, rien sinon */
+  glyph?: { symbol: GlyphSymbol; amount: number }[];
+  /** Emplacement d'une piste des Glyphides : son jeton Glyphe */
+  glyphToken?: boolean;
   danger?: number;
   ignoreProbeLimit?: boolean;
   atmosphericEntry?: boolean;

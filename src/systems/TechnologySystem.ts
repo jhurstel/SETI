@@ -1,4 +1,5 @@
 import { effectNumber } from '../core/cardEffects';
+import { SpeciesSystem } from './SpeciesSystem';
 import { AgencySystem } from './AgencySystem';
 import { ResourceSystem } from './ResourceSystem';
 import { actionCost, missingCostReason, xenolabRefusal } from '../core/agencyRules';
@@ -135,6 +136,9 @@ export class TechnologySystem {
         }
       }
     }
+    // Glyphides (extension) : jeton Glyphe de la pile (posé tant qu'elle avait sa tuile 2 PV)
+    const glyph = SpeciesSystem.takeGlyph(updatedGame, playerId, 'onTechStacks', tech.id.substring(0, tech.id.lastIndexOf('-')));
+    if (glyph) gains.push(glyph.replace('gagne ', ''));
     historyEntries.push({ message: `acquiert technologie "${tech.type} ${tech.name}"${gains.length > 0 ? ` et gagne ${gains.join(', ')}` : ''}`, playerId, sequenceId: '' });
     historyEntries.push(...subEntries);
 

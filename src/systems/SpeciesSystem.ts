@@ -1,7 +1,8 @@
 import { effectNumber } from '../core/cardEffects';
+import { GLYPH_COPIES, GLYPH_SYMBOLS, TRANSLATION_BOTTOM, TRANSLATION_TOP, decipherRefusal, glyphState, glyphidesOf } from '../core/glyphs';
 import { AgencySystem } from './AgencySystem';
 import { cloneGame } from '../core/cloneGame';
-import { Game, LifeTraceType, HistoryEntry, InteractionState, AlienBoardType, Bonus, Card, SectorNumber, SpeciesDiscoveryCode, LifeTraceLocation, Player, CentaurienMarker, Species, MascamitesToken } from '../core/types';
+import { Game, LifeTraceType, HistoryEntry, InteractionState, AlienBoardType, Bonus, Card, SectorNumber, SpeciesDiscoveryCode, LifeTraceLocation, Player, CentaurienMarker, Species, MascamitesToken, GlyphSymbol } from '../core/types';
 import { ResourceSystem } from './ResourceSystem';
 import { getObjectPosition } from '../core/SolarSystemPosition';
 import { CardSystem } from './CardSystem';
@@ -469,12 +470,17 @@ export class SpeciesSystem {
             return buff.type === 'GAIN_ON_ANY_LIFETRACE' || buff.type === LIFE_TRACE_TRIGGERS[color];
         });
 
+        // Glyphides (extension) : jeton Glyphe de l'emplacement de la piste (bas, ou infini réapprovisionné)
+        const glyphLog = bonusToApply.glyphToken && species
+            ? this.takeBoardGlyph(updatedGame, playerId, color, (speciesSlotIndex ?? 0) >= this.trackSlots(species, color).length)
+            : undefined;
+
         // Process bonuses
         const res = ResourceSystem.processBonuses(bonusToApply, updatedGame, playerId, 'lifetrace', sequenceId, species?.id);
         updatedGame = res.updatedGame;
 
         const boardSideText = (boardIndex === 0) ? "gauche" : "droit";
-        let mainLog = `place une trace de vie ${color} sur le plateau Alien ${boardSideText}${costText}`;
+        let mainLog = `place une trace de vie ${color} sur le plateau Alien ${boardSideText}${costText}${glyphLog ? `, ${glyphLog}` : ''}`;
         if (res.logs.length > 0) {
             mainLog += ` et ${res.logs.join(' et ')}`;
         }
@@ -596,6 +602,10 @@ export class SpeciesSystem {
             logs.push(...this.spawnAnomalies(updatedGame));
         }
 
+        if (board.speciesId === AlienBoardType.GLYPHIDES) {
+            logs.push(...this.setupGlyphides(updatedGame));
+        }
+
         if (board.speciesId === AlienBoardType.CENTAURIENS) {
             updatedGame.players.forEach(p => this.addCentaurienMarker(p));
             logs.push("Les Centauriens envoient un message ! Chaque joueur place un palier à +15 PV.");
@@ -704,6 +714,94 @@ export class SpeciesSystem {
         }
 
         return { updatedGame, logs };
+    }
+
+    /**
+     * Découverte des Glyphides : 35 jetons Glyphe mélangés, un face visible sur chaque secteur, chaque planète autre que
+     * la Terre, chaque pile de technologies qui a encore sa tuile 2 PV, et les 6 emplacements du plateau de l'espèce ;
+     * le reste forme la pile face cachée. Plateau Traduction : une disposition tirée pour chaque rangée.
+     * Modifie la partie reçue (copie de discoverSpecies).
+     */
+    /** Emplacements fixes de la piste d'une couleur */
+    private static trackSlots(species: Species, color: LifeTraceType): Bonus[] {
+        return color === LifeTraceType.RED ? species.fixedSlots.redlifetrace : color === LifeTraceType.YELLOW ? species.fixedSlots.yellowlifetrace : species.fixedSlots.bluelifetrace;
+    }
+
+    static setupGlyphides(game: Game): string[] {
+        const species = glyphidesOf(game)!;
+        const pile = ResourceSystem.shuffle(GLYPH_SYMBOLS.flatMap(symbol => Array<GlyphSymbol>(GLYPH_COPIES).fill(symbol)));
+        const draw = () => pile.shift()!;
+        const onSectors = Object.fromEntries(game.board.sectors.map(sector => [sector.id, draw()]));
+        const onPlanets = Object.fromEntries(game.board.planets.filter(planet => planet.id !== 'earth').map(planet => [planet.id, draw()]));
+        // Piles dont la technologie du dessus porte encore sa tuile 2 PV
+        const stacks = new Set<string>();
+        game.board.technologyBoard.categorySlots?.forEach(slot => slot.technologies.forEach(tech => {
+            const stack = tech.id.substring(0, tech.id.lastIndexOf('-'));
+            if (!stacks.has(stack) && slot.technologies.find(t => t.id.startsWith(`${stack}-`)) === tech && (tech.bonus.pv ?? 0) >= 2) stacks.add(stack);
+        }));
+        const onTechStacks = Object.fromEntries([...stacks].map(stack => [stack, draw()]));
+        const colors = [LifeTraceType.RED, LifeTraceType.YELLOW, LifeTraceType.BLUE];
+        const bottom = Object.fromEntries(colors.map(color => [color, draw()]));
+        const infinite = Object.fromEntries(colors.map(color => [color, draw()]));
+        const bottomRow = TRANSLATION_BOTTOM[Math.floor(random() * TRANSLATION_BOTTOM.length)];
+        const topRow = TRANSLATION_TOP[Math.floor(random() * TRANSLATION_TOP.length)];
+        species.glyphs = {
+            pile, onSectors, onPlanets, onTechStacks,
+            onBoard: { bottom, infinite },
+            translation: [...bottomRow, ...topRow].map(reward => ({ reward })),
+        };
+        return [`Les Glyphides laissent des jetons Glyphe dans le système solaire (${Object.keys(onSectors).length + Object.keys(onPlanets).length + stacks.size + 6} posés, ${pile.length} en pile).`];
+    }
+
+    /**
+     * Le joueur prend un jeton Glyphe posé (secteur couvert, planète, pile de technologies) : il quitte son emplacement.
+     * Modifie la partie reçue (copie de l'opération appelante) ; rend le message de l'historique, ou undefined sans jeton.
+     */
+    static takeGlyph(game: Game, playerId: string, where: 'onSectors' | 'onPlanets' | 'onTechStacks', key: string): string | undefined {
+        const state = glyphState(game);
+        const symbol = state?.[where][key];
+        if (!state || !symbol) return undefined;
+        const { [key]: _taken, ...rest } = state[where];
+        state[where] = rest;
+        requirePlayer(game, playerId).glyphs.push(symbol);
+        return `gagne le jeton Glyphe ${symbol}`;
+    }
+
+    /**
+     * Jeton Glyphe d'un emplacement de la piste des Glyphides (bas ou infini, selon la couleur) ; celui de l'emplacement
+     * infini est aussitôt remplacé par le jeton du dessus de la pile (vide si la pile l'est). Modifie la partie reçue.
+     */
+    static takeBoardGlyph(game: Game, playerId: string, color: LifeTraceType, infinite: boolean): string | undefined {
+        // Piste des Glyphides : l'espèce est découverte, ses jetons sont posés
+        const state = glyphState(game)!;
+        const row = infinite ? state.onBoard.infinite : state.onBoard.bottom;
+        const symbol = row[color];
+        if (!symbol) return undefined;
+        const next = infinite ? state.pile[0] : undefined;
+        if (infinite) state.pile = state.pile.slice(1);
+        const updatedRow = { ...row, [color]: next };
+        state.onBoard = infinite ? { ...state.onBoard, infinite: updatedRow } : { ...state.onBoard, bottom: updatedRow };
+        requirePlayer(game, playerId).glyphs.push(symbol);
+        return `gagne le jeton Glyphe ${symbol}`;
+    }
+
+    /** Action gratuite : déchiffrer un jeton Glyphe sur un emplacement libre du plateau Traduction, et gagner sa ressource */
+    static decipherGlyph(game: Game, playerId: string, symbol: GlyphSymbol, slotIndex: number): { updatedGame: Game; historyEntries: HistoryEntry[]; newPendingInteractions: InteractionState[]; error?: string } {
+        const refusal = decipherRefusal(game, requirePlayer(game, playerId), symbol, slotIndex);
+        if (refusal) return { updatedGame: game, historyEntries: [], newPendingInteractions: [], error: refusal };
+        const updatedGame = cloneGame(game);
+        const player = requirePlayer(updatedGame, playerId);
+        player.glyphs.splice(player.glyphs.indexOf(symbol), 1);
+        const state = glyphState(updatedGame)!;
+        const reward = state.translation[slotIndex].reward;
+        state.translation = state.translation.map((slot, i) => (i === slotIndex ? { ...slot, glyph: symbol } : slot));
+        const sequenceId = `decipher-${uniqueId()}`;
+        const res = ResourceSystem.processBonuses(reward, updatedGame, playerId, 'glyph', sequenceId);
+        return {
+            updatedGame: res.updatedGame,
+            historyEntries: [{ message: `<strong>déchiffre</strong> le glyphe ${symbol}${res.logs.length ? ` et ${res.logs.join(', ')}` : ''}`, playerId, sequenceId }, ...res.historyEntries],
+            newPendingInteractions: res.newPendingInteractions,
+        };
     }
 
     private static spawnMascamites(game: Game): string[] {

@@ -249,6 +249,19 @@ export class InteractionChoices {
     };
   }
 
+  /** Groupe de symboles Glyphe choisi sur une carte Glyphides (CHOOSING_GLYPH_GROUP) : ressources des symboles déchiffrés */
+  static chooseGlyphGroup(game: Game, playerId: string, interaction: Interaction<'CHOOSING_GLYPH_GROUP'>, index: number): ChoiceResult {
+    const group = interaction.groups[index];
+    if (!group) return refused(game, 'Choix indisponible');
+    const res = ResourceSystem.processBonuses({ glyph: group }, cloneGame(game), playerId, 'glyph', interaction.sequenceId ?? '');
+    const symbols = group.map(g => `${g.amount} ${g.symbol}`).join(' et ');
+    return {
+      updatedGame: res.updatedGame,
+      historyEntries: [{ message: `choisit ${symbols} ("${interaction.cardName}")${res.logs.length ? ` : ${res.logs.join(', ')}` : ''}`, playerId, sequenceId: interaction.sequenceId }, ...res.historyEntries],
+      newPendingInteractions: res.newPendingInteractions,
+    };
+  }
+
   /** Cartes de la main réservées (RESERVING_CARD) ; s'il en reste à réserver, la même interaction suit. */
   static reserveCards(game: Game, playerId: string, interaction: Interaction<'RESERVING_CARD'>, cardIds: string[]): ChoiceResult {
     if (cardIds.length === 0 || cardIds.length > interaction.count) return refused(game, `Sélectionnez jusqu'à ${interaction.count} carte${interaction.count > 1 ? 's' : ''}`);

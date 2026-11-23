@@ -1,7 +1,7 @@
 /** Interactions en cours (union discriminée InteractionState) et leurs libellés */
 import type { Technology } from './board';
 import type { Bonus } from './cards';
-import { LifeTraceLocation, LifeTraceType, SectorType, TechnologyCategory } from './enums';
+import { GlyphSymbol, LifeTraceLocation, LifeTraceType, SectorType, TechnologyCategory } from './enums';
 
 /**
  * Représente les différents états d'interaction possibles pour le joueur.
@@ -39,6 +39,8 @@ type InteractionStateVariant =
   | { type: 'SELECTING_SCAN_CARD', sequenceId?: string }
   // Action Scanner (extension) : défausser un jeton Signal pour une carte de plus de la rangée (used : jetons déjà défaussés pendant cette action, 2 au plus)
   | { type: 'USING_SIGNAL_TOKEN', used: number, sequenceId?: string }
+  // Carte Glyphides : choix entre deux groupes de symboles Glyphe (ressources des symboles déchiffrés)
+  | { type: 'CHOOSING_GLYPH_GROUP', groups: { symbol: GlyphSymbol, amount: number }[][], cardName: string, playerId?: string, sequenceId?: string }
   /** Le joueur scanne un secteur (3ème étape : choix du secteur couleur). */
   | { type: 'SELECTING_SCAN_SECTOR', color: SectorType, noData?: boolean, onlyProbes?: boolean, anyProbe?: boolean, adjacents?: boolean, keepCardIfOnly?: boolean, sequenceId?: string, cardId?: string, message?: string, markAdjacents?: boolean, usedProbeIds?: string[], sectorId?: string, cardProcessed?: boolean }
   /** Le joueur doit choisir entre un gain de média ou un déplacement (Carte 19). */
@@ -190,6 +192,7 @@ export const INTERACTIONS = {
   PLACING_LIFE_TRACE: { ...choice('LIFE_TRACE'), label: s => `Veuillez placer trace de vie (${s.color}).` },
   PLACING_OBJECTIVE_MARKER: { ...choice('OBJECTIVE'), label: s => `Veuillez placer un marqueur d'objectif pour avoir dépassé ${s.milestone} PV.` },
   SELECTING_SCAN_CARD: { ...choice('CARD'), label: () => 'Veuillez sélectionner une carte de la rangée pour marquer un signal.' },
+  CHOOSING_GLYPH_GROUP: { ...choice('MENU'), label: s => `Choisissez les symboles Glyphe de "${s.cardName}".` },
   USING_SIGNAL_TOKEN: {
     ...choice('CARD'),
     label: () => 'Vous pouvez défausser un jeton Signal : choisissez une carte de la rangée pour un signal de plus.',

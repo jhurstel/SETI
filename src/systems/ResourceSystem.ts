@@ -1,4 +1,5 @@
 import { getObjectPosition } from '../core/SolarSystemPosition';
+import { glyphRewards } from '../core/glyphs';
 import { performRotation } from './RotationSystem';
 import { Game, GAME_CONSTANTS, Bonus, InteractionState, TechnologyCategory, SectorType, HistoryEntry, ProbeState, LifeTraceType } from '../core/types';
 import { cloneGame } from '../core/cloneGame';
@@ -280,6 +281,11 @@ export class ResourceSystem {
   static lostBonusWarning(game: Game, playerId: string, bonus: Bonus): string | null {
     const player = requirePlayer(game, playerId);
 
+    const missingGlyphs = bonus.glyph ? glyphRewards(game, bonus.glyph).missing : [];
+    if (missingGlyphs.length > 0) {
+      return `Le glyphe ${missingGlyphs.join(', ')} n'est pas encore déchiffré : il ne rapporte rien. Voulez-vous continuer ?`;
+    }
+
     if (bonus.revenue && CardSystem.getHandCards(player).length === 0) {
       return "Vous n'avez aucune carte en main pour effectuer la réservation (bonus). Le bonus sera perdu. Voulez-vous continuer ?";
     }
@@ -333,6 +339,15 @@ export class ResourceSystem {
     const autoSignals: { amount: number; scope: SectorType }[] = [];
 
 
+    // Symboles Glyphe (Glyphides) : la ressource de leur emplacement déchiffré, rien pour un symbole non déchiffré
+    const glyphNotes: string[] = [];
+    if (bonuses.glyph) {
+      const { rewards, missing } = glyphRewards(updatedGame, bonuses.glyph);
+      const { glyph: _glyph, ...rest } = bonuses;
+      bonuses = ResourceSystem.mergeBonuses(rest, ...rewards);
+      missing.forEach(symbol => glyphNotes.push(`${symbol} non déchiffré : aucun gain`));
+    }
+
     // Appliquer les ressources simples au joueur
     const player = updatedGame.players.find(p => p.id === playerId);
     if (player) {
@@ -349,6 +364,7 @@ export class ResourceSystem {
     passiveGains.push(...ResourceSystem.formatPassiveGains(bonuses));
     const gainsText = passiveGains.length > 0 ? `${passiveGains.join(', ')}` : '';
     if (gainsText) logs.push(`gagne ${gainsText}`);
+    logs.push(...glyphNotes);
     // Gains résolus ensuite (signal d'un secteur imposé, carte à choisir) : annoncés sur la ligne des gains,
     // avant les messages de leur résolution
     const laterGains: string[] = [];

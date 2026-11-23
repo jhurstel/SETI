@@ -9,6 +9,7 @@
  * - Limites (max 1 sonde dans le système solaire sans technologie)
  */
 
+import { SpeciesSystem } from './SpeciesSystem';
 import { AgencySystem } from './AgencySystem';
 import { ScanSystem } from './ScanSystem';
 import { actionCost, missingCostReason, probeLimitBonus, xenolabRefusal } from '../core/agencyRules';
@@ -806,6 +807,10 @@ export class ProbeSystem {
       sequenceId: currentSequenceId,
     }, ...result.logs.map(log => ({ message: log, playerId, sequenceId: currentSequenceId })));
 
+    // Glyphides (extension) : jeton Glyphe de la planète
+    const orbitGlyph = SpeciesSystem.takeGlyph(result.updatedGame, playerId, 'onPlanets', planetId);
+    if (orbitGlyph) result.historyEntries.push({ message: orbitGlyph, playerId, sequenceId: currentSequenceId });
+
     // Récupérer le joueur depuis l'état de jeu mis à jour (au cas où processBonuses aurait cloné le jeu)
     const updatedPlayer = result.updatedGame.players.find(p => p.id === playerId)!;
 
@@ -1030,6 +1035,11 @@ export class ProbeSystem {
       playerId,
       sequenceId: currentSequenceId,
     }, ...result.logs.map(log => ({ message: log, playerId, sequenceId: currentSequenceId })));
+
+    // Glyphides (extension) : jeton Glyphe de la planète, ou de la planète d'une lune
+    const landPlanetId = result.updatedGame.board.planets.find(p => p.id === planetId || p.satellites?.some(s => s.id === planetId))?.id ?? planetId;
+    const landGlyph = SpeciesSystem.takeGlyph(result.updatedGame, playerId, 'onPlanets', landPlanetId);
+    if (landGlyph) result.historyEntries.push({ message: landGlyph, playerId, sequenceId: currentSequenceId });
 
     // Récupérer le joueur depuis l'état de jeu mis à jour
     const updatedPlayer = result.updatedGame.players.find(p => p.id === playerId)!;

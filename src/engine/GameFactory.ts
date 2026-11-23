@@ -14,7 +14,7 @@ import { random, newSeed, seedRandom, getRandomState, setRandomState } from '../
 export const PLAYER_COLORS = ['#4a90e2', '#ff6b6b', '#ffd700', '#4caf50'];
 
 /** Fichiers de cartes (public/cards/<nom>.csv) */
-const CARD_FILES = ['main', 'mascamites', 'anomalies', 'oumuamua', 'centauriens', 'exertiens'] as const;
+const CARD_FILES = ['main', 'mascamites', 'anomalies', 'oumuamua', 'centauriens', 'exertiens', 'glyphides'] as const;
 type CardFile = typeof CARD_FILES[number];
 
 /** Données de règles figées (agences, cartes Démarrage rapide) : partagées entre les copies de la partie */
@@ -70,7 +70,7 @@ export class GameFactory {
     };
 
     // Créer les espèces (non découvertes initialement)
-    const species = this.createSpecies(cards);
+    const species = this.createSpecies(cards, expansion);
 
     // Créer le plateau
     const board = BoardManager.createInitialBoard(expansion);
@@ -315,8 +315,8 @@ export class GameFactory {
   /**
    * Crée les espèces alien
    */
-  private static createSpecies(cards: Record<CardFile, Card[]>): Species[] {
-    return [
+  private static createSpecies(cards: Record<CardFile, Card[]>, expansion: boolean = false): Species[] {
+    const base: Species[] = [
       {
         id: `species-${AlienBoardType.MASCAMITES}-${uniqueId()}`,
         name: AlienBoardType.MASCAMITES,
@@ -492,5 +492,27 @@ export class GameFactory {
         discovered: false
       },
     ];
+    // Extension : les Glyphides (jetons Glyphe posés à la découverte, SpeciesSystem.setupGlyphides)
+    if (!expansion) return base;
+    return [...base, {
+      id: `species-${AlienBoardType.GLYPHIDES}-${uniqueId()}`,
+      name: AlienBoardType.GLYPHIDES,
+      description: `Nous avons reçu un message qui semble provenir d'une civilisation extraterrestre. Elle semble utiliser un système \
+      linguistique complètement différent du nôtre, que nous devons d'abord déchiffrer. Heureusement, ils nous ont laissé quelques \
+      indices sur la façon de procéder.`,
+      fixedSlots: {
+        redlifetrace: [{ pv: 7, glyphToken: true }, { pv: 3, speciesCard: 1 }, { pv: 2, speciesCard: 1 }],
+        yellowlifetrace: [{ pv: 7, glyphToken: true }, { pv: 3, speciesCard: 1 }, { pv: 2, speciesCard: 1 }],
+        bluelifetrace: [{ pv: 7, glyphToken: true }, { pv: 3, speciesCard: 1 }, { pv: 2, speciesCard: 1 }],
+      },
+      infiniteSlots: {
+        redlifetrace: { glyphToken: true },
+        yellowlifetrace: { glyphToken: true },
+        bluelifetrace: { glyphToken: true },
+      },
+      cards: cards.glyphides,
+      cardRow: [],
+      discovered: false,
+    }];
   }
 }

@@ -1,4 +1,4 @@
-import { AgencyActionParams, Choice, DiskName, SectorNumber } from '../core/types';
+import { AgencyActionParams, Choice, DiskName, GlyphSymbol, SectorNumber } from '../core/types';
 
 /** Réponse du joueur à l'interaction en cours : défini avec les interactions (core/model/interactions.ts, INTERACTIONS) */
 export type { Choice };
@@ -30,6 +30,8 @@ export type Command =
   // Extension : action gratuite de l'agence (une fois par manche), préparation d'une carte (Futurespan)
   | { type: 'AGENCY_ACTION'; params?: AgencyActionParams }
   | { type: 'PREPARE_CARD'; cardId: string }
+  // Glyphides : déchiffrer un jeton Glyphe sur un emplacement du plateau Traduction
+  | { type: 'DECIPHER_GLYPH'; symbol: GlyphSymbol; slotIndex: number }
   // Interaction en cours
   | { type: 'CHOOSE'; choice: Choice }
   | { type: 'SKIP' }

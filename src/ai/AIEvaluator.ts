@@ -1,4 +1,6 @@
 import { Game, Player, ProbeState, DiskName, SectorNumber, LifeTraceType, CardType } from '../core/types';
+import { glyphState } from '../core/glyphs';
+import { AgencySystem } from '../systems/AgencySystem';
 import { ScoreManager } from '../engine/ScoreManager';
 import { ScanSystem } from '../systems/ScanSystem';
 import { CardSystem } from '../systems/CardSystem';
@@ -230,6 +232,7 @@ export class AIEvaluator {
     let value = player.score;
     value += (round ? round.resource : lastFactor) * this.resourceValue(player, w);
     value += (round ? round.board : lastFactor) * this.boardValue(game, player, w);
+    value += (round ? round.resource : lastFactor) * this.expansionValue(game, player, w);
     value += remainingRounds * w.incomePerRound * (player.revenueCredits * w.credit + player.revenueEnergy * w.energy + player.revenueCards * w.card);
 
     // Le décompte final se calcule une seule fois, en fin de partie : il est anticipé (même évaluation pour tous
@@ -275,6 +278,17 @@ export class AIEvaluator {
     const pointsPerRound = Math.max(w.minPointsPerRound, player.score / Math.max(1, game.currentRound));
     const projectedScore = Math.max(0, player.score) + remainingRounds * pointsPerRound;
     return w.dangerPenalty * exposure * 0.1 * projectedScore;
+  }
+
+  /**
+   * Extension : jetons Glyphe dont le symbole peut encore être déchiffré (ressource à venir ; leurs séries sont déjà
+   * dans le décompte final anticipé) et action gratuite d'agence encore disponible cette manche. Nul sans l'extension.
+   */
+  private static expansionValue(game: Game, player: Player, w: EvaluatorWeights): number {
+    const deciphered = new Set(glyphState(game)?.translation.map(slot => slot.glyph).filter(Boolean));
+    const decipherable = new Set(player.glyphs.filter(symbol => !deciphered.has(symbol))).size;
+    const agencyAction = player.agency && !player.agency.actionUsed && AgencySystem.agencyOf(game, player)?.action ? 1 : 0;
+    return decipherable * w.glyphToken + agencyAction * w.agencyAction;
   }
 
   private static resourceValue(player: Player, w: EvaluatorWeights): number {

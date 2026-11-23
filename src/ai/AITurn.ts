@@ -1,4 +1,6 @@
 import { Game, Player, ActionType, GamePhase, ProbeState, DiskName, SectorNumber, HistoryEntry, InteractionState, AIDecision, Card, GAME_CONSTANTS } from '../core/types';
+import { SpeciesSystem } from '../systems/SpeciesSystem';
+import { glyphState } from '../core/glyphs';
 import type { AgencyActionParams } from '../core/types';
 import { AgencySystem } from '../systems/AgencySystem';
 import { isExpansion } from '../core/expansion';
@@ -456,6 +458,7 @@ export class AITurn {
       ...this.discardForFreeActionOptions(game, player),
       ...this.agencyActionOptions(game, player),
       ...this.prepareCardOptions(game, player),
+      ...this.decipherOptions(game, player),
     ];
     return this.pickBest(candidates, player, baseline + AIEvaluator.weightsFor(game, player.id).freeActionMinGain);
   }
@@ -524,6 +527,17 @@ export class AITurn {
       const sequenceId = res.historyEntries[0]?.sequenceId ?? `ai-agency-${uniqueId()}`;
       return [this.resolvePending(res.updatedGame, player, res.historyEntries, res.newPendingInteractions, sequenceId)];
     });
+  }
+
+  /** Déchiffrement d'un jeton Glyphe (Glyphides) : chaque symbole du joueur sur chaque emplacement permis */
+  private static decipherOptions(game: Game, player: Player): StepResult[] {
+    const state = glyphState(game);
+    if (!state) return [];
+    return [...new Set(player.glyphs)].flatMap(symbol => state.translation.flatMap((_slot, slotIndex) => {
+      const res = SpeciesSystem.decipherGlyph(game, player.id, symbol, slotIndex);
+      if (res.error) return [];
+      return [this.resolvePending(res.updatedGame, player, res.historyEntries, res.newPendingInteractions, res.historyEntries[0].sequenceId!)];
+    }));
   }
 
   /** Préparation d'une carte de la main avec le jeton Futurespan (extension) */

@@ -610,7 +610,12 @@ export const BoardUI: React.FC = () => {
   // --- Actions gratuites ---
 
   const handleDiscardCardAction = (cardId: string) => {
-    if (interactionState.type === 'IDLE') run({ type: 'DISCARD_FOR_FREE_ACTION', cardId });
+    if (interactionState.type !== 'IDLE' || !game) return;
+    const discard = () => run({ type: 'DISCARD_FOR_FREE_ACTION', cardId });
+    // Carte Glyphides : un symbole non déchiffré ne rapporte rien, la défausse demande confirmation
+    const card = game.players[game.currentPlayerIndex].cards.find(c => c.id === cardId);
+    const gain = card ? CardSystem.freeActionGain(card.freeAction) : undefined;
+    if (!gain?.glyph || !checkBonusAndConfirm(gain, discard, cardId)) discard();
   };
 
   const handleBuyCardAction = () => {

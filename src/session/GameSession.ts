@@ -1,4 +1,5 @@
 import { acceptsChoice, ChoiceFor, ChoiceInteractionType, Game, GamePhase, HistoryEntry, Interaction, InteractionState, InteractionType, isAutomaticInteraction, isSkippable } from '../core/types';
+import { SpeciesSystem } from '../systems/SpeciesSystem';
 import { AgencySystem } from '../systems/AgencySystem';
 import { isExpansion } from '../core/expansion';
 import { GameEngine } from '../engine/Game';
@@ -144,6 +145,7 @@ const CHOICE_HANDLERS: { [T in ChosenInteractionType]: ChoiceHandler<T> } = {
   },
   ACQUIRING_CARD: (c, active, choice) => InteractionChoices.acquireCard(c.base, c.playerId, active, choice.cardId),
   SELECTING_SCAN_CARD: (c, active, choice) => InteractionChoices.selectScanCard(c.base, active, choice.cardId ?? wrongChoice()),
+  CHOOSING_GLYPH_GROUP: (c, active, choice) => InteractionChoices.chooseGlyphGroup(c.base, c.playerId, active, choice.index),
   USING_SIGNAL_TOKEN: (c, active, choice) => InteractionChoices.spendSignalToken(c.base, c.playerId, active, choice.cardId ?? wrongChoice()),
   RESERVING_CARD: (c, active, choice) => {
     const result = InteractionChoices.reserveCards(c.base, c.playerId, active, choice.cardIds);
@@ -318,6 +320,12 @@ export class GameSession {
       }
       case 'AGENCY_ACTION': {
         const res = AgencySystem.applyAction(game, playerId, command.params);
+        if (res.error) refuse(res.error);
+        outcome.add(res.historyEntries);
+        return InteractionQueue.enqueue(res.updatedGame, res.newPendingInteractions, res.historyEntries[0]?.sequenceId);
+      }
+      case 'DECIPHER_GLYPH': {
+        const res = SpeciesSystem.decipherGlyph(game, playerId, command.symbol, command.slotIndex);
         if (res.error) refuse(res.error);
         outcome.add(res.historyEntries);
         return InteractionQueue.enqueue(res.updatedGame, res.newPendingInteractions, res.historyEntries[0]?.sequenceId);

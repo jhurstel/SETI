@@ -1,4 +1,5 @@
 import { handCards, isExertienCard } from '../core/hand';
+import { GLYPH_SYMBOLS, parseGlyphSymbol } from '../core/glyphs';
 import { effectNumber, effectString, effectAmount } from '../core/cardEffects';
 import { cloneGame } from '../core/cloneGame';
 import { Game, Card, ProbeState, FreeActionType, Bonus, GAME_CONSTANTS, RevenueType, CardType, Mission, HistoryEntry, InteractionState, LifeTraceType, Player, CardEffect, SectorType, TechnologyCategory, CostType, AlienBoardType, LifeTraceLocation, RuleCheck } from '../core/types';
@@ -16,13 +17,15 @@ import { requirePlayer } from '../core/players';
 const PLAY_COST_TRIGGERS: Record<number, string> = { 1: 'GAIN_ON_PLAY_1_CREDIT', 2: 'GAIN_ON_PLAY_2_CREDITS', 3: 'GAIN_ON_PLAY_3_CREDITS' };
 
 /** Actions gratuites des cartes défaussées : ce qu'il faut pour en profiter et ce qu'elles rapportent */
-const FREE_ACTION_DISCARDS: Partial<Record<FreeActionType, { needs: 'probe' | 'data' | 'media', gain: string, bonus: Bonus }>> = {
+const FREE_ACTION_DISCARDS: Partial<Record<FreeActionType, { needs: 'probe' | 'data' | 'media' | 'none', gain: string, bonus: Bonus }>> = {
     [FreeActionType.MOVEMENT]: { needs: 'probe', gain: '1 Déplacement', bonus: { movements: 1 } },
     [FreeActionType.DATA]: { needs: 'data', gain: '1 Donnée', bonus: { data: 1 } },
     [FreeActionType.MEDIA]: { needs: 'media', gain: '1 Média', bonus: { media: 1 } },
     [FreeActionType.PV_MOVEMENT]: { needs: 'probe', gain: '1 PV et 1 Déplacement', bonus: { pv: 1, movements: 1 } },
     [FreeActionType.PV_DATA]: { needs: 'data', gain: '1 PV et 1 Donnée', bonus: { pv: 1, data: 1 } },
     [FreeActionType.TWO_MEDIA]: { needs: 'media', gain: '2 Médias', bonus: { media: 2 } },
+    // Glyphides : la ressource du symbole s'il est déchiffré (rien sinon : la défausse demande confirmation)
+    ...Object.fromEntries(GLYPH_SYMBOLS.map(symbol => [`1 ${symbol}`, { needs: 'none', gain: `1 ${symbol}`, bonus: { glyph: [{ symbol, amount: 1 }] } }])),
 };
 
 /**
@@ -835,6 +838,7 @@ export class CardSystem {
                     else if (bonusType === 'move' || bonusType === 'moves' || bonusType === 'movements') rewards.movements = (rewards.movements || 0) + bonusValue;
                     else if (bonusType === 'reservation') rewards.revenue = (rewards.revenue || 0) + bonusValue;
                     else if (bonusType === 'token' || bonusType === 'tokens') rewards.token = (rewards.token || 0) + bonusValue;
+                    else if (parseGlyphSymbol(bonusType)) (rewards.glyph ??= []).push({ symbol: parseGlyphSymbol(bonusType)!, amount: bonusValue });
                     else if (bonusType === 'yellowlifetrace') {
                         if (!rewards.lifetraces) rewards.lifetraces = [];
                         rewards.lifetraces.push({ amount: bonusValue, scope: LifeTraceType.YELLOW });

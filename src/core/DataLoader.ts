@@ -1,4 +1,5 @@
 import { Card, CardType, FreeActionType, SectorType, RevenueType, CardEffect, TechnologyCategory, LifeTraceType, CostType } from './types';
+import { parseGlyphSymbol } from './glyphs';
 import { trace } from './trace';
 import { parseAgencies, parseQuickStarts } from './expansionData';
 import type { Agency, QuickStartCard } from './types';
@@ -114,6 +115,10 @@ export class DataLoader {
   }
 
   private static mapFreeActionType(value: string): FreeActionType {
+    // Glyphides : « 1 Triangle » (ressource du symbole déchiffré)
+    const glyph = /^1 (\S+)$/.exec(value.trim());
+    const symbol = glyph ? parseGlyphSymbol(glyph[1]) : undefined;
+    if (symbol) return Object.values(FreeActionType).find(v => v === `1 ${symbol}`)!;
     const v = value.toLowerCase();
     if (v.includes('1 pv + 1 déplacement') || v.includes('1pv + 1 déplacement') || v.includes('1 pv + 1 deplacement')) return FreeActionType.PV_MOVEMENT;
     if (v.includes('1 pv + 1 donnée') || v.includes('1pv + 1 donnée') || v.includes('1 pv + 1 data')) return FreeActionType.PV_DATA;
@@ -156,6 +161,13 @@ export class DataLoader {
       // Regex simple pour extraire la quantité
       const match = lower.match(/^(\d+)\s+(.+)$/);
       const amount = match ? parseInt(match[1], 10) : 1;
+
+      // Symbole Glyphe (« 1 Nuage ») : la ressource du symbole déchiffré (Glyphides)
+      const glyph = match ? parseGlyphSymbol(match[2]) : undefined;
+      if (glyph) {
+        effects.push({ type: 'GAIN', target: 'GLYPH', value: { amount, scope: glyph } });
+        continue;
+      }
 
       if (lower.includes('média') || lower.includes('media')) {
         effects.push({ type: 'GAIN', target: 'MEDIA', value: amount });
@@ -469,6 +481,14 @@ export class DataLoader {
       // Prendre en main les cartes de la rangée (ET.16)
       else if (passive === 'TAKE_CARD_ROW') {
         effects.push({ type: 'TAKE_CARD_ROW', value: true });
+      }
+      // Glyphides : choix entre deux groupes de symboles (GLYPH_CHOICE:carre*2,rond|etoile*2,nuage), fin de partie
+      else if (passive.startsWith('GLYPH_CHOICE:')) {
+        effects.push({ type: 'GLYPH_CHOICE', value: passive.slice('GLYPH_CHOICE:'.length) });
+      }
+      else if (passive.startsWith('GLYPH_MOST_SYMBOL:') || passive.startsWith('GLYPH_LARGEST_SET:')) {
+        const [type, value] = passive.split(':');
+        effects.push({ type, value: parseInt(value, 10) || 1 });
       }
       // Fin de partie : PV par trace de vie marquée pour une espèce (ET.5, ET.24)
       else if (passive.startsWith('SCORE_PER_SPECIES_LIFETRACE:')) {

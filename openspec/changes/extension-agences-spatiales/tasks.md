@@ -46,22 +46,22 @@
 
 ## 6. Glyphides : modèle et mise en jeu
 
-- [ ] 6.1 `AlienBoardType.GLYPHIDES`, `GlyphSymbol`, `GlyphState`, `Player.glyphs`, `Bonus.glyph`, `Bonus.glyphToken`, symboles dans `FreeActionType` ; `cloneGame` (test d'immutabilité)
-- [ ] 6.2 Espèce dans `createSpecies` et cartes de `glyphides.csv` ; noms en suites de symboles de longueur variable (0 à 2 espaces), codés une lettre par symbole dans la colonne `Nom`
-- [ ] 6.3 `SpeciesSystem.setupGlyphides` à la découverte (35 jetons, secteurs, planètes hors Terre, piles avec tuile 2 PV, 6 emplacements, pile ; plateau Traduction tiré) (tests, graine fixe)
-- [ ] 6.4 `viewFor` masque l'ordre de la pile (test)
+- [x] 6.1 `AlienBoardType.GLYPHIDES`, `GlyphSymbol`, `GlyphState`, `Player.glyphs`, `Bonus.glyph`, `Bonus.glyphToken`, symboles dans `FreeActionType` ; `cloneGame` (test d'immutabilité)
+- [x] 6.2 Espèce dans `createSpecies` et cartes de `glyphides.csv` ; noms en suites de symboles de longueur variable (0 à 2 espaces), codés une lettre par symbole dans la colonne `Nom`
+- [x] 6.3 `SpeciesSystem.setupGlyphides` à la découverte (35 jetons, secteurs, planètes hors Terre, piles avec tuile 2 PV, 6 emplacements, pile ; plateau Traduction tiré) (tests, graine fixe)
+- [x] 6.4 `viewFor` masque l'ordre de la pile (test)
 
 ## 7. Glyphides : gains, déchiffrement, cartes, décompte
 
-- [ ] 7.1 Gain des jetons : couverture, orbite et atterrissage (lunes comprises), recherche, emplacements du plateau (infini réapprovisionné, pile vide) (un test par source)
-- [ ] 7.2 Action gratuite `DECIPHER_GLYPH` : `canDecipher`, `decipherGlyph` (tests de refus motivés et de gain)
-- [ ] 7.3 Symboles des cartes dans `processBonuses`, avertissement de défausse sans effet (tests)
-- [ ] 7.4 Codage de `glyphides.csv` (skill `modifier-carte`) : « A OU B », missions ET.3 à ET.10, fin de partie ET.1 et ET.9 ; test du catalogue et chaque carte jouée par un robot
-- [ ] 7.5 Décompte « Jetons Glyphe » et cartes ET.1, ET.9 dans `ScoreManager` et l'écran de fin (tests des exemples de la spec)
+- [x] 7.1 Gain des jetons : couverture, orbite et atterrissage (lunes comprises), recherche, emplacements du plateau (infini réapprovisionné, pile vide) (un test par source)
+- [x] 7.2 Action gratuite `DECIPHER_GLYPH` : `canDecipher`, `decipherGlyph` (tests de refus motivés et de gain)
+- [x] 7.3 Symboles des cartes dans `processBonuses`, avertissement de défausse sans effet (tests)
+- [x] 7.4 Codage de `glyphides.csv` (skill `modifier-carte`) : « A OU B », missions ET.3 à ET.10, fin de partie ET.1 et ET.9 ; test du catalogue et chaque carte jouée par un robot
+- [x] 7.5 Décompte « Jetons Glyphe » et cartes ET.1, ET.9 dans `ScoreManager` et l'écran de fin (tests des exemples de la spec)
 
 ## 8. Glyphides : robots et interface
 
-- [ ] 8.1 Déchiffrer comme action gratuite candidate dans `AITurn` ; valeur des jetons dans `AIEvaluator` (tests)
+- [x] 8.1 Déchiffrer comme action gratuite candidate dans `AITurn` ; valeur des jetons dans `AIEvaluator` (tests)
 - [ ] 8.2 Écussons SVG des 7 symboles et du dos (d'après la page 3 du livret), jeton Signal ; compteurs sur le plateau joueur
 - [ ] 8.3 Jetons sur secteurs, planètes, piles de technologies, avec infobulles
 - [ ] 8.4 `AlienBoardUI` : plateau des Glyphides et plateau Traduction cliquable
