@@ -21,7 +21,7 @@
 - [x] 3.4 Ajustement à 2 joueurs : 4 cartes révélées, moitiés hautes en neutre, défausse (test, partie à 3 sans neutre)
 - [x] 3.5 Interaction `CHOOSING_SETUP` (une par joueur, hors tête de file, choix secrets dans `viewFor`) et `InteractionChoices.chooseSetup` ; `AgencySystem.resolveSetup` (Démarrage rapide, départ de l'agence, réservations une à une) ; passage à `PLAYING` (tests : choix incomplet refusé, ordre de résolution, réservations, partie reçue intacte)
 - [x] 3.6 Robots : `ROBOT_HANDLERS.CHOOSING_SETUP` par simulation de la mise en place (test)
-- [ ] 3.7 Interface : `SetupChoiceModal` (agences, Démarrage rapide, 4 cartes, neutres), choix en ligne simultanés (test de composant, test e2e d'une partie en ligne à deux avec l'extension)
+- [x] 3.7 Interface : `SetupChoiceModal` (agences, Démarrage rapide, 4 cartes, neutres), choix en ligne simultanés (test de composant, test e2e d'une partie en ligne à deux avec l'extension)
 
 ## 4. Cadre des agences et skill `ajouter-agence`
 
@@ -78,5 +78,5 @@
 - [x] 10.2 `documentation.md` : option et partie en 4 manches (1.1, partie en ligne), fenêtre de mise en place (1.3), agences, Démarrage rapide, neutres, jeton Signal (règles et glossaire), section Glyphides de 3.5 avec `<!-- espece:Glyphides -->`, `{{symboles-espece:Glyphides}}`, `{{cartes-espece:Glyphides}}` ; captures (`SETI_DOC_SCREENSHOTS=1 npx playwright test docMenus`) ; `TutorialText.test` vert
 - [x] 10.3 Écrire `.claude/skills/ajouter-espece/SKILL.md` à partir des Glyphides (modèle, jetons et symboles, pistes, CSV et codage, mise en jeu, robots, plateau et glossaire, tutoriel, documentation, sauvegardes, tests)
 - [x] 10.4 Mettre à jour `.claude/rules/` (engine, game-rules, robots, ui, online) et CLAUDE.md (fichiers de cartes et d'agences, skills)
-- [ ] 10.5 Vérification dans le navigateur : partie à 2 avec l'extension (neutres, choix de mise en place, agence, découverte des Glyphides en mode débogage)
-- [ ] 10.6 `npm run check` et `npm run test:e2e` verts ; commits sur la branche `extension-agences-spatiales`
+- [x] 10.5 Vérification dans le navigateur : partie à 2 avec l'extension (neutres, choix de mise en place, agence, découverte des Glyphides en mode débogage)
+- [x] 10.6 `npm run check` et `npm run test:e2e` verts ; commits sur la branche `extension-agences-spatiales`

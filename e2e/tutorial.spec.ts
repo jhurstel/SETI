@@ -22,7 +22,7 @@ async function clickInBubble(page: Page, name: string) {
 }
 
 /** Progression du tutoriel où ces espèces sont débloquées (proposition du premier lancement refusée) */
-async function unlockAllSpecies(page: Page, species = ['Mascamites', 'Anomalies', 'Oumuamua', 'Centauriens', 'Exertiens']) {
+async function unlockAllSpecies(page: Page, species = ['Mascamites', 'Anomalies', 'Oumuamua', 'Centauriens', 'Exertiens', 'Glyphides']) {
   await page.addInitScript(names => {
     localStorage.setItem('seti_tutorial', JSON.stringify({ done: [], dismissed: true, hintsShown: [], contextHelp: false, species: names }));
   }, species);
@@ -165,7 +165,7 @@ test("chapitres d'espèce verrouillés et règles des espèces masquées, puis d
   await page.getByRole('button', { name: 'Plus tard' }).click();
   await page.getByRole('button', { name: /Tutoriel/ }).first().click();
   const menu = page.getByRole('dialog', { name: 'Tutoriel' });
-  await expect(menu.getByRole('button', { name: 'Espèce inconnue (chapitre verrouillé)' })).toHaveCount(5);
+  await expect(menu.getByRole('button', { name: 'Espèce inconnue (chapitre verrouillé)' })).toHaveCount(6);
   await expect(menu).not.toContainText('Anomalies');
   // Pas de bouton Fermer : Échap ramène à l'accueil
   await page.keyboard.press('Escape');
@@ -181,7 +181,7 @@ test("chapitres d'espèce verrouillés et règles des espèces masquées, puis d
   });
   await page.reload();
   await page.getByRole('button', { name: /Tutoriel/ }).first().click();
-  await expect(menu.getByRole('button', { name: 'Espèce inconnue (chapitre verrouillé)' })).toHaveCount(4);
+  await expect(menu.getByRole('button', { name: 'Espèce inconnue (chapitre verrouillé)' })).toHaveCount(5);
   await expect(menu.getByRole('button', { name: new RegExp(`^${text.anomalies.title}`) })).toBeVisible();
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Documentation' }).click();

@@ -65,3 +65,59 @@ test('partie en ligne à deux : salle, liste des salles, commande vue des deux c
   await alice.context().close();
   await bob.context().close();
 });
+
+/** Réservations de la mise en place (plusieurs avec une agence) : la première carte, tant que la fenêtre le demande */
+async function reserveAll(page: Page) {
+  const reservation = page.locator('.seti-choice-modal', { hasText: 'Réservez une carte' });
+  for (let i = 0; i < 4 && await reservation.isVisible(); i++) {
+    await reservation.locator('.seti-card-wrapper').first().click();
+    await reservation.getByRole('button', { name: 'Réserver' }).click();
+    await page.waitForTimeout(300);
+  }
+}
+
+test("partie en ligne à deux avec l'extension : choix d'agence simultanés, réservations de l'agence, agence sur le plateau", async ({ browser }) => {
+  const alice = await (await browser.newContext()).newPage();
+  const bob = await (await browser.newContext()).newPage();
+
+  await openOnline(alice, 'Alice');
+  await alice.getByLabel('Extension Agences spatiales').check();
+  await alice.getByRole('button', { name: 'Créer la salle' }).click();
+  const code = (await alice.locator('.seti-online-code').textContent({ timeout: 60_000 }))!.trim();
+  await expect(alice.getByText(/Extension Agences spatiales/)).toBeVisible();
+
+  await openOnline(bob, 'Bob');
+  await bob.getByRole('tab', { name: 'Rejoindre' }).click();
+  const room = bob.locator('.seti-room-row', { hasText: code });
+  await expect(room).toContainText('Agences spatiales', { timeout: 15_000 });
+  await room.getByRole('button', { name: 'Rejoindre' }).click();
+
+  await dismissFirstPlayerDraw(alice);
+  await dismissFirstPlayerDraw(bob);
+
+  // Les deux choisissent en même temps : la fenêtre de Bob reste ouverte après le choix d'Alice
+  for (const page of [alice, bob]) {
+    const setup = page.locator('.seti-choice-modal', { hasText: 'Mise en place : votre agence' });
+    await expect(setup).toBeVisible({ timeout: 30_000 });
+  }
+  for (const page of [alice, bob]) {
+    const setup = page.locator('.seti-choice-modal', { hasText: 'Mise en place : votre agence' });
+    await setup.locator('.seti-setup-agency').first().click();
+    await setup.locator('.seti-quickstart-face').nth(0).click();
+    await setup.locator('.seti-quickstart-face').nth(1).click();
+    await setup.getByRole('button', { name: 'Valider' }).click();
+    await expect(setup).toHaveCount(0);
+  }
+
+  // Réservations de l'agence, puis la partie commence en manche 2 ; chacun voit son agence
+  await expect.poll(async () => {
+    for (const page of [alice, bob]) await reserveAll(page);
+    return (await anyAvailableAction(alice).count()) + (await anyAvailableAction(bob).count());
+  }, { timeout: 60_000, intervals: [500] }).toBeGreaterThan(0);
+  await expect(alice.locator('.seti-agency-section')).toBeVisible();
+  await expect(bob.locator('.seti-agency-section')).toBeVisible();
+  await expect(history(alice)).toContainText('Manche 2 / 5');
+
+  await alice.context().close();
+  await bob.context().close();
+});
