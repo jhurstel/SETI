@@ -66,6 +66,14 @@ export interface Game {
   rngState?: number;
   /** Jeu local : annulation stricte choisie à la création (une révélation ne s'annule plus) ; absente = libre */
   strictUndo?: boolean;
+  /** Options de la partie choisies à la création (absentes : jeu de base) */
+  options?: GameOptions;
+}
+
+/** Options d'une partie, fixées à la création */
+export interface GameOptions {
+  /** Extension « Agences spatiales » : 4 manches, agences, cartes Démarrage rapide, jetons Signal, espèces de l'extension */
+  expansion?: boolean;
 }
 
 export interface HistoryEntry {

@@ -1,4 +1,4 @@
-import { Card, Game, GamePhase, Player, Decks, Species, DataComputer, GAME_CONSTANTS, Technology, SectorType, GameLogEntry, LifeTraceType, NEUTRAL_MILESTONES, AlienBoardType, SignalType, Planet } from '../core/types';
+import { Card, Game, GamePhase, Player, Decks, Species, DataComputer, GAME_CONSTANTS, Technology, SectorType, GameLogEntry, LifeTraceType, NEUTRAL_MILESTONES, AlienBoardType, SignalType, Planet, GameOptions } from '../core/types';
 import { BoardManager } from './Board';
 import { CardSystem } from '../systems/CardSystem';
 import { Logger } from '../core/Logger';
@@ -6,6 +6,7 @@ import { DataLoader } from '../core/DataLoader';
 import { cloneGame } from '../core/cloneGame';
 import { ResourceSystem } from '../systems/ResourceSystem';
 import { uniqueId } from '../core/ids';
+import { isExpansion, EXPANSION_SETUP } from '../core/expansion';
 import { random, newSeed, seedRandom, getRandomState, setRandomState } from '../core/random';
 
 /** Couleurs des joueurs, dans l'ordre des places (bleu, rouge, jaune, vert) : affichées aussi avant la partie */
@@ -19,10 +20,10 @@ export class GameFactory {
   /**
    * Crée une nouvelle partie
    */
-  static async createGame(playerNames: string[], humanIsFirstPlayer: boolean = true, seed: number = newSeed()): Promise<Game> {
+  static async createGame(playerNames: string[], humanIsFirstPlayer: boolean = true, seed: number = newSeed(), options: GameOptions = {}): Promise<Game> {
     // Cartes lues d'abord : la mise en place tire ensuite sans interruption (pas d'await entre deux tirages)
     const cards = await this.loadAllCards();
-    return this.createGameFromCards(cards, playerNames, humanIsFirstPlayer, seed);
+    return this.createGameFromCards(cards, playerNames, humanIsFirstPlayer, seed, options);
   }
 
   /** Fichiers des cartes (base et espèces), lus en parallèle */
@@ -32,7 +33,8 @@ export class GameFactory {
   }
 
   /** Partie créée à partir des cartes lues, synchrone ; l'état du générateur atteint est noté dans `rngState` */
-  private static createGameFromCards(cards: Record<CardFile, Card[]>, playerNames: string[], humanIsFirstPlayer: boolean, seed: number): Game {
+  private static createGameFromCards(cards: Record<CardFile, Card[]>, playerNames: string[], humanIsFirstPlayer: boolean, seed: number, options: GameOptions): Game {
+    const expansion = options.expansion === true;
     // Toute la mise en place (et la suite de la partie) découle de la graine
     seedRandom(seed);
 
@@ -44,7 +46,7 @@ export class GameFactory {
 
     // Créer les joueurs
     const players: Player[] = playerNames.map((name, index) =>
-      this.createPlayer(`player_${index}`, name, index + 1, index)
+      this.createPlayer(`player_${index}`, name, index + 1, index, expansion)
     );
 
     // Créer les decks
@@ -59,7 +61,7 @@ export class GameFactory {
     const species = this.createSpecies(cards);
 
     // Créer le plateau
-    const board = BoardManager.createInitialBoard();
+    const board = BoardManager.createInitialBoard(expansion);
 
     // Journal de départ : l'arrivée des joueurs est écrite par setFirstPlayer (ordre du tour)
     const gameLog: GameLogEntry[] = [];
@@ -79,7 +81,7 @@ export class GameFactory {
     const game: Game = {
       id: `game_${uniqueId()}`,
       seed,
-      currentRound: 1,
+      currentRound: expansion ? EXPANSION_SETUP.FIRST_ROUND : 1,
       maxRounds: GAME_CONSTANTS.MAX_ROUNDS,
       currentPlayerIndex: firstPlayerIndex,
       firstPlayerIndex: firstPlayerIndex,
@@ -93,7 +95,8 @@ export class GameFactory {
       isRoundEnd: false,
       gameLog,
       neutralMilestonesAvailable,
-      isSpeciesDiscovered: false
+      isSpeciesDiscovered: false,
+      ...(expansion ? { options: { expansion: true } } : {})
     };
 
     // Les tirages suivants (premier joueur, initializeGame) reprennent de cet état
@@ -131,17 +134,20 @@ export class GameFactory {
   /**
    * Crée un joueur initialisé
    */
-  private static createPlayer(id: string, name: string, initialScore: number, index: number): Player {
+  private static createPlayer(id: string, name: string, initialScore: number, index: number, expansion: boolean = false): Player {
+    // Avec l'extension, l'agence remplace la carte Revenus de départ : tout part de 0 (couverture médiatique comprise)
     return {
       id,
       name,
-      credits: GAME_CONSTANTS.INITIAL_CREDITS,
-      energy: GAME_CONSTANTS.INITIAL_ENERGY,
+      credits: expansion ? 0 : GAME_CONSTANTS.INITIAL_CREDITS,
+      energy: expansion ? 0 : GAME_CONSTANTS.INITIAL_ENERGY,
       data: GAME_CONSTANTS.INITIAL_DATA,
-      mediaCoverage: GAME_CONSTANTS.INITIAL_MEDIA_COVERAGE,
-      revenueCredits: GAME_CONSTANTS.INITIAL_REVENUE_CREDITS,
-      revenueEnergy: GAME_CONSTANTS.INITIAL_REVENUE_ENERGY,
-      revenueCards: GAME_CONSTANTS.INITIAL_REVENUE_CARDS,
+      mediaCoverage: expansion ? 0 : GAME_CONSTANTS.INITIAL_MEDIA_COVERAGE,
+      revenueCredits: expansion ? 0 : GAME_CONSTANTS.INITIAL_REVENUE_CREDITS,
+      revenueEnergy: expansion ? 0 : GAME_CONSTANTS.INITIAL_REVENUE_ENERGY,
+      revenueCards: expansion ? 0 : GAME_CONSTANTS.INITIAL_REVENUE_CARDS,
+      signalTokens: 0,
+      glyphs: [],
       probes: [],
       technologies: [],
       cards: [],
@@ -202,9 +208,9 @@ export class GameFactory {
     // Mélanger le deck de cartes
     updatedGame.decks.cards = ResourceSystem.shuffle(updatedGame.decks.cards);
 
-    // Créer les paquets de fin de manche (Manches 1 à 4) avec des vraies cartes
+    // Créer les paquets de fin de manche (manches 1 à 4 ; avec l'extension, 2 à 4) avec des vraies cartes
     const cardsPerDeck = updatedGame.players.length + 1;
-    for (let i = 1; i <= GAME_CONSTANTS.MAX_ROUNDS - 1; i++) {
+    for (let i = updatedGame.currentRound; i <= GAME_CONSTANTS.MAX_ROUNDS - 1; i++) {
       updatedGame.decks.roundDecks[i] = [];
       for (let j = 0; j < cardsPerDeck; j++) {
         const card = updatedGame.decks.cards.shift();
@@ -218,7 +224,7 @@ export class GameFactory {
     // Distribuer les cartes initiales
     for (let i = 0; i < updatedGame.players.length; i++) {
       const playerId = updatedGame.players[i].id;
-      updatedGame = CardSystem.drawCards(updatedGame, playerId, GAME_CONSTANTS.INITIAL_HAND_SIZE);
+      updatedGame = CardSystem.drawCards(updatedGame, playerId, isExpansion(updatedGame) ? EXPANSION_SETUP.HAND_SIZE : GAME_CONSTANTS.INITIAL_HAND_SIZE);
     }
 
     // Mélanger les cartes des espèces

@@ -3,17 +3,25 @@ import { sectorToIndex } from '../core/SolarSystemPosition';
 import { ResourceSystem } from '../systems/ResourceSystem';
 import { random } from '../core/random';
 
+/** Espèces du jeu de base, dans l'ordre de leur tirage (ne pas changer : même graine, même partie) */
+export const BASE_SPECIES: readonly AlienBoardType[] = [
+  AlienBoardType.ANOMALIES, AlienBoardType.OUMUAMUA, AlienBoardType.EXERTIENS, AlienBoardType.MASCAMITES, AlienBoardType.CENTAURIENS,
+];
+
+/** Espèces ajoutées par l'extension « Agences spatiales » */
+export const EXPANSION_SPECIES: readonly AlienBoardType[] = [AlienBoardType.GLYPHIDES];
+
 export class BoardManager {
   /**
    * Crée un plateau de jeu initialisé
    */
-  static createInitialBoard(): Board {
+  static createInitialBoard(expansion: boolean = false): Board {
     return {
       solarSystem: this.createSolarSystem(),
       sectors: this.createSectors(),
       planets: this.createPlanets(),
       technologyBoard: this.createTechnologyBoard(),
-      alienBoards: this.createAlienBoards(),
+      alienBoards: this.createAlienBoards(expansion),
       objectiveTiles: this.createObjectiveTiles()
     };
   }
@@ -432,8 +440,9 @@ export class BoardManager {
   /**
    * Crée le plateau Alien avec les pistes de traces de vie
    */
-  private static createAlienBoards(): AlienBoard[] {
-    const alienTypes = Object.values(AlienBoardType);
+  private static createAlienBoards(expansion: boolean): AlienBoard[] {
+    // Liste explicite (ordre du jeu de base) : ajouter une espèce de l'extension ne change pas les tirages sans elle
+    const alienTypes: AlienBoardType[] = [...BASE_SPECIES, ...(expansion ? EXPANSION_SPECIES : [])];
 
     // Mélange de Fisher-Yates pour la sélection aléatoire
     for (let i = alienTypes.length - 1; i > 0; i--) {

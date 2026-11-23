@@ -48,6 +48,7 @@ const SPECIES_DOC_SECTIONS: Record<AlienBoardType, string> = {
     [AlienBoardType.OUMUAMUA]: 'oumuamua',
     [AlienBoardType.CENTAURIENS]: 'centauriens',
     [AlienBoardType.EXERTIENS]: 'exertiens',
+    [AlienBoardType.GLYPHIDES]: 'glyphides',
 };
 
 const AlienTriangleSlot = ({ color, traces, game, onClick, isClickable, onMouseEnter, onMouseLeave }: { color: LifeTraceColor, traces: LifeTrace[], game: Game, onClick?: () => void, isClickable?: boolean, onMouseEnter?: (e: React.MouseEvent) => void, onMouseLeave?: () => void }) => (

@@ -1,0 +1,22 @@
+/** Extension « Agences spatiales » : option de la partie et constantes de sa mise en place (core : sans dépendance vers les règles) */
+import type { Game } from './types';
+
+/** La partie se joue avec l'extension « Agences spatiales » */
+export function isExpansion(game: Pick<Game, 'options'>): boolean {
+  return game.options?.expansion === true;
+}
+
+/** Mise en place avec l'extension (livret, « Jouer avec les agences ») */
+export const EXPANSION_SETUP = {
+  /** Partie en 4 manches : on joue les manches 2 à 5 */
+  FIRST_ROUND: 2,
+  /** Cartes du paquet principal distribuées à chaque joueur */
+  HAND_SIZE: 4,
+  /** Agences proposées à chaque joueur (il en garde 1) */
+  AGENCIES_OFFERED: 2,
+  /** Cartes Démarrage rapide proposées (il en garde 2) */
+  QUICK_STARTS_OFFERED: 3,
+  QUICK_STARTS_KEPT: 2,
+  /** Cartes Démarrage rapide révélées pour les marqueurs neutres, à 2 joueurs */
+  NEUTRAL_QUICK_STARTS: 4,
+} as const;

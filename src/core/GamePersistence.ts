@@ -9,7 +9,7 @@ import { findTurnUndoPoint, lastBarrierIndex } from './TurnUndo';
  * - 3 : effets des cartes Oumuamua à jetons et à signal (ET.21, ET.22, ET.24, ET.25, ET.28) lus comme effets de la carte
  * - 4 : bonus de carte des tuiles Technologie au choix (rangée ou pioche : `anycard`), et non plus une pioche (`card`)
  */
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 /** Effets des cartes Oumuamua relus en version 3 (anciens effets permanents jamais traités) */
 const OUMUAMUA_CARD_EFFECTS: Record<string, { type: string; target: string; value: string | number }> = {
@@ -85,6 +85,14 @@ const MIGRATIONS: Record<number, (state: RawState) => void> = {
         const value = (effect as { value?: { scope?: string } }).value;
         return value?.scope === SectorType.ANOMALY ? { ...effect, value: { ...value, scope: SectorType.NEXT_ANOMALY } } : effect;
       });
+    });
+  },
+  // Extension « Agences spatiales » : jetons Signal et Glyphe des joueurs (anciennes parties : sans l'extension, aucun jeton)
+  5: state => {
+    const players = (state.players ?? []) as { signalTokens?: number; glyphs?: unknown[] }[];
+    players.forEach(p => {
+      p.signalTokens ??= 0;
+      p.glyphs ??= [];
     });
   },
 };

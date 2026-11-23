@@ -26,6 +26,7 @@ export const SPECIES_DOC: Record<AlienBoardType, string> = {
   [AlienBoardType.OUMUAMUA]: 'oumuamua',
   [AlienBoardType.CENTAURIENS]: 'centauriens',
   [AlienBoardType.EXERTIENS]: 'exertiens',
+  [AlienBoardType.GLYPHIDES]: 'glyphides',
 };
 
 // --- Prédicats communs ---

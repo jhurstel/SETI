@@ -158,7 +158,19 @@ export enum AlienBoardType {
   OUMUAMUA = "Oumuamua",
   EXERTIENS = "Exertiens",
   MASCAMITES = "Mascamites",
-  CENTAURIENS = "Centauriens"
+  CENTAURIENS = "Centauriens",
+  GLYPHIDES = "Glyphides"
+}
+
+/** Symboles des jetons Glyphe (Glyphides) : libellés du CSV, une lettre chacun dans les noms des cartes Glyphides */
+export enum GlyphSymbol {
+  LUNE = "Lune",
+  AMPOULE = "Ampoule",
+  TRIANGLE = "Triangle",
+  CARRE = "Carré",
+  ROND = "Rond",
+  ETOILE = "Etoile",
+  NUAGE = "Nuage"
 }
 
 export enum ObjectiveCategory {

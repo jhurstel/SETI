@@ -95,6 +95,8 @@ const SPECIES_SYMBOLS: Record<AlienBoardType, Entry[]> = {
   [AlienBoardType.EXERTIENS]: [
     { icon: <span className="seti-glossary-emoji">☣️</span>, name: 'Danger Exertiens', text: 'À côté du nom des Exertiens : son infobulle donne le danger de chaque joueur et ses cartes Exertiens (celles des adversaires de dos).' },
   ],
+  // Glyphides : symboles ajoutés avec leurs icônes (jetons Glyphe, plateau Traduction)
+  [AlienBoardType.GLYPHIDES]: [],
 };
 
 /** Ordre des espèces dans le glossaire */
