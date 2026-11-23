@@ -1,5 +1,7 @@
 import React from 'react';
-import { AlienBoardType, Bonus, LifeTraceType, ObjectiveCategory, ObjectiveTile, TechnologyCategory } from '../../core/types';
+import { GlyphIcon } from './GlyphIcon';
+import { GLYPH_SYMBOLS } from '../../core/glyphs';
+import { AlienBoardType, Bonus, LifeTraceType, ObjectiveCategory, ObjectiveTile, TechnologyCategory, GlyphSymbol } from '../../core/types';
 import { AnomalyIcon, MascamiteIcon, TrophyIcon, ActionHexIcon, EndTurnIcon, DiscardCardIcon, CentaurienMessageIcon, CentaurienReceptionIcon, ResourceIcon, VictoryPointsIcon, LifeTraceIcon, AnyLifeTraceIcon, SignalGainIcon, RowCardIcon, RotationChevronIcon, RotationTokenIcon, ROTATION_CHEVRON_COLORS, MissionCompleteIcon, RefuseIcon, TransferDataIcon, TechTileIcon } from './GameIcons';
 import { ReservationIcon, TechCategoryIcon, AnyTechIcon, OrbiterOrLanderIcon, OrbiterIcon, LanderIcon, CoveredSectorIcon, ObjectiveSymbol } from './ObjectiveSymbol';
 import { LIFE_TRACE_COLORS } from '../styles/lifeTraceColors';
@@ -95,8 +97,15 @@ const SPECIES_SYMBOLS: Record<AlienBoardType, Entry[]> = {
   [AlienBoardType.EXERTIENS]: [
     { icon: <span className="seti-glossary-emoji">☣️</span>, name: 'Danger Exertiens', text: 'À côté du nom des Exertiens : son infobulle donne le danger de chaque joueur et ses cartes Exertiens (celles des adversaires de dos).' },
   ],
-  // Glyphides : symboles ajoutés avec leurs icônes (jetons Glyphe, plateau Traduction)
-  [AlienBoardType.GLYPHIDES]: [],
+  [AlienBoardType.GLYPHIDES]: [
+    { icon: <GlyphIcon size={26} />, name: 'Jeton Glyphe (face cachée)', text: 'Pile des jetons qui ne sont pas encore posés. Elle réapprovisionne les emplacements infinis de la piste des Glyphides.' },
+    {
+      icon: <GlyphIcon symbol={GlyphSymbol.ETOILE} size={26} />, name: 'Jetons Glyphe',
+      text: 'Gagnés en couvrant un secteur, en orbitant ou atterrissant sur une planète (lunes comprises), en recherchant une technologie, ou en marquant un emplacement de la piste qui en porte un. Non posés en fin de partie, ils rapportent leurs séries de symboles différents. Les 7 symboles :',
+      extra: <span className="seti-glyph-name">{GLYPH_SYMBOLS.map(symbol => <GlyphIcon key={symbol} symbol={symbol} size={22} />)}</span>,
+    },
+    { icon: <GlyphIcon symbol={GlyphSymbol.TRIANGLE} size={26} dimmed />, name: 'Symbole sur une carte', text: "Rapporte la ressource de l'emplacement du plateau Traduction où ce symbole est déchiffré ; rien s'il ne l'est pas (estompé). Le nom d'une carte Glyphides s'écrit aussi en symboles." },
+  ],
 };
 
 /** Ordre des espèces dans le glossaire */

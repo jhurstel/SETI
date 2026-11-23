@@ -62,10 +62,10 @@
 ## 8. Glyphides : robots et interface
 
 - [x] 8.1 Déchiffrer comme action gratuite candidate dans `AITurn` ; valeur des jetons dans `AIEvaluator` (tests)
-- [ ] 8.2 Écussons SVG des 7 symboles et du dos (d'après la page 3 du livret), jeton Signal ; compteurs sur le plateau joueur
-- [ ] 8.3 Jetons sur secteurs, planètes, piles de technologies, avec infobulles
-- [ ] 8.4 `AlienBoardUI` : plateau des Glyphides et plateau Traduction cliquable
-- [ ] 8.5 Faces de cartes avec les symboles Glyphe ; infobulle de la ressource d'un symbole ; composant `CardName` (nom en écussons) dans la face, les infobulles, les fenêtres de choix, le glossaire et l'historique (test de composant : aucune lettre du code affichée)
+- [x] 8.2 Écussons SVG des 7 symboles et du dos (d'après la page 3 du livret), jeton Signal ; compteurs sur le plateau joueur
+- [x] 8.3 Jetons sur secteurs, planètes, piles de technologies, avec infobulles
+- [x] 8.4 `AlienBoardUI` : plateau des Glyphides et plateau Traduction cliquable
+- [x] 8.5 Faces de cartes avec les symboles Glyphe ; infobulle de la ressource d'un symbole ; composant `CardName` (nom en écussons) dans la face, les infobulles, les fenêtres de choix, le glossaire et l'historique (test de composant : aucune lettre du code affichée)
 
 ## 9. Robots : mesure
 

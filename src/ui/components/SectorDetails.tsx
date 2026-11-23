@@ -1,9 +1,11 @@
 import React from 'react';
+import { GlyphIcon } from './GlyphIcon';
+import { glyphState } from '../../core/glyphs';
 import { markerOwner } from '../markerOwner';
 import { signalSlotState } from './signalSlotState';
 import { tutorialAllows, useTutorialFocus } from '../tutorialFocus';
 import { SlotTooltip } from './SlotTooltip';
-import { ActionType, Bonus, Game, InteractionState, LifeTraceType, SignalType, GAME_CONSTANTS, Sector, Player } from '../../core/types';
+import { ActionType, Bonus, Game, InteractionState, LifeTraceType, SignalType, GAME_CONSTANTS, Sector, Player, GlyphSymbol } from '../../core/types';
 import { ScanSystem } from '../../systems/ScanSystem';
 import { describeArc, polarToCartesian, sectorNamePrefixAngles } from '../solarGeometry';
 import { BonusIcons } from './BonusIcons';
@@ -74,8 +76,9 @@ const coverSymbols = (bonus: Bonus): React.ReactNode[] => {
  * Prochain gain de couverture (première couverture, puis couvertures suivantes) dessiné avant le nom du secteur,
  * sur l'arc du nom, tourné comme le texte ; rien pour une récompense vide (Oumuamua)
  */
-const NextCoverSymbols: React.FC<{ sector: Sector, centerAngle: number, radius: number, reversed: boolean }> = ({ sector, centerAngle, radius, reversed }) => {
-  const symbols = coverSymbols(ScanSystem.nextCoverBonus(sector));
+const NextCoverSymbols: React.FC<{ sector: Sector, centerAngle: number, radius: number, reversed: boolean, glyph?: GlyphSymbol }> = ({ sector, centerAngle, radius, reversed, glyph }) => {
+  // Glyphides : le jeton Glyphe du secteur revient aussi au joueur qui le couvre
+  const symbols = [...coverSymbols(ScanSystem.nextCoverBonus(sector)), ...(glyph ? [<GlyphIcon symbol={glyph} size={NEXT_COVER_SYMBOL_SIZE} />] : [])];
   if (symbols.length === 0) return null;
   // Du plus proche du nom au plus éloigné : le dernier symbole lu touche le nom
   const angles = sectorNamePrefixAngles(centerAngle, sector.name.length, radius, reversed, symbols.length, NEXT_COVER_SYMBOL_SIZE);
@@ -240,7 +243,7 @@ export const SectorDetails: React.FC<SectorDetailsProps> = ({ game, interactionS
             </text>
 
             {/* Prochain gain de couverture, avant le nom (les pastilles des joueurs qui l'ont couvert suivent le nom) */}
-            <NextCoverSymbols sector={sector} centerAngle={(startAngle + endAngle) / 2} radius={textRadius + SECTOR_NAME_CAP_HEIGHT / 2} reversed={isBottom} />
+            <NextCoverSymbols sector={sector} centerAngle={(startAngle + endAngle) / 2} radius={textRadius + SECTOR_NAME_CAP_HEIGHT / 2} reversed={isBottom} glyph={glyphState(game)?.onSectors[sector.id]} />
 
             {/* Fond du couloir */}
             {/* Fond presque opaque de la piste : les slots passent devant l'étoile du secteur, qui ne dépasse qu'autour

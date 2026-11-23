@@ -359,3 +359,9 @@
 .oumuamua-body > svg {
   display: block;
 }
+
+/* Glyphides (extension) : noms de cartes en glyphes, jetons estompés */
+.seti-glyph-name { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; vertical-align: middle; }
+.seti-glyph-word { display: inline-flex; gap: 1px; }
+.seti-glyph-dimmed { opacity: 0.35; }
+.seti-glyph-count { display: inline-flex; align-items: center; gap: 1px; font-size: 0.75rem; font-weight: 700; }

@@ -1,4 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { CardNameText, GlyphIcon } from '../components/GlyphIcon';
+import { glyphRewards } from '../../core/glyphs';
 import { InteractionState, Game, AlienBoardType, FinalScore, HistoryEntry, Bonus } from '../../core/types';
 import { HistoryList } from '../HistoryBoardUI';
 import { HistoryProgressBar } from '../components/HistoryProgressBar';
@@ -216,6 +218,22 @@ export const SignalTokenModal = ({ game, tokens, onCard, onSkip }: { game: Game,
       <ChoiceOption key={card.id} icon={<BonusIcons bonus={{ signals: [{ amount: 1, scope: card.scanSector }] }} size={28} empty={null} />} label={card.name} detail={`Signal ${card.scanSector}`} onClick={() => onCard(card.id)} />
     ))}
     <ChoiceOption icon={<RefuseIcon size={26} />} label="Ne pas utiliser de jeton" onClick={onSkip} />
+  </ChoiceModal>
+);
+
+/** Carte Glyphides : choix d'un des deux groupes de symboles (chaque symbole rapporte la ressource de son emplacement déchiffré) */
+export const GlyphGroupModal = ({ game, interaction, onChoice }: { game: Game, interaction: Extract<InteractionState, { type: 'CHOOSING_GLYPH_GROUP' }>, onChoice: (index: number) => void }) => (
+  <ChoiceModal title={<CardNameText name={interaction.cardName} />} subtitle="Choisissez un groupe : chaque symbole déchiffré rapporte la ressource de son emplacement, les autres rien.">
+    {interaction.groups.map((group, index) => {
+      const { rewards, missing } = glyphRewards(game, group);
+      return (
+        <ChoiceOption key={index}
+          icon={<span className="seti-glyph-name">{group.flatMap(g => Array.from({ length: g.amount }, (_, i) => <GlyphIcon key={`${g.symbol}-${i}`} symbol={g.symbol} size={22} dimmed={missing.includes(g.symbol)} />))}</span>}
+          label={group.map(g => `${g.amount} ${g.symbol}`).join(' et ')}
+          detail={rewards.length > 0 ? ResourceSystem.formatBonus(ResourceSystem.mergeBonuses(...rewards)).join(', ') : 'Aucun symbole déchiffré : rien'}
+          onClick={() => onChoice(index)} />
+      );
+    })}
   </ChoiceModal>
 );
 

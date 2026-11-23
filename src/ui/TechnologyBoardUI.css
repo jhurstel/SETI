@@ -234,3 +234,6 @@
 .tech-category-icon {
   font-size: 1.2em;
 }
+
+/* Glyphides (extension) : jeton Glyphe posé sur la pile */
+.seti-tech-card-glyph { position: absolute; bottom: 2px; left: 2px; pointer-events: none; }

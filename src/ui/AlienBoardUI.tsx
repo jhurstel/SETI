@@ -1,6 +1,8 @@
 import React, { useState, useRef } from 'react';
+import { GlyphIcon } from './components/GlyphIcon';
+import { TranslationBoard } from './components/TranslationBoard';
 import { useFoldablePanel } from './hooks/useFoldablePanel';
-import { Game, GamePhase, InteractionState, LifeTraceType, Species, Card, AlienBoardType, Bonus, LifeTraceLocation, CardType, LifeTrace, Player } from '../core/types';
+import { Game, GamePhase, InteractionState, LifeTraceType, Species, Card, AlienBoardType, Bonus, LifeTraceLocation, CardType, LifeTrace, Player, GlyphSymbol } from '../core/types';
 import { ResourceSystem } from '../systems/ResourceSystem';
 import { BonusIcons } from './components/BonusIcons';
 import { SpeciesSystem, MASCAMITE_BOARD_SPECIMEN_SLOT } from '../systems/SpeciesSystem';
@@ -39,6 +41,8 @@ interface AlienBoardUIProps {
     forceOpen?: boolean;
     /** Ouvre la documentation à une section (identifiant d'un titre de public/docs/documentation.md) */
     onOpenDocumentation?: (section: string) => void;
+    /** Glyphides (extension) : déchiffrer un jeton sur le plateau Traduction */
+    onDecipher?: (symbol: GlyphSymbol, slotIndex: number) => void;
 }
 
 /** Section de la documentation de chaque espèce (titres « 3.x Nom » de public/docs/documentation.md) */
@@ -346,7 +350,7 @@ const mascamiteTriangleColumns = (slotCount: number): number[][] => {
     return columns;
 };
 
-const AlienBoardUIView: React.FC<AlienBoardUIProps> = ({ game, boardIndex, interactionState, onPlaceLifeTrace, onSpeciesCardClick, setActiveTooltip, forceOpen, onOpenDocumentation }) => {
+const AlienBoardUIView: React.FC<AlienBoardUIProps> = ({ game, boardIndex, interactionState, onPlaceLifeTrace, onSpeciesCardClick, setActiveTooltip, forceOpen, onOpenDocumentation, onDecipher }) => {
     const board = game.board.alienBoards[boardIndex];
     // Espèce masquée (chapitre « Traces de vie et espèces », pas encore rencontrée) : plateau découvert mais anonyme
     const mask = useSpeciesMask();
@@ -548,6 +552,11 @@ const AlienBoardUIView: React.FC<AlienBoardUIProps> = ({ game, boardIndex, inter
                 {awaitingSpecimen && <div className="alien-specimen-placeholder"><MascamiteIcon size={18} /></div>}
                 {specimenSlot && <div className="alien-board-specimen"><BonusIcons bonus={bonus} size={ResourceSystem.formatBonus(bonus).length > 1 ? 9 : 14} /></div>}
                 {!isFilled && !specimenSlot && !!bonus.pv && <VictoryPointsIcon amount={bonus.pv} size={22} />}
+                {/* Glyphides : jeton Glyphe de l'emplacement (bas, ou infini réapprovisionné) */}
+                {bonus.glyphToken && species?.glyphs && (!isFilled || isInfinite) && (() => {
+                    const symbol = (isInfinite ? species.glyphs.onBoard.infinite : species.glyphs.onBoard.bottom)[type];
+                    return symbol ? <span className="alien-glyph-slot-token"><GlyphIcon symbol={symbol} size={16} /></span> : null;
+                })()}
             </div>
             {showGains && (
                 // Gains autres que les PV et coûts barrés, à 135° (en bas à droite) comme les cases du système solaire
@@ -754,6 +763,27 @@ const AlienBoardUIView: React.FC<AlienBoardUIProps> = ({ game, boardIndex, inter
                                         <MascamiteIcon size={22} />
                                     </div>
                                 )}
+                                {board.speciesId === AlienBoardType.GLYPHIDES && species?.glyphs && (
+                                    <div className="alien-glyph-pile"
+                                        onMouseEnter={(e) => setActiveTooltip({
+                                            rect: e.currentTarget.getBoundingClientRect(),
+                                            content: (
+                                                <div className="alien-tokens-tooltip">
+                                                    <div className="alien-tokens-title">Jetons Glyphe ({species.glyphs!.pile.length} en pile)</div>
+                                                    {game.players.map(p => (
+                                                        <div key={p.id} className="alien-tokens-row">
+                                                            <span style={{ color: p.color, fontWeight: 'bold' }}>{p.name}</span>
+                                                            <span>{p.glyphs.length > 0 ? p.glyphs.map((g, i) => <GlyphIcon key={i} symbol={g} size={14} />) : 'aucun'}</span>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            ),
+                                        })}
+                                        onMouseLeave={() => setActiveTooltip(null)}
+                                    >
+                                        <GlyphIcon size={22} />
+                                    </div>
+                                )}
                                 {board.speciesId === AlienBoardType.EXERTIENS && (
                                     <div className="alien-exertien-danger"
                                         onMouseEnter={(e) => {
@@ -784,6 +814,11 @@ const AlienBoardUIView: React.FC<AlienBoardUIProps> = ({ game, boardIndex, inter
                             onCardClick={onSpeciesCardClick}
                             setActiveTooltip={setActiveTooltip}
                         />
+                    )}
+                    {revealed && species?.glyphs && (
+                        <TranslationBoard state={species.glyphs}
+                            player={onDecipher && game.players[game.currentPlayerIndex].type === 'human' && interactionState.type === 'IDLE' ? game.players[game.currentPlayerIndex] : undefined}
+                            onDecipher={onDecipher} />
                     )}
                     {revealed && (
                         <div className="alien-tracks-container">

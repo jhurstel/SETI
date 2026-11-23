@@ -1,0 +1,48 @@
+/* Plateau Traduction des Glyphides (extension) */
+.seti-translation-board {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: 4px 6px;
+  padding: 6px;
+  border-radius: 8px;
+  background: linear-gradient(#123a22, #0b2416);
+  border: 1px solid #2c9a5c;
+}
+.seti-translation-title { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: #a8f0b8; }
+.seti-translation-row { display: flex; gap: 6px; }
+.seti-translation-row.top { margin-bottom: -2px; }
+.seti-translation-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 38px;
+  padding: 3px 0;
+  border: 1px solid #2c9a5c;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.35);
+  color: inherit;
+}
+.seti-translation-slot.closed { opacity: 0.45; border-style: dashed; }
+.seti-translation-slot.clickable { cursor: pointer; }
+.seti-translation-empty { width: 18px; height: 20px; border-radius: 4px 4px 9px 9px; border: 1px dashed rgba(168, 240, 184, 0.6); }
+.seti-translation-reward { display: flex; justify-content: center; min-height: 14px; }
+.seti-translation-tokens { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; margin-top: 2px; }
+.seti-translation-hint { width: 100%; text-align: center; font-size: 0.68rem; color: #cfe8d6; }
+.seti-translation-token {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 4px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #e8ecf2;
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+.seti-translation-token.selected { border-color: #ffd700; box-shadow: 0 0 6px rgba(255, 215, 0, 0.6); }
+.seti-translation-token:disabled { cursor: default; }
+.alien-glyph-slot-token { position: absolute; top: -6px; right: -6px; pointer-events: none; }

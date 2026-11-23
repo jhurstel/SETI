@@ -1,4 +1,6 @@
 import React, { useRef } from 'react';
+import { GlyphIcon } from './components/GlyphIcon';
+import { glyphState } from '../core/glyphs';
 import { hasExtraTechPv } from './techBonus';
 import { tutorialAllows, useTutorialFocus } from './tutorialFocus';
 import { useFoldablePanel } from './hooks/useFoldablePanel';
@@ -146,6 +148,9 @@ const TechnologyBoardUIView: React.FC<TechnologyBoardUIProps> = ({ game, interac
                           : undefined
                       }}
                     >
+                      {glyphState(game)?.onTechStacks[baseId] && (
+                        <span className="seti-tech-card-glyph" aria-label="Jeton Glyphe de la pile"><GlyphIcon symbol={glyphState(game)!.onTechStacks[baseId]} size={14} /></span>
+                      )}
                       {hasExtraPv && (
                         <div className="seti-tech-card-extra-pv" aria-label="2 PV">
                           <HoverTooltip content="2 PV" nested className="help-cursor"><VictoryPointsIcon amount={2} size={22} /></HoverTooltip>

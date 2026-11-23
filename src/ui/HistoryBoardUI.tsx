@@ -1,4 +1,5 @@
 import React, { useRef, useEffect, useCallback } from 'react';
+import { CardNameText } from './components/GlyphIcon';
 import { useFoldablePanel } from './hooks/useFoldablePanel';
 import { Card, Game, Technology, CardType, HistoryEntry, SectorType } from '../core/types';
 import { CardTooltip } from '../ui/components/CardTooltip';
@@ -165,7 +166,7 @@ export const HistoryList: React.FC<Pick<HistoryBoardUIProps, 'historyLog' | 'gam
                             }}
                             onMouseLeave={() => setActiveTooltip(null)}
                         >
-                            "{card.name}"
+                            "<CardNameText name={card.name} />"
                         </span>
                     );
                 }

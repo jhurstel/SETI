@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
-import { Game, ActionType, DiskName, SectorNumber, GAME_CONSTANTS, Bonus, Technology, LifeTraceType, InteractionState, GamePhase, SignalType, getInteractionLabel, LifeTraceLocation } from '../core/types';
-import { ConfirmModal, MediaOrMoveModal, Observation2Modal, TokenDiscardModal, SignalTokenModal, Observation3Modal, Observation4Modal, BonusChoiceModal, EndGameModal, LifeTraceTrackWarning, CentaurienRewardModal, ExertienCardModal, MissionRequirementModal, SpecimenModal } from './modals/GameModals';
+import { Game, ActionType, DiskName, SectorNumber, GAME_CONSTANTS, Bonus, Technology, LifeTraceType, InteractionState, GamePhase, SignalType, getInteractionLabel, LifeTraceLocation, GlyphSymbol } from '../core/types';
+import { ConfirmModal, MediaOrMoveModal, Observation2Modal, TokenDiscardModal, SignalTokenModal, GlyphGroupModal, Observation3Modal, Observation4Modal, BonusChoiceModal, EndGameModal, LifeTraceTrackWarning, CentaurienRewardModal, ExertienCardModal, MissionRequirementModal, SpecimenModal } from './modals/GameModals';
 import { SolarSystemBoardUI } from './SolarSystemBoardUI';
 import { TechnologyBoardUI } from './TechnologyBoardUI';
 import { PlayerBoardUI } from './PlayerBoardUI';
@@ -311,6 +311,9 @@ export const BoardUI: React.FC = () => {
   });
 
   // --- Tour ---
+
+  /** Glyphides : déchiffrer un jeton sur le plateau Traduction (action gratuite) */
+  const handleDecipher = (symbol: GlyphSymbol, slotIndex: number) => { run({ type: 'DECIPHER_GLYPH', symbol, slotIndex }); };
 
   /** Commandes de l'agence du joueur (extension) : la session applique la règle */
   const handleAgencyCommand = (command: Command) => { run(command); };
@@ -743,6 +746,7 @@ export const BoardUI: React.FC = () => {
   const h = useStableHandlers({
     handleAction,
     handleAgencyCommand,
+    handleDecipher,
     handleBackgroundClick,
     handleBuyCardAction,
     handleCardClick,
@@ -982,6 +986,11 @@ export const BoardUI: React.FC = () => {
           <SetupChoiceModal game={game} player={chooser} onConfirm={(agencyId, quickStartIds) => run({ type: 'SETUP_CHOICE', agencyId, quickStartIds })} />
         );
       })()}
+
+      {/* Carte Glyphides : choix d'un groupe de symboles */}
+      {interactionState.type === 'CHOOSING_GLYPH_GROUP' && (
+        <GlyphGroupModal game={game} interaction={interactionState} onChoice={index => choose({ kind: 'MENU', index })} />
+      )}
 
       {/* Jeton Signal pendant l'action Scanner (extension) : une carte de plus de la rangée */}
       {interactionState.type === 'USING_SIGNAL_TOKEN' && (
@@ -1245,6 +1254,7 @@ export const BoardUI: React.FC = () => {
             onSpeciesCardClick={h.handleSpeciesCardClick}
             setActiveTooltip={setActiveTooltip}
             onOpenDocumentation={h.openDocumentationAt}
+            onDecipher={h.handleDecipher}
             forceOpen={interactionState.type === 'ACQUIRING_ALIEN_CARD' && game.species.find(s => s.id === interactionState.speciesId)?.name === game.board.alienBoards[0].speciesId}
           />
 
@@ -1257,6 +1267,7 @@ export const BoardUI: React.FC = () => {
             onSpeciesCardClick={h.handleSpeciesCardClick}
             setActiveTooltip={setActiveTooltip}
             onOpenDocumentation={h.openDocumentationAt}
+            onDecipher={h.handleDecipher}
             forceOpen={interactionState.type === 'ACQUIRING_ALIEN_CARD' && game.species.find(s => s.id === interactionState.speciesId)?.name === game.board.alienBoards[1].speciesId}
           />
           </div>

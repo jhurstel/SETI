@@ -1,4 +1,5 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
+import { CardNameText } from './GlyphIcon';
 import { Bonus, Card, RevenueType } from '../../core/types';
 import { cardSpecies } from '../cardSpecies';
 import { BonusIcons } from './BonusIcons';
@@ -317,7 +318,7 @@ const FullCardFace: React.FC<{
         )}
         {/* Danger : badge de la taille du coût des autres cartes */}
         {face.danger !== undefined && <span className="card-face-danger" aria-label={`Danger ${face.danger}`}><span className="card-face-danger-value">{face.danger}</span></span>}
-        <span className="card-face-name">{face.name}</span>
+        <span className="card-face-name"><CardNameText name={face.name} /></span>
       </div>
       {/* Zone blanche : gains de la carte (et son texte) dans la moitié haute, panneau dans la moitié basse ;
           sans gain, le panneau est centré et occupe à peu près la moitié de la zone */}
