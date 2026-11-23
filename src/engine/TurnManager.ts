@@ -1,4 +1,5 @@
 import { Game, GamePhase, Player, HistoryEntry, InteractionState, GAME_CONSTANTS } from '../core/types';
+import { AgencySystem } from '../systems/AgencySystem';
 import { CardSystem } from '../systems/CardSystem';
 import { ScoreManager } from './ScoreManager';
 import { SpeciesSystem, discoveryNotice } from '../systems/SpeciesSystem';
@@ -126,6 +127,8 @@ export class TurnManager {
   static nextPlayer(game: Game): Game {
     const updatedGame = cloneGame(game);
     updatedGame.isRoundEnd = false;
+    // Agence (extension) : ce qui ne vaut que pour le tour qui se termine (amélioration empruntée, carte jouée)
+    AgencySystem.endTurn(updatedGame.players[updatedGame.currentPlayerIndex]);
     const activePlayers = updatedGame.players.filter(p => !p.hasPassed);
 
     if (activePlayers.length === 0) {
@@ -161,6 +164,9 @@ export class TurnManager {
     updatedGame.players = updatedGame.players.map(player =>
       this.calculateRevenues(player)
     );
+
+    // Agences (extension) : l'action gratuite de la manche redevient disponible avec les revenus
+    AgencySystem.rearmActions(updatedGame);
 
     // Distribuer les revenus en cartes
     updatedGame.players.forEach(player => {

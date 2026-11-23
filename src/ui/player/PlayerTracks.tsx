@@ -1,4 +1,5 @@
 import React from 'react';
+import { hasTechAbility } from '../../core/agencyRules';
 import { Game, GAME_CONSTANTS, SectorType } from '../../core/types';
 import { TechSpot } from '../components/TechSpot';
 import { SignalIcon } from '../components/GameIcons';
@@ -70,7 +71,7 @@ export const ExplorationTrack: React.FC<ExplorationTrackProps> = ({ game, player
   const player = game.players.find(p => p.id === playerId);
   if (!player) return null;
 
-  const hasTech = (level: number) => player.technologies.some(t => t.id.startsWith(`exploration-${level}`));
+  const hasTech = (level: number) => hasTechAbility(player, `exploration-${level}`);
   // Pouvoir sans la technologie, puis ce qu'elle apporte
   const techSlot = (base: React.ReactNode, benefit: React.ReactNode, level: number, roman: string) => (
     <TrackSlot icon={null} tooltip={<TechTooltip name={`Exploration ${roman}`} acquired={hasTech(level)} base={base} benefit={benefit} />}
@@ -110,10 +111,10 @@ export const ObservationTrack: React.FC<ObservationTrackProps> = ({ game, player
   const player = game.players.find(p => p.id === playerId);
   if (!player) return null;
 
-  const hasObs1 = player.technologies.some(t => t.id.startsWith('observation-1'));
-  const hasObs2 = player.technologies.some(t => t.id.startsWith('observation-2'));
-  const hasObs3 = player.technologies.some(t => t.id.startsWith('observation-3'));
-  const hasObs4 = player.technologies.some(t => t.id.startsWith('observation-4'));
+  const hasObs1 = hasTechAbility(player, 'observation-1');
+  const hasObs2 = hasTechAbility(player, 'observation-2');
+  const hasObs3 = hasTechAbility(player, 'observation-3');
+  const hasObs4 = hasTechAbility(player, 'observation-4');
 
   const renderSlot = (
     icon: React.ReactNode,

@@ -49,7 +49,7 @@ export interface AgencyState {
   borrowedTechId?: string;
   /** Technologies posées à côté du plateau (Helion Assembly) : comptées comme acquises, sans leur capacité */
   parkedTechIds?: string[];
-  /** Carte jouée en action principale ce tour (Sentinel Probe Network) */
+  /** Action gratuite de la carte jouée en action principale ce tour (Sentinel Probe Network) */
   playedThisTurn?: string;
 }
 
@@ -78,4 +78,11 @@ export interface SetupOffer {
   quickStartIds: string[];
   /** Choix fait */
   chosen?: { agencyId: string; quickStartIds: string[] };
+}
+
+/** Paramètres de l'action gratuite d'une agence (selon l'agence : carte de la main et de la rangée, technologie) */
+export interface AgencyActionParams {
+  handCardId?: string;
+  rowCardId?: string;
+  techId?: string;
 }

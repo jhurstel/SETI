@@ -2,7 +2,10 @@
  * Extension « Agences spatiales » : mise en place (offres, choix secrets, cartes Démarrage rapide, départ des agences,
  * marqueurs neutres à 2 joueurs). Les capacités et actions gratuites des agences s'ajoutent ici.
  */
-import { Agency, Game, HistoryEntry, InteractionState, LifeTraceLocation, LifeTraceType, Player, QuickStartCard, QuickStartTop, RevenueType, RuleCheck } from '../core/types';
+import { Agency, AgencyActionParams, AgencyState, ObjectiveCategory, Bonus, Card, CardType, FreeActionType, Game, HistoryEntry, InteractionState, LifeTraceLocation, LifeTraceType, Player, QuickStartCard, QuickStartTop, RevenueType, RuleCheck, SectorType, Technology, TechnologyCategory, XenolabTile } from '../core/types';
+import { agencyPassive } from '../core/agencyRules';
+import { handCards } from '../core/hand';
+import { CardSystem } from './CardSystem';
 import { cloneGame } from '../core/cloneGame';
 import { EXPANSION_SETUP, NEUTRAL_ID, isExpansion } from '../core/expansion';
 import { requirePlayer } from '../core/players';
@@ -14,6 +17,43 @@ import { SpeciesSystem } from './SpeciesSystem';
 
 /** Plateau Alien de droite : celui des traces des cartes Démarrage rapide */
 const RIGHT_ALIEN_BOARD = 1;
+
+/** Pile d'une technologie (« exploration-1 » pour « exploration-1-2 ») */
+const techStack = (id: string) => id.substring(0, id.lastIndexOf('-'));
+
+/** Ressource du coin Revenus d'une carte (Mission Relay) */
+const REVENUE_GAINS: Partial<Record<RevenueType, Bonus>> = {
+  [RevenueType.CREDIT]: { credits: 1 }, [RevenueType.ENERGY]: { energy: 1 }, [RevenueType.CARD]: { card: 1 },
+  [RevenueType.DATA]: { data: 1 }, [RevenueType.MEDIA]: { media: 1 },
+};
+
+/** Catégories et ressources des codes du CSV (`ON_RESEARCH:computing:media:1`) */
+const CATEGORY_CODES: Record<string, TechnologyCategory> = {
+  exploration: TechnologyCategory.EXPLORATION, observation: TechnologyCategory.OBSERVATION, computing: TechnologyCategory.COMPUTING,
+};
+const RESOURCE_KEYS: Record<string, keyof Bonus> = { media: 'media', credit: 'credits', energy: 'energy', data: 'data', card: 'card' };
+
+/** Emplacements Récompense de Helion Assembly : un par catégorie de technologie recherchée */
+const HELION_SLOTS: Partial<Record<TechnologyCategory, { key: string; label: string; reward: Bonus }>> = {
+  [TechnologyCategory.EXPLORATION]: { key: 'exploration', label: 'Exploration', reward: { energy: 1 } },
+  [TechnologyCategory.OBSERVATION]: { key: 'observation', label: 'Observation', reward: { signalToken: 1 } },
+  [TechnologyCategory.COMPUTING]: { key: 'computing', label: 'Informatique', reward: { data: 1 } },
+};
+
+/** Emplacements Récompense de Cosmos Strategy Group : un par couleur de signal de la carte jouée (noir : tous) */
+const COSMOS_SLOTS: Partial<Record<string, { key: string; label: string; reward: Bonus }>> = {
+  [SectorType.YELLOW]: { key: 'yellow', label: 'jaune', reward: { credits: 1 } },
+  [SectorType.RED]: { key: 'red', label: 'rouge', reward: { media: 1 } },
+  [SectorType.BLUE]: { key: 'blue', label: 'bleu', reward: { data: 1 } },
+};
+
+/** Tuile Xenolab réactivée par une trace de vie de chaque couleur */
+const XENOLAB_BY_TRACE: Partial<Record<LifeTraceType, XenolabTile>> = {
+  [LifeTraceType.BLUE]: 'launch', [LifeTraceType.YELLOW]: 'scan', [LifeTraceType.RED]: 'research',
+};
+
+/** Points d'avance du jeton Futurespan selon le coût de la carte préparée (1 à 4 crédits) */
+export const FUTURESPAN_ADVANCE = [15, 25, 35, 45];
 
 export interface SetupResult {
   updatedGame: Game;
@@ -121,7 +161,12 @@ export class AgencySystem {
       const chosen = player.setupOffer!.chosen!;
       const agency = this.agency(updatedGame, chosen.agencyId)!;
       const sequenceId = `setup-${uniqueId()}`;
-      player.agency = { id: agency.id, actionUsed: false };
+      player.agency = { id: agency.id, actionUsed: false, ...this.initialState(agency) };
+      // Mission Relay : un marqueur posé d'office sur le dernier emplacement de la tuile objectif Missions
+      if (agency.passive.some(effect => effect.type === 'START_MISSION_OBJECTIVE')) {
+        const tile = updatedGame.board.objectiveTiles.find(t => t.category === ObjectiveCategory.MISSION)!;
+        tile.lastMarkers = [...(tile.lastMarkers ?? []), playerId];
+      }
       historyEntries.push({ message: `choisit l'agence <strong>${agency.name}</strong>`, playerId, sequenceId });
 
       for (const quickStartId of chosen.quickStartIds) {
@@ -153,6 +198,71 @@ export class AgencySystem {
       if (agency.revenue.signalToken) withRevenue.revenueSignalTokens = (withRevenue.revenueSignalTokens ?? 0) + agency.revenue.signalToken;
     }
     return { updatedGame, historyEntries, newPendingInteractions };
+  }
+
+  /** État de départ propre à une agence : tuiles Xenolab actives, jeton Futurespan en réserve */
+  private static initialState(agency: Agency): Partial<AgencyState> {
+    const types = agency.passive.map(effect => effect.type);
+    return {
+      ...(types.includes('XENOLAB_TILES') ? { xenolabActive: ['launch', 'scan', 'research'] as XenolabTile[] } : {}),
+      ...(types.includes('FUTURESPAN_TOKEN') ? { futurespan: {} } : {}),
+    };
+  }
+
+  /** Le joueur peut préparer cette carte de sa main avec le jeton Futurespan (en réserve, une seule carte préparée) */
+  static canPrepareCard(game: Game, playerId: string, cardId: string): RuleCheck<'canPrepare'> {
+    const player = requirePlayer(game, playerId);
+    const futurespan = player.agency?.futurespan;
+    if (!futurespan) return { canPrepare: false, reason: "Vous n'avez pas de jeton Futurespan" };
+    if (futurespan.card || futurespan.position !== undefined) return { canPrepare: false, reason: 'Une carte est déjà préparée' };
+    if (!handCards(player).some(c => c.id === cardId)) return { canPrepare: false, reason: 'Carte absente de votre main' };
+    return { canPrepare: true };
+  }
+
+  /** Case du jeton Futurespan pour une carte de ce coût : score + 15, 25, 35 ou 45 (1 à 4 crédits) */
+  static futurespanPosition(score: number, cost: number): number {
+    return score + FUTURESPAN_ADVANCE[Math.min(Math.max(cost, 1), FUTURESPAN_ADVANCE.length) - 1];
+  }
+
+  /** Action gratuite de Futurespan : la carte quitte la main, face visible, et le jeton va sur la piste de score */
+  static prepareCard(game: Game, playerId: string, cardId: string): SetupResult & { error?: string } {
+    const check = this.canPrepareCard(game, playerId, cardId);
+    if (!check.canPrepare) return { updatedGame: game, historyEntries: [], newPendingInteractions: [], error: check.reason };
+    const updatedGame = cloneGame(game);
+    const player = requirePlayer(updatedGame, playerId);
+    const card = player.cards.find(c => c.id === cardId)!;
+    const position = this.futurespanPosition(player.score, card.cost);
+    player.cards = player.cards.filter(c => c.id !== cardId);
+    player.agency = { ...player.agency!, futurespan: { position, card: { ...card, isRevealed: true } } };
+    return {
+      updatedGame,
+      historyEntries: [{ message: `prépare "${card.name}" avec le jeton Futurespan (case ${position} de la piste de score)`, playerId, sequenceId: `futurespan-${uniqueId()}` }],
+      newPendingInteractions: [],
+    };
+  }
+
+  /** La carte préparée peut être jouée : le marqueur de score a atteint ou dépassé le jeton Futurespan */
+  static canPlayPreparedCard(game: Game, playerId: string): RuleCheck<'canPlay'> {
+    const player = requirePlayer(game, playerId);
+    const futurespan = player.agency?.futurespan;
+    if (!futurespan?.card) return { canPlay: false, reason: "Aucune carte préparée" };
+    if (player.score < futurespan.position!) return { canPlay: false, reason: `Le score doit atteindre ${futurespan.position} PV` };
+    return { canPlay: true };
+  }
+
+  /** Reprend la carte préparée en main et le jeton en réserve, avant de la jouer gratuitement en action principale */
+  static takePreparedCard(game: Game, playerId: string): { updatedGame: Game; cardId: string } {
+    const updatedGame = cloneGame(game);
+    const player = requirePlayer(updatedGame, playerId);
+    const card = player.agency!.futurespan!.card!;
+    player.cards = [...player.cards, card];
+    player.agency = { ...player.agency!, futurespan: {} };
+    return { updatedGame, cardId: card.id };
+  }
+
+  /** Tuile Xenolab utilisée : elle passe sur sa face inactive. Modifie le joueur reçu (copie de l'action). */
+  static flipXenolabTile(player: Player, tile: XenolabTile): void {
+    player.agency = { ...player.agency!, xenolabActive: (player.agency!.xenolabActive ?? []).filter(t => t !== tile) };
   }
 
   /** Réservations de revenus qu'il reste à faire à la mise en place (celles de l'agence, moins les cartes déjà réservées) */
@@ -216,5 +326,265 @@ export class AgencySystem {
       location: LifeTraceLocation.TRIANGLE,
     });
     return updatedGame;
+  }
+
+  // ------------------------------------------------------------------------------------------------------------------
+  // Action gratuite une fois par manche
+  // ------------------------------------------------------------------------------------------------------------------
+
+  /** Codes d'action gratuite traités (colonne `Code action` du CSV) */
+  static readonly ACTION_CODES = ['MOVE_PROBES', 'PAY_MEDIA_DRAW_FREE_ACTION', 'ROW_FREE_ACTIONS', 'SWAP_HAND_ROW', 'BORROW_TECH',
+    'DRAW_AND_FREE_SLOTS', 'REPLAY_FREE_ACTION', 'PAY_MEDIA_DRAW_REVENUE', 'ADVANCE_FUTURESPAN', 'PARK_TECH_AND_FREE_SLOTS'] as const;
+
+  /** Codes de capacité passive traités (colonne `Code passif` du CSV) */
+  static readonly PASSIVE_CODES = ['PROBE_LIMIT', 'RESEARCH_MEDIA_COST', 'ANALYZE_NO_ENERGY', 'ON_RESEARCH', 'REWARD_SLOTS_PLAY_COLOR',
+    'ON_LAUNCH_SIGNAL', 'ON_PLAY_MISSION_MEDIA', 'START_MISSION_OBJECTIVE', 'XENOLAB_TILES', 'FUTURESPAN_TOKEN', 'REWARD_SLOTS_RESEARCH'] as const;
+
+  /**
+   * L'action gratuite de l'agence est possible maintenant (avec ces paramètres s'ils sont donnés) : agence avec une
+   * action, pas encore utilisée cette manche, et ce dont l'action a besoin (sonde, Médias, cartes, technologie…).
+   */
+  static canUseAction(game: Game, playerId: string, params: AgencyActionParams = {}): RuleCheck<'canUse'> {
+    const player = requirePlayer(game, playerId);
+    const agency = this.agencyOf(game, player);
+    if (!agency?.action) return { canUse: false, reason: "Votre agence n'a pas d'action gratuite" };
+    if (player.agency!.actionUsed) return { canUse: false, reason: 'Action gratuite déjà utilisée cette manche' };
+    const amount = Number(agency.action.params[0] ?? 0);
+    const hand = handCards(player);
+    switch (agency.action.type) {
+      case 'MOVE_PROBES':
+        return ProbeSystem.hasMovablePiece(player) ? { canUse: true } : { canUse: false, reason: 'Nécessite une sonde dans le système solaire' };
+      case 'PAY_MEDIA_DRAW_FREE_ACTION':
+      case 'PAY_MEDIA_DRAW_REVENUE':
+        if (player.mediaCoverage < amount) return { canUse: false, reason: `Nécessite ${amount} média${amount > 1 ? 's' : ''}` };
+        return game.decks.cards.length + game.decks.cardRow.length > 0 ? { canUse: true } : { canUse: false, reason: 'Plus de carte à prendre' };
+      case 'ROW_FREE_ACTIONS':
+        return game.decks.cardRow.some(card => CardSystem.freeActionGain(card.freeAction))
+          ? { canUse: true } : { canUse: false, reason: "Aucune carte de la rangée n'a d'action gratuite" };
+      case 'SWAP_HAND_ROW': {
+        if (hand.length === 0 || game.decks.cardRow.length === 0) return { canUse: false, reason: 'Nécessite une carte en main et une carte dans la rangée' };
+        if (params.handCardId && !hand.some(c => c.id === params.handCardId)) return { canUse: false, reason: 'Carte absente de votre main' };
+        if (params.rowCardId && !game.decks.cardRow.some(c => c.id === params.rowCardId)) return { canUse: false, reason: 'Carte absente de la rangée' };
+        return { canUse: true };
+      }
+      case 'BORROW_TECH': {
+        const options = this.borrowableTechs(game, player);
+        if (options.length === 0) return { canUse: false, reason: 'Aucune technologie Exploration ou Observation à emprunter' };
+        if (params.techId && !options.some(t => t.id === params.techId)) return { canUse: false, reason: 'Technologie non empruntable' };
+        return { canUse: true };
+      }
+      case 'REPLAY_FREE_ACTION':
+        return player.agency!.playedThisTurn && CardSystem.freeActionGain(player.agency!.playedThisTurn as FreeActionType)
+          ? { canUse: true } : { canUse: false, reason: "Jouez d'abord une carte non extraterrestre en action principale ce tour" };
+      case 'ADVANCE_FUTURESPAN':
+        return player.agency!.futurespan?.position !== undefined ? { canUse: true } : { canUse: false, reason: "Le jeton Futurespan n'est pas sur la piste de score" };
+      case 'PARK_TECH_AND_FREE_SLOTS': {
+        const options = this.parkableTechs(player);
+        if (options.length === 0) return { canUse: false, reason: 'Aucune technologie Exploration ou Observation à poser' };
+        if (params.techId && !options.some(t => t.id === params.techId)) return { canUse: false, reason: 'Technologie non disponible' };
+        return { canUse: true };
+      }
+      default:
+        return { canUse: true };
+    }
+  }
+
+  /** Paramètre que l'action gratuite de l'agence demande au joueur (choix avant de la lancer) */
+  static actionChoice(game: Game, player: Player): 'swap' | 'borrow' | 'park' | undefined {
+    switch (this.agencyOf(game, player)?.action?.type) {
+      case 'SWAP_HAND_ROW': return 'swap';
+      case 'BORROW_TECH': return 'borrow';
+      case 'PARK_TECH_AND_FREE_SLOTS': return 'park';
+      default: return undefined;
+    }
+  }
+
+  /** Technologies Exploration ou Observation que Turing Systems peut emprunter : celles du plateau et des autres joueurs */
+  static borrowableTechs(game: Game, player: Player): Technology[] {
+    const owned = new Set(player.technologies.map(t => techStack(t.id)));
+    const all = [...game.board.technologyBoard.available, ...game.players.flatMap(p => p.technologies)];
+    const seen = new Set<string>();
+    return all.filter(t => {
+      const stack = techStack(t.id);
+      if ((t.type !== TechnologyCategory.EXPLORATION && t.type !== TechnologyCategory.OBSERVATION) || owned.has(stack) || seen.has(stack)) return false;
+      seen.add(stack);
+      return true;
+    });
+  }
+
+  /** Technologies Exploration ou Observation que Helion Assembly peut poser à côté de son plateau */
+  static parkableTechs(player: Player): Technology[] {
+    const parked = player.agency?.parkedTechIds ?? [];
+    return player.technologies.filter(t => (t.type === TechnologyCategory.EXPLORATION || t.type === TechnologyCategory.OBSERVATION) && !parked.includes(t.id));
+  }
+
+  /** Action gratuite de l'agence (une fois par manche) */
+  static applyAction(game: Game, playerId: string, params: AgencyActionParams = {}): SetupResult & { error?: string } {
+    const check = this.canUseAction(game, playerId, params);
+    if (!check.canUse) return { updatedGame: game, historyEntries: [], newPendingInteractions: [], error: check.reason };
+    let updatedGame = cloneGame(game);
+    const player = requirePlayer(updatedGame, playerId);
+    const agency = this.agencyOf(updatedGame, player)!;
+    const action = agency.action!;
+    const amount = Number(action.params[0] ?? 0);
+    const sequenceId = `agency-${uniqueId()}`;
+    player.agency = { ...player.agency!, actionUsed: true };
+    const historyEntries: HistoryEntry[] = [];
+    const newPendingInteractions: InteractionState[] = [];
+    const say = (text: string) => historyEntries.push({ message: `<strong>${agency.name}</strong> : ${text}`, playerId, sequenceId });
+    const gain = (bonus: Bonus, text: string) => {
+      const res = ResourceSystem.processBonuses(bonus, updatedGame, playerId, agency.id, sequenceId);
+      updatedGame = res.updatedGame;
+      say(`${text}${res.logs.length ? ` ; ${res.logs.join(', ')}` : ''}`);
+      historyEntries.push(...res.historyEntries);
+      newPendingInteractions.push(...res.newPendingInteractions);
+    };
+
+    switch (action.type) {
+      case 'MOVE_PROBES':
+        say(`jusqu'à ${amount} sondes avancent d'une case`);
+        newPendingInteractions.push({ type: 'MOVING_PROBE', count: amount, distinctProbes: [], sequenceId });
+        break;
+      case 'PAY_MEDIA_DRAW_FREE_ACTION':
+        player.mediaCoverage -= amount;
+        gain({ revealAndTriggerFreeAction: true }, `dépense ${ResourceSystem.formatResource(amount, 'MEDIA')} pour 1 carte et son action gratuite`);
+        break;
+      case 'ROW_FREE_ACTIONS': {
+        const bonus = ResourceSystem.mergeBonuses(...updatedGame.decks.cardRow.map(card => CardSystem.freeActionGain(card.freeAction)));
+        gain(bonus, "gagne l'action gratuite des cartes de la rangée");
+        break;
+      }
+      case 'SWAP_HAND_ROW': {
+        const hand = handCards(player);
+        const handCard = hand.find(c => c.id === params.handCardId) ?? hand[0];
+        const rowIndex = Math.max(0, updatedGame.decks.cardRow.findIndex(c => c.id === params.rowCardId));
+        const rowCard = updatedGame.decks.cardRow[rowIndex];
+        player.cards = [...player.cards.filter(c => c.id !== handCard.id), { ...rowCard, ownerId: playerId }];
+        updatedGame.decks.cardRow = updatedGame.decks.cardRow.map((c, i) => (i === rowIndex ? { ...handCard, ownerId: '', isRevealed: true } : c));
+        say(`échange "${handCard.name}" de sa main contre "${rowCard.name}" de la rangée`);
+        break;
+      }
+      case 'BORROW_TECH': {
+        const tech = this.borrowableTechs(updatedGame, player).find(t => t.id === params.techId) ?? this.borrowableTechs(updatedGame, player)[0];
+        player.agency = { ...player.agency!, borrowedTechId: tech.id };
+        say(`utilise ce tour l'amélioration de la technologie "${tech.type} ${tech.name}"`);
+        break;
+      }
+      case 'DRAW_AND_FREE_SLOTS':
+        player.agency = { ...player.agency!, rewardSlots: [] };
+        gain({ card: amount }, 'libère ses emplacements Récompense');
+        break;
+      case 'REPLAY_FREE_ACTION':
+        gain(CardSystem.freeActionGain(player.agency!.playedThisTurn as FreeActionType)!, "gagne à nouveau l'action gratuite de la carte jouée");
+        break;
+      case 'PAY_MEDIA_DRAW_REVENUE': {
+        player.mediaCoverage -= amount;
+        const drawn = CardSystem.drawCards(updatedGame, playerId, 1);
+        const card = requirePlayer(drawn, playerId).cards.at(-1)!;
+        updatedGame = drawn;
+        gain(REVENUE_GAINS[card.revenue] ?? {}, `dépense ${ResourceSystem.formatResource(amount, 'MEDIA')}, pioche une carte et gagne la ressource de son coin Revenus`);
+        break;
+      }
+      case 'ADVANCE_FUTURESPAN': {
+        const futurespan = player.agency!.futurespan!;
+        player.agency = { ...player.agency!, futurespan: { ...futurespan, position: futurespan.position! + amount } };
+        gain({ card: 1 }, `avance le jeton Futurespan de ${amount} cases (case ${futurespan.position! + amount})`);
+        break;
+      }
+      case 'PARK_TECH_AND_FREE_SLOTS': {
+        const tech = this.parkableTechs(player).find(t => t.id === params.techId) ?? this.parkableTechs(player)[0];
+        player.agency = { ...player.agency!, parkedTechIds: [...(player.agency!.parkedTechIds ?? []), tech.id], rewardSlots: [] };
+        say(`pose la technologie "${tech.type} ${tech.name}" à côté de son plateau et libère ses emplacements Récompense`);
+        newPendingInteractions.push({ type: 'RESERVING_CARD', count: 1, selectedCards: [], sequenceId });
+        break;
+      }
+    }
+    return { updatedGame, historyEntries, newPendingInteractions };
+  }
+
+  /** Revenus : l'action gratuite de chaque agence redevient disponible. Modifie la partie reçue (copie de endRound). */
+  static rearmActions(game: Game): void {
+    game.players.forEach(player => {
+      if (player.agency) player.agency = { ...player.agency, actionUsed: false };
+    });
+  }
+
+  /** Fin du tour : l'amélioration empruntée (Turing) et la carte jouée (Sentinel) ne valent que pour ce tour */
+  static endTurn(player: Player): void {
+    if (player.agency && (player.agency.borrowedTechId || player.agency.playedThisTurn)) {
+      const { borrowedTechId: _borrowed, playedThisTurn: _played, ...rest } = player.agency;
+      player.agency = rest;
+    }
+  }
+
+  // ------------------------------------------------------------------------------------------------------------------
+  // Capacités passives (appelées par les systèmes)
+  // ------------------------------------------------------------------------------------------------------------------
+
+  /**
+   * Technologie recherchée : Turing (Média pour une technologie Informatique), Helion (emplacement Récompense de sa
+   * catégorie). Rend le bonus gagné et son texte (vide sans capacité).
+   */
+  static onResearch(game: Game, player: Player, category: TechnologyCategory): { bonus: Bonus; texts: string[] } {
+    const bonus: Bonus = {};
+    const texts: string[] = [];
+    const turing = agencyPassive(game, player, 'ON_RESEARCH');
+    if (turing && CATEGORY_CODES[turing.params[0]] === category) {
+      const [, resource, value] = turing.params;
+      ResourceSystem.accumulateBonus({ [RESOURCE_KEYS[resource]]: Number(value) }, bonus);
+      texts.push(`${this.agencyOf(game, player)!.name}`);
+    }
+    if (agencyPassive(game, player, 'REWARD_SLOTS_RESEARCH')) {
+      const slot = HELION_SLOTS[category];
+      if (slot && !(player.agency!.rewardSlots ?? []).includes(slot.key)) {
+        player.agency = { ...player.agency!, rewardSlots: [...(player.agency!.rewardSlots ?? []), slot.key] };
+        ResourceSystem.accumulateBonus(slot.reward, bonus);
+        texts.push(`emplacement Récompense ${slot.label}`);
+      }
+    }
+    return { bonus, texts };
+  }
+
+  /**
+   * Carte jouée en action principale : Cosmos (emplacements Récompense de la couleur de son signal, noir : tous),
+   * Mission Relay (Média pour une carte Mission), Sentinel (action gratuite retenue pour le tour, carte non extraterrestre).
+   * Modifie le joueur reçu (copie de playCard) ; rend le bonus gagné et son texte.
+   */
+  static onPlayCard(game: Game, player: Player, card: Card): { bonus: Bonus; texts: string[] } {
+    const bonus: Bonus = {};
+    const texts: string[] = [];
+    if (!player.agency) return { bonus, texts };
+    if (agencyPassive(game, player, 'REWARD_SLOTS_PLAY_COLOR')) {
+      const keys = card.scanSector === SectorType.BLACK ? Object.keys(COSMOS_SLOTS) : COSMOS_SLOTS[card.scanSector] ? [card.scanSector] : [];
+      for (const key of keys) {
+        const slot = COSMOS_SLOTS[key]!;
+        if ((player.agency.rewardSlots ?? []).includes(slot.key)) continue;
+        player.agency = { ...player.agency, rewardSlots: [...(player.agency.rewardSlots ?? []), slot.key] };
+        ResourceSystem.accumulateBonus(slot.reward, bonus);
+        texts.push(`emplacement Récompense ${slot.label}`);
+      }
+    }
+    const relay = agencyPassive(game, player, 'ON_PLAY_MISSION_MEDIA');
+    if (relay && (card.type === CardType.TRIGGERED_MISSION || card.type === CardType.CONDITIONAL_MISSION)) {
+      ResourceSystem.accumulateBonus({ media: Number(relay.params[0]) }, bonus);
+      texts.push('carte Mission');
+    }
+    if (this.agencyOf(game, player)?.action?.type === 'REPLAY_FREE_ACTION' && !card.id.startsWith('ET.')) {
+      player.agency = { ...player.agency, playedThisTurn: card.freeAction };
+    }
+    return { bonus, texts };
+  }
+
+  /** Sonde lancée (Sentinel Probe Network) : un signal dans le secteur de la sonde (celui de la Terre au lancement) */
+  static launchSignal(game: Game, player: Player): boolean {
+    return !!agencyPassive(game, player, 'ON_LAUNCH_SIGNAL');
+  }
+
+  /** Trace de vie marquée par le joueur (Xenolab) : la tuile de sa couleur repasse sur sa face active. Modifie le joueur reçu. */
+  static onLifeTrace(player: Player, color: LifeTraceType): boolean {
+    const tile = XENOLAB_BY_TRACE[color];
+    if (!tile || !player.agency?.xenolabActive || player.agency.xenolabActive.includes(tile)) return false;
+    player.agency = { ...player.agency, xenolabActive: [...player.agency.xenolabActive, tile] };
+    return true;
   }
 }

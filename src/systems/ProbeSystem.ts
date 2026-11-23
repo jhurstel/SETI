@@ -9,6 +9,10 @@
  * - Limites (max 1 sonde dans le système solaire sans technologie)
  */
 
+import { AgencySystem } from './AgencySystem';
+import { ScanSystem } from './ScanSystem';
+import { actionCost, missingCostReason, probeLimitBonus, xenolabRefusal } from '../core/agencyRules';
+import { hasTechAbility } from '../core/agencyRules';
 import { effectNumber, effectBonus, effectPvOrBonus } from '../core/cardEffects';
 import { cloneGame } from '../core/cloneGame';
 import { Game, Probe, ProbeState, Planet, Satellite, Bonus, GAME_CONSTANTS, DiskName, SectorNumber, HistoryEntry, AlienBoardType, InteractionState, LifeTraceType, MascamitesToken, RuleCheck } from '../core/types';
@@ -175,16 +179,15 @@ export class ProbeSystem {
   /**
    * Vérifie si un joueur peut lancer une sonde
    */
-  static canLaunchProbe(game: Game, playerId: string, checkCost: boolean = true, ignoreLimit: boolean = false): RuleCheck<'canLaunch'> {
+  static canLaunchProbe(game: Game, playerId: string, checkCost: boolean = true, ignoreLimit: boolean = false, xenolab: boolean = false): RuleCheck<'canLaunch'> {
     const player = requirePlayer(game, playerId);
 
+    // Tuile Xenolab (extension) : coût réduit, si elle est active
+    const xenolabReason = xenolab ? xenolabRefusal(player, 'launch') : undefined;
+    if (xenolabReason) return { canLaunch: false, reason: xenolabReason };
     // Vérifier les crédits
-    if (checkCost && player.credits < GAME_CONSTANTS.PROBE_LAUNCH_COST) {
-      return {
-        canLaunch: false,
-        reason: `Nécessite ${GAME_CONSTANTS.PROBE_LAUNCH_COST} crédits`
-      };
-    }
+    const costReason = checkCost ? missingCostReason(player, actionCost(game, player, 'launch', xenolab)) : undefined;
+    if (costReason) return { canLaunch: false, reason: costReason };
 
     // Vérifier la limite de sondes dans le système solaire
     const probesInSystem = player.probes.filter(
@@ -192,10 +195,10 @@ export class ProbeSystem {
     );
 
     // Vérifier les technologies qui permettent plusieurs sondes
-    const hasExploration1 = player.technologies.some(t => t.id.includes('exploration-1'));
-    const maxProbes = hasExploration1
+    const hasExploration1 = hasTechAbility(player, 'exploration-1');
+    const maxProbes = (hasExploration1
       ? GAME_CONSTANTS.MAX_PROBES_PER_SYSTEM_WITH_TECHNOLOGY
-      : GAME_CONSTANTS.MAX_PROBES_PER_SYSTEM;
+      : GAME_CONSTANTS.MAX_PROBES_PER_SYSTEM) + probeLimitBonus(game, player);
 
     if (!ignoreLimit && probesInSystem.length >= maxProbes) {
       return {
@@ -214,7 +217,8 @@ export class ProbeSystem {
     game: Game,
     playerId: string,
     free: boolean = false,
-    ignoreLimit: boolean = false
+    ignoreLimit: boolean = false,
+    xenolab: boolean = false
   ): {
     updatedGame: Game;
     probeId: string | null;
@@ -236,8 +240,8 @@ export class ProbeSystem {
     // Vérifier la limite de sondes (même pour un lancement gratuit)
     if (!ignoreLimit) {
       const probesInSystem = player.probes.filter(p => p.state === ProbeState.IN_SOLAR_SYSTEM);
-      const hasExploration1 = player.technologies.some(t => t.id.includes('exploration-1'));
-      const maxProbes = hasExploration1 ? GAME_CONSTANTS.MAX_PROBES_PER_SYSTEM_WITH_TECHNOLOGY : GAME_CONSTANTS.MAX_PROBES_PER_SYSTEM;
+      const hasExploration1 = hasTechAbility(player, 'exploration-1');
+      const maxProbes = (hasExploration1 ? GAME_CONSTANTS.MAX_PROBES_PER_SYSTEM_WITH_TECHNOLOGY : GAME_CONSTANTS.MAX_PROBES_PER_SYSTEM) + probeLimitBonus(updatedGame, player);
 
       if (probesInSystem.length >= maxProbes) {
         const message = `Limite de sondes atteinte (max ${maxProbes}) dans le système solaire)`;
@@ -262,8 +266,10 @@ export class ProbeSystem {
 
     // Payer les crédits
     if (!free) {
-      player.credits -= GAME_CONSTANTS.PROBE_LAUNCH_COST;
-      message = `paye ${ResourceSystem.formatResource(GAME_CONSTANTS.PROBE_LAUNCH_COST, 'CREDIT')} pour <strong>Lancer une sonde</strong> depuis la Terre`;
+      const cost = actionCost(updatedGame, player, 'launch', xenolab);
+      player.credits -= cost.credits;
+      if (xenolab) AgencySystem.flipXenolabTile(player, 'launch');
+      message = `paye ${ResourceSystem.formatResource(cost.credits, 'CREDIT')}${xenolab ? ' (tuile Xenolab)' : ''} pour <strong>Lancer une sonde</strong> depuis la Terre`;
     } else {
       message = `lance 1 sonde depuis la Terre`;
     }
@@ -277,6 +283,18 @@ export class ProbeSystem {
 
     // Ajouter la sonde au système solaire en préservant tous les champs (y compris les angles de rotation)
     updatedGame.board.solarSystem.probes.push(probe);
+
+    // Sentinel Probe Network (extension) : un signal dans le secteur de la sonde lancée (celui de la Terre)
+    if (AgencySystem.launchSignal(updatedGame, player)) {
+      const sectorId = updatedGame.board.sectors[earthPos.absoluteSector - 1].id;
+      const signal = ScanSystem.performSignalAndCover(updatedGame, playerId, sectorId, [], false, sequenceId);
+      return {
+        updatedGame: signal.updatedGame,
+        probeId: probe.id,
+        historyEntries: [...historyEntries, ...signal.historyEntries],
+        newPendingInteractions: [...newPendingInteractions, ...signal.newPendingInteractions],
+      };
+    }
 
     return {
       updatedGame,
@@ -353,7 +371,7 @@ export class ProbeSystem {
     let stepCost = 1;
 
     if (currentCell?.hasAsteroid) {
-      const hasExploration2 = player.technologies.some(t => t.id.startsWith('exploration-2'));
+      const hasExploration2 = hasTechAbility(player, 'exploration-2');
       const hasAsteroidBuff = player.activeBuffs.some(b => b.type === 'ASTEROID_EXIT_COST');
       if (!hasExploration2 && !hasAsteroidBuff) {
         stepCost += 1;
@@ -420,7 +438,7 @@ export class ProbeSystem {
       if (targetCell.hasComet) bonus.media = (bonus.media || 0) + 1;
       // La Terre ne donne pas de bonus de média
       if (targetCell.hasPlanet && targetCell.planetId !== 'earth') bonus.media = (bonus.media || 0) + 1;
-      if (targetCell.hasAsteroid && player.technologies.some(t => t.id.startsWith('exploration-2'))) bonus.media = (bonus.media || 0) + 1;
+      if (targetCell.hasAsteroid && hasTechAbility(player, 'exploration-2')) bonus.media = (bonus.media || 0) + 1;
     }
 
     // Carte 19 (Assistance Gravitationnelle) : sur une planète, 1 Média ou 1 déplacement au choix (proposé plus bas)
@@ -639,7 +657,7 @@ export class ProbeSystem {
             if (species) planet = species.planet;
           }
           const hasOrbiter = planet && planet.orbiters.length > 0 ? true : false;
-          const hasExploration3 = game.players.find(p => p.id === playerId)?.technologies.some(t => t.id.startsWith('exploration-3')) || false;
+          const hasExploration3 = hasTechAbility(requirePlayer(game, playerId), 'exploration-3');
           const landCost = hasExploration3
             ? (hasOrbiter ? GAME_CONSTANTS.LAND_COST_ENERGY_WITH_TECHNOLOGY_AND_ORBITER : GAME_CONSTANTS.LAND_COST_ENERGY_WITH_TECHNOLOGY)
             : (hasOrbiter ? GAME_CONSTANTS.LAND_COST_ENERGY_WITH_ORBITER : GAME_CONSTANTS.LAND_COST_ENERGY);
@@ -658,7 +676,7 @@ export class ProbeSystem {
   static currentLandCost(game: Game, playerId: string): number {
     const info = this.probeOnPlanetInfo(game, playerId);
     if (info.landCost !== undefined) return info.landCost;
-    const hasExploration3 = requirePlayer(game, playerId).technologies.some(t => t.id.startsWith('exploration-3'));
+    const hasExploration3 = hasTechAbility(requirePlayer(game, playerId), 'exploration-3');
     return hasExploration3 ? GAME_CONSTANTS.LAND_COST_ENERGY_WITH_TECHNOLOGY : GAME_CONSTANTS.LAND_COST_ENERGY;
   }
 
@@ -855,7 +873,7 @@ export class ProbeSystem {
   static canLandOnSatellite(game: Game, playerId: string, planetId: string, ignoreSatelliteLimit: boolean = false): RuleCheck<'canLand'> {
     const isSatellite = game.board.planets.some(p => p.satellites?.some(s => s.id === planetId));
     if (!isSatellite || ignoreSatelliteLimit) return { canLand: true, reason: 'Atterrissage possible' };
-    const hasExploration4 = requirePlayer(game, playerId).technologies.some(t => t.id.startsWith('exploration-4'));
+    const hasExploration4 = hasTechAbility(requirePlayer(game, playerId), 'exploration-4');
     return hasExploration4 ? { canLand: true, reason: 'Atterrissage possible' } : { canLand: false, reason: 'Nécessite la technologie Exploration IV' };
   }
 
@@ -1214,7 +1232,7 @@ export class ProbeSystem {
             if (cell) {
               if (cell.hasComet) { mediaGain++; objectName = "Visite de Comète"; }
               if (cell.hasPlanet && cell.planetId !== 'earth') { mediaGain++; objectName = `Visite de ${cell.planetName}`; }
-              if (cell.hasAsteroid && player.technologies.some(t => t.id.startsWith('exploration-2'))) { mediaGain++; objectName = "Visite d'Astéroïdes"; }
+              if (cell.hasAsteroid && hasTechAbility(player, 'exploration-2')) { mediaGain++; objectName = "Visite d'Astéroïdes"; }
             }
 
             if (mediaGain > 0) {

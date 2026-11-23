@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { hasTechAbility } from '../core/agencyRules';
 import { Game, Probe, DiskName, SectorNumber, DISK_NAMES, RotationDisk, ProbeState, GAME_CONSTANTS, InteractionState, CelestialObject, GamePhase, LifeTraceType, ActionType, AlienBoardType } from '../core/types';
 import { tutorialAllows, useTutorialFocus } from './tutorialFocus';
 import { FIXED_OBJECTS, INITIAL_ROTATING_LEVEL1_OBJECTS, INITIAL_ROTATING_LEVEL2_OBJECTS, INITIAL_ROTATING_LEVEL3_OBJECTS, sectorToIndex } from '../core/SolarSystemPosition';
@@ -258,7 +259,7 @@ const SolarSystemBoardUIView: React.FC<SolarSystemBoardUIProps> = ({ game, inter
         break;
       }
       case 'asteroid': {
-        const hasTech = currentPlayer.technologies.some(t => t.id.startsWith('exploration-2'));
+        const hasTech = hasTechAbility(currentPlayer, 'exploration-2');
         const subContent = hasTech
           ? visitMedia
           : <div style={subtitleStyle}>Quitter nécessite <BonusIcons bonus={{ movements: 1 }} size={14} tooltips /> supplémentaire</div>;

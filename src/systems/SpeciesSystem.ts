@@ -1,4 +1,5 @@
 import { effectNumber } from '../core/cardEffects';
+import { AgencySystem } from './AgencySystem';
 import { cloneGame } from '../core/cloneGame';
 import { Game, LifeTraceType, HistoryEntry, InteractionState, AlienBoardType, Bonus, Card, SectorNumber, SpeciesDiscoveryCode, LifeTraceLocation, Player, CentaurienMarker, Species, MascamitesToken } from '../core/types';
 import { ResourceSystem } from './ResourceSystem';
@@ -488,6 +489,11 @@ export class SpeciesSystem {
         }
 
         const scoringPlayer = updatedGame.players.find(p => p.id === playerId)!;
+
+        // Xenolab (extension) : la tuile de la couleur de la trace repasse sur sa face active
+        if (AgencySystem.onLifeTrace(scoringPlayer, color)) {
+            res.historyEntries.push({ message: `réactive sa tuile Xenolab (trace ${color})`, playerId, sequenceId });
+        }
 
         // Piste Exertiens : le danger de l'emplacement s'ajoute à celui du joueur (affichage ; le décompte final le recalcule).
         // Valeur absolue : les anciennes sauvegardes stockaient ces dangers en négatif

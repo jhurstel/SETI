@@ -302,6 +302,8 @@ export class InteractionChoices {
    * interrompt le déplacement (il les reprend lui-même).
    */
   static moveProbe(game: Game, playerId: string, moving: Interaction<'MOVING_PROBE'> | undefined, probeId: string, disk: DiskName, sector: SectorNumber, sequenceId: string): ChoiceResult {
+    // Orbital Dynamics (extension) : chaque sonde n'avance que d'une case
+    if (moving?.distinctProbes?.includes(probeId)) return refused(game, 'Cette sonde a déjà avancé d\'une case');
     const free = moving?.count ?? 0;
     const used = ProbeSystem.freeMovementsUsed(game, playerId, probeId, free);
     const action = new MoveProbeAction(playerId, probeId, { disk, sector }, free, sequenceId);
@@ -312,7 +314,9 @@ export class InteractionChoices {
       updatedGame: result.updatedState,
       historyEntries: action.historyEntries,
       newPendingInteractions: action.newPendingInteractions,
-      nextInteraction: moving && !interrupted && free - used > 0 ? { ...moving, count: free - used } : undefined,
+      nextInteraction: moving && !interrupted && free - used > 0
+        ? { ...moving, count: free - used, ...(moving.distinctProbes ? { distinctProbes: [...moving.distinctProbes, probeId] } : {}) }
+        : undefined,
     };
   }
 

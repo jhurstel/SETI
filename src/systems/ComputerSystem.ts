@@ -8,6 +8,7 @@
  * - Découverte d'espèces (déclenchement)
  */
 
+import { actionCost, missingCostReason } from '../core/agencyRules';
 import {
   Game,
   GAME_CONSTANTS,
@@ -27,13 +28,9 @@ export class ComputerSystem {
   static canAnalyzeData(game: Game, playerId: string): RuleCheck<'canAnalyze'> {
     const player = requirePlayer(game, playerId);
 
-    // Vérifier l'énergie
-    if (player.energy < GAME_CONSTANTS.ANALYZE_COST_ENERGY) {
-      return {
-        canAnalyze: false,
-        reason: `Nécessite ${GAME_CONSTANTS.ANALYZE_COST_ENERGY} énergie${GAME_CONSTANTS.ANALYZE_COST_ENERGY > 1 ? 's' : ''}`
-      };
-    }
+    // Vérifier l'énergie (Deep Sky Survey : analyse sans énergie)
+    const costReason = missingCostReason(player, actionCost(game, player, 'analyze'));
+    if (costReason) return { canAnalyze: false, reason: costReason };
 
     // Vérifier que la ligne supérieure est remplie
     if (!player.dataComputer.canAnalyze) {

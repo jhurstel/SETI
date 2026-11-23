@@ -287,13 +287,13 @@ export class GameSession {
 
     switch (command.type) {
       case 'LAUNCH_PROBE':
-        return this.mainAction(game, new LaunchProbeAction(playerId), outcome);
+        return this.mainAction(game, new LaunchProbeAction(playerId, command.xenolab), outcome);
       case 'SCAN':
-        return this.mainAction(game, new ScanSectorAction(playerId, command.sectorId), outcome);
+        return this.mainAction(game, new ScanSectorAction(playerId, command.sectorId, command.xenolab), outcome);
       case 'ANALYZE':
         return this.mainAction(game, new AnalyzeDataAction(playerId), outcome);
       case 'RESEARCH_TECH': {
-        const researched = this.mainAction(game, new ResearchTechAction(playerId), outcome);
+        const researched = this.mainAction(game, new ResearchTechAction(playerId, undefined, command.xenolab), outcome);
         const pick = researched.interaction;
         if (!command.techId || pick?.type !== 'ACQUIRING_TECH') return researched;
         return this.choose(researched, playerId, pick, { kind: 'TECH', techId: command.techId }, outcome);
@@ -310,6 +310,24 @@ export class GameSession {
         return this.mainAction(game, new PlayCardAction(playerId, command.cardId), outcome, FORCE_STACKING_CARDS.includes(command.cardId));
       case 'PASS':
         return this.mainAction(game, new PassAction(playerId, command.cardsToKeep), outcome, true);
+      case 'PLAY_PREPARED_CARD': {
+        const check = AgencySystem.canPlayPreparedCard(game, playerId);
+        if (!check.canPlay) refuse(check.reason);
+        const taken = AgencySystem.takePreparedCard(game, playerId);
+        return this.mainAction(taken.updatedGame, new PlayCardAction(playerId, taken.cardId, true), outcome);
+      }
+      case 'AGENCY_ACTION': {
+        const res = AgencySystem.applyAction(game, playerId, command.params);
+        if (res.error) refuse(res.error);
+        outcome.add(res.historyEntries);
+        return InteractionQueue.enqueue(res.updatedGame, res.newPendingInteractions, res.historyEntries[0]?.sequenceId);
+      }
+      case 'PREPARE_CARD': {
+        const res = AgencySystem.prepareCard(game, playerId, command.cardId);
+        if (res.error) refuse(res.error);
+        outcome.add(res.historyEntries);
+        return res.updatedGame;
+      }
       case 'MOVE_PROBE':
         return this.moveProbe(game, playerId, command, outcome);
       case 'TRADE':

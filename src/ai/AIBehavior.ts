@@ -1,4 +1,5 @@
 import { Game, Player, ActionType, GAME_CONSTANTS, AIDifficulty, AIDecision, RevenueType, Card } from '../core/types';
+import { AgencySystem } from '../systems/AgencySystem';
 import { ProbeSystem } from '../systems/ProbeSystem';
 import { ScanSystem } from '../systems/ScanSystem';
 import { ComputerSystem } from '../systems/ComputerSystem';
@@ -148,6 +149,18 @@ export class AIBehavior {
                 actions.push({ action: ActionType.LAND, data: { probeId: found.probe.id, planetId: satelliteId } });
             }
         });
+
+        // Extension : tuiles Xenolab actives (coût réduit), carte préparée par Futurespan dont le jeton est atteint
+        if (player.agency?.xenolabActive?.length) {
+            if (ProbeSystem.canLaunchProbe(game, player.id, true, false, true).canLaunch) actions.push({ action: ActionType.LAUNCH_PROBE, data: { xenolab: true } });
+            if (ScanSystem.canScanSector(game, player.id, true, true).canScan) actions.push({ action: ActionType.SCAN_SECTOR, data: { xenolab: true } });
+            if (TechnologySystem.canResearchTech(game, player.id, true).canResearch) {
+                TechnologySystem.acquirableTechs(game, player.id).forEach(tech => actions.push({ action: ActionType.RESEARCH_TECH, data: { tech, xenolab: true } }));
+            }
+        }
+        if (AgencySystem.canPlayPreparedCard(game, player.id).canPlay) {
+            actions.push({ action: ActionType.PLAY_CARD, data: { cardId: player.agency!.futurespan!.card!.id, prepared: true } });
+        }
 
         return actions;
     }

@@ -168,7 +168,7 @@ export class ScoreManager {
         } else if (effect.type === 'SCORE_SOLVAY') {
           // Congrès Solvay : décompter, avec la case la plus à droite, la meilleure tuile Score dorée sans marqueur du joueur
           const best = game.board.objectiveTiles
-            .filter(tile => !tile.markers.includes(player.id))
+            .filter(tile => !tile.markers.includes(player.id) && !tile.lastMarkers?.includes(player.id))
             .reduce((max, tile) => Math.max(max, this.objectiveTileSeries(player, game.board, tile) * tile.rewards.others), 0);
           bonus += best;
         } else if (effect.type === 'SCORE_PER_SPECIES_LIFETRACE') {
@@ -277,7 +277,8 @@ export class ScoreManager {
     let total = 0;
 
     board.objectiveTiles.forEach(tile => {
-      const index = tile.markers.indexOf(player.id);
+      // Marqueur posé d'office sur le dernier emplacement (Mission Relay) : récompense des suivants
+      const index = tile.lastMarkers?.includes(player.id) ? 2 : tile.markers.indexOf(player.id);
       if (index !== -1) {
         let rewardValue = 0;
         if (index === 0) rewardValue = tile.rewards.first;
@@ -629,7 +630,7 @@ export class ScoreManager {
       return { updatedGame: game, success: false, error: "Objectif ou joueur introuvable." };
     }
 
-    if (tile.markers.includes(playerId)) {
+    if (tile.markers.includes(playerId) || tile.lastMarkers?.includes(playerId)) {
       return { updatedGame: game, success: false, error: "Emplacement déjà occupé. Sélectionnez un autre objectif." };
     }
 

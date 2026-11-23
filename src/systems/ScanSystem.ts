@@ -1,4 +1,7 @@
 import { effectNumber, effectString } from '../core/cardEffects';
+import { actionCost, missingCostReason, xenolabRefusal } from '../core/agencyRules';
+import { AgencySystem } from './AgencySystem';
+import { hasTechAbility } from '../core/agencyRules';
 import { cloneGame } from '../core/cloneGame';
 import { Game, Sector, Bonus, SignalType, GAME_CONSTANTS, InteractionState, ProbeState, HistoryEntry, SectorType, RuleCheck } from '../core/types';
 import { getObjectPosition, createRotationState, calculateAbsolutePosition, getAbsoluteSectorForProbe } from '../core/SolarSystemPosition';
@@ -47,24 +50,17 @@ export class ScanSystem {
   static canScanSector(
     game: Game,
     playerId: string,
-    checkCost: boolean = true
+    checkCost: boolean = true,
+    xenolab: boolean = false
   ): RuleCheck<'canScan'> {
     const player = requirePlayer(game, playerId);
 
+    // Tuile Xenolab (extension) : coût réduit, si elle est active
+    const xenolabReason = xenolab ? xenolabRefusal(player, 'scan') : undefined;
+    if (xenolabReason) return { canScan: false, reason: xenolabReason };
     // Vérifier les ressources
-    if (checkCost && player.credits < GAME_CONSTANTS.SCAN_COST_CREDITS) {
-      return {
-        canScan: false,
-        reason: `Nécessite ${GAME_CONSTANTS.SCAN_COST_CREDITS} crédit${GAME_CONSTANTS.SCAN_COST_CREDITS > 1 ? 's' : ''}`
-      };
-    }
-
-    if (checkCost && player.energy < GAME_CONSTANTS.SCAN_COST_ENERGY) {
-      return {
-        canScan: false,
-        reason: `Nécessite ${GAME_CONSTANTS.SCAN_COST_ENERGY} énergie${GAME_CONSTANTS.SCAN_COST_ENERGY > 1 ? 's' : ''}`
-      };
-    }
+    const costReason = checkCost ? missingCostReason(player, actionCost(game, player, 'scan', xenolab)) : undefined;
+    if (costReason) return { canScan: false, reason: costReason };
 
     return { canScan: true };
   }
@@ -406,23 +402,26 @@ export class ScanSystem {
   }
 
   // Helper pour effectuer une séquence de scan complète
-  static performScanAction(game: Game, isBonus: boolean = false, sequenceId?: string, scanSectorId?: string): { updatedGame: Game, historyEntries: HistoryEntry[], newPendingInteractions: InteractionState[] } {
+  static performScanAction(game: Game, isBonus: boolean = false, sequenceId?: string, scanSectorId?: string, xenolab: boolean = false): { updatedGame: Game, historyEntries: HistoryEntry[], newPendingInteractions: InteractionState[] } {
     // Initier la séquence
     let updatedGame = cloneGame(game);
     if (!sequenceId) sequenceId = `scan-${uniqueId()}`;
     const historyEntries: HistoryEntry[] = [];
     const newPendingInteractions: InteractionState[] = [];
     const currentPlayer = updatedGame.players[updatedGame.currentPlayerIndex];
-    const hasObs1 = currentPlayer.technologies.some(t => t.id.startsWith('observation-1'));
-    const hasObs2 = currentPlayer.technologies.some(t => t.id.startsWith('observation-2'));
-    const hasObs3 = currentPlayer.technologies.some(t => t.id.startsWith('observation-3'));
-    const hasObs4 = currentPlayer.technologies.some(t => t.id.startsWith('observation-4'));
+    const hasObs1 = hasTechAbility(currentPlayer, 'observation-1');
+    const hasObs2 = hasTechAbility(currentPlayer, 'observation-2');
+    const hasObs3 = hasTechAbility(currentPlayer, 'observation-3');
+    const hasObs4 = hasTechAbility(currentPlayer, 'observation-4');
 
     // Payer le coût
     if (!isBonus) {
-      currentPlayer.credits -= GAME_CONSTANTS.SCAN_COST_CREDITS;
-      currentPlayer.energy -= GAME_CONSTANTS.SCAN_COST_ENERGY;
-      historyEntries.push({ message: `paye ${ResourceSystem.formatResource(GAME_CONSTANTS.SCAN_COST_CREDITS, 'CREDIT')} et ${ResourceSystem.formatResource(GAME_CONSTANTS.SCAN_COST_ENERGY, 'ENERGY')} pour <strong>Scanner un secteur</strong>`, playerId: currentPlayer.id, sequenceId });
+      const cost = actionCost(updatedGame, currentPlayer, 'scan', xenolab);
+      currentPlayer.credits -= cost.credits;
+      currentPlayer.energy -= cost.energy;
+      if (xenolab) AgencySystem.flipXenolabTile(currentPlayer, 'scan');
+      const paid = [cost.credits ? ResourceSystem.formatResource(cost.credits, 'CREDIT') : '', cost.energy ? ResourceSystem.formatResource(cost.energy, 'ENERGY') : ''].filter(Boolean).join(' et ');
+      historyEntries.push({ message: `paye ${paid}${xenolab ? ' (tuile Xenolab)' : ''} pour <strong>Scanner un secteur</strong>`, playerId: currentPlayer.id, sequenceId });
     } else {
       historyEntries.push({ message: `gagne l'action <strong>Scanner un secteur</strong>`, playerId: currentPlayer.id, sequenceId });
     }

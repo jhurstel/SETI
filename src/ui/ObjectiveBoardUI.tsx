@@ -214,7 +214,7 @@ const ObjectiveBoardUIView: React.FC<ObjectiveBoardUIProps> = ({ game, interacti
 
                                     const currentPlayer = game.players[game.currentPlayerIndex];
                                     const isPlacingMarker = interactionState.type === 'PLACING_OBJECTIVE_MARKER';
-                                    const hasMarkerOnTile = tile.markers.includes(currentPlayer.id);
+                                    const hasMarkerOnTile = tile.markers.includes(currentPlayer.id) || !!tile.lastMarkers?.includes(currentPlayer.id);
                                     const isNextAvailable = isPlacingMarker && !hasMarkerOnTile && idx === tile.markers.length;
 
                                     let statusText: string;

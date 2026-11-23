@@ -1,0 +1,319 @@
+import * as fs from 'fs';
+import * as path from 'path';
+import { GameSetup } from '../src/session/GameSetup';
+import { GameSession } from '../src/session/GameSession';
+import { AgencySystem } from '../src/systems/AgencySystem';
+import { ProbeSystem } from '../src/systems/ProbeSystem';
+import { TechnologySystem } from '../src/systems/TechnologySystem';
+import { ComputerSystem } from '../src/systems/ComputerSystem';
+import { SpeciesSystem } from '../src/systems/SpeciesSystem';
+import { TurnManager } from '../src/engine/TurnManager';
+import { ScoreManager } from '../src/engine/ScoreManager';
+import { parseAgencies } from '../src/core/expansionData';
+import { actionCost, hasTechAbility } from '../src/core/agencyRules';
+import { cloneGame } from '../src/core/cloneGame';
+import { ActionType, CardType, Game, GamePhase, LifeTraceLocation, LifeTraceType, ObjectiveCategory, SectorType, TechnologyCategory } from '../src/core/types';
+import { getPlayer, giveCard, mockFetchFromPublic, TEST_SEED } from './helpers/gameFixture';
+
+const P1 = 'player_0';
+
+/**
+ * Partie de l'extension à 2 joueurs humains en cours de jeu : P1 a l'agence `number` (mise en place résolue par la
+ * session, réservations comprises), P2 la première qu'on lui propose ; P1 joue.
+ */
+async function agencyGame(number: number, seed = TEST_SEED): Promise<Game> {
+  const spy = mockFetchFromPublic();
+  let game: Game;
+  try {
+    game = GameSession.start((await GameSetup.newGame([{ name: 'A', type: 'human' }, { name: 'B', type: 'human' }], { seed, expansion: true })).game).game;
+  } finally {
+    spy.mockRestore();
+  }
+  const agencyId = `agency-${number}`;
+  const other = game.players[1].setupOffer!.agencyIds.find(id => id !== agencyId) ?? game.players[1].setupOffer!.agencyIds[0];
+  game.players[0].setupOffer = { ...game.players[0].setupOffer!, agencyIds: [agencyId, other] };
+  game.players[1].setupOffer = { ...game.players[1].setupOffer!, agencyIds: game.players[1].setupOffer!.agencyIds.map(id => (id === agencyId ? 'agency-3' : id)) };
+  for (const player of game.players) {
+    const offer = player.setupOffer!;
+    game = GameSession.dispatch(game, player.id, { type: 'SETUP_CHOICE', agencyId: offer.agencyIds[0], quickStartIds: offer.quickStartIds.slice(0, 2) }).game;
+  }
+  for (let guard = 0; guard < 20 && game.phase === GamePhase.SETUP; guard++) {
+    const player = game.players[game.currentPlayerIndex];
+    const reserve = game.interaction?.type === 'RESERVING_CARD' ? game.interaction.count : 0;
+    game = GameSession.dispatch(game, player.id, { type: 'CHOOSE', choice: { kind: 'CARDS', cardIds: player.cards.slice(0, reserve).map(c => c.id) } }).game;
+  }
+  expect(game.phase).toBe(GamePhase.PLAYING);
+  game.currentPlayerIndex = 0;
+  return game;
+}
+
+const agencyAction = (game: Game, params = {}) => GameSession.dispatch(game, P1, { type: 'AGENCY_ACTION', params });
+
+describe('Agences (extension)', () => {
+  test('chaque code des agences du CSV est traité par le moteur', () => {
+    const { agencies } = parseAgencies(fs.readFileSync(path.join(__dirname, '../public/agencies/agencies_ext1.csv'), 'utf8'));
+    for (const agency of agencies) {
+      agency.passive.forEach(effect => expect(AgencySystem.PASSIVE_CODES).toContain(effect.type));
+      if (agency.action) expect(AgencySystem.ACTION_CODES).toContain(agency.action.type);
+    }
+  });
+
+  test("action gratuite : une fois par manche, de nouveau disponible avec les revenus ; refusée sans action ou sans agence", async () => {
+    let game = await agencyGame(5);
+    const borrow = AgencySystem.borrowableTechs(game, getPlayer(game, P1))[0];
+    const first = agencyAction(game, { techId: borrow.id });
+    expect(first.error).toBeUndefined();
+    expect(agencyAction(first.game, { techId: borrow.id }).error).toBe('Action gratuite déjà utilisée cette manche');
+    game = TurnManager.endRound(first.game);
+    expect(getPlayer(game, P1).agency!.actionUsed).toBe(false);
+    const xenolab = await agencyGame(9);
+    expect(AgencySystem.canUseAction(xenolab, P1).reason).toBe("Votre agence n'a pas d'action gratuite");
+  });
+
+  test('revenus de l\'agence ajoutés aux revenus du joueur', async () => {
+    const game = await agencyGame(1);
+    const agency = AgencySystem.agencyOf(game, getPlayer(game, P1))!;
+    const player = getPlayer(game, P1);
+    expect(player.revenueCredits).toBeGreaterThanOrEqual(agency.revenue.credits!);
+    expect(player.revenueEnergy).toBeGreaterThanOrEqual(agency.revenue.energy!);
+  });
+
+  test('1 Orbital Dynamics : une sonde de plus, puis 2 sondes avancent d\'une case chacune', async () => {
+    const game = await agencyGame(1);
+    const player = getPlayer(game, P1);
+    // 2 sondes lancées au départ : la limite est 1 + 1
+    expect(player.probes.filter(p => p.state === 'IN_SOLAR_SYSTEM' as never).length).toBeGreaterThanOrEqual(1);
+    const res = agencyAction(game);
+    expect(res.error).toBeUndefined();
+    expect(res.game.interaction).toMatchObject({ type: 'MOVING_PROBE', count: 2, distinctProbes: [] });
+    const noProbe = cloneGame(game);
+    getPlayer(noProbe, P1).probes = [];
+    expect(AgencySystem.canUseAction(noProbe, P1).reason).toBe('Nécessite une sonde dans le système solaire');
+  });
+
+  test('2 Fenwick : recherche à 5 Médias ; 1 Média pour une carte et son action gratuite', async () => {
+    const game = await agencyGame(2);
+    const player = getPlayer(game, P1);
+    expect(actionCost(game, player, 'research').media).toBe(5);
+    player.mediaCoverage = 5;
+    expect(TechnologySystem.canResearchTech(game, P1).canResearch).toBe(true);
+    const res = agencyAction(game);
+    expect(getPlayer(res.game, P1).mediaCoverage).toBe(4);
+    expect(res.game.interaction).toMatchObject({ type: 'ACQUIRING_CARD', triggerFreeAction: true });
+    getPlayer(game, P1).mediaCoverage = 0;
+    expect(AgencySystem.canUseAction(game, P1).reason).toBe('Nécessite 1 média');
+  });
+
+  test('3 Stratus Core : action gratuite des 3 cartes de la rangée, sans les défausser', async () => {
+    const game = await agencyGame(3);
+    const row = game.decks.cardRow.map(c => c.id);
+    const res = agencyAction(game);
+    expect(res.error).toBeUndefined();
+    expect(res.game.decks.cardRow.map(c => c.id)).toEqual(row);
+    expect(res.entries.some(e => e.message.includes("l'action gratuite des cartes de la rangée"))).toBe(true);
+  });
+
+  test('4 Deep Sky Survey : analyse sans énergie ; échange d\'une carte de la main et de la rangée', async () => {
+    const game = await agencyGame(4);
+    const player = getPlayer(game, P1);
+    player.energy = 0;
+    player.dataComputer.canAnalyze = true;
+    expect(ComputerSystem.canAnalyzeData(game, P1).canAnalyze).toBe(true);
+    const analyzed = GameSession.dispatch(game, P1, { type: 'ANALYZE' });
+    expect(analyzed.error).toBeUndefined();
+    expect(analyzed.entries[0].message).toContain('sans énergie');
+    const hand = player.cards[0].id;
+    const row = game.decks.cardRow[1].id;
+    const swapped = agencyAction(game, { handCardId: hand, rowCardId: row });
+    expect(getPlayer(swapped.game, P1).cards.map(c => c.id)).toContain(row);
+    expect(swapped.game.decks.cardRow[1].id).toBe(hand);
+    expect(agencyAction(game, { handCardId: 'x' }).error).toBe('Carte absente de votre main');
+    expect(agencyAction(game, { rowCardId: 'x' }).error).toBe('Carte absente de la rangée');
+  });
+
+  test('5 Turing Systems : Média à la recherche Informatique ; amélioration empruntée le temps du tour', async () => {
+    const game = await agencyGame(5);
+    const player = getPlayer(game, P1);
+    const media = player.mediaCoverage;
+    const computing = TechnologySystem.acquirableTechs(game, P1).find(t => t.type === TechnologyCategory.COMPUTING)!;
+    const acquired = TechnologySystem.acquireTechnology(game, P1, computing, 1);
+    expect(getPlayer(acquired.updatedGame, P1).mediaCoverage).toBeGreaterThanOrEqual(media + 1);
+    const tech = AgencySystem.borrowableTechs(game, player).find(t => t.id.startsWith('observation-1'))!;
+    const borrowed = agencyAction(game, { techId: tech.id });
+    expect(hasTechAbility(getPlayer(borrowed.game, P1), 'observation-1')).toBe(true);
+    expect(getPlayer(borrowed.game, P1).technologies).toHaveLength(player.technologies.length);
+    const next = TurnManager.nextPlayer(borrowed.game);
+    expect(hasTechAbility(getPlayer(next, P1), 'observation-1')).toBe(false);
+    expect(agencyAction(game, { techId: 'x' }).error).toBe('Technologie non empruntable');
+  });
+
+  test('6 Cosmos Strategy Group : emplacements Récompense par couleur (noir : tous), libérés par l\'action', async () => {
+    const game = await agencyGame(6);
+    const black = game.decks.cards.find(c => c.scanSector === SectorType.BLACK && c.cost <= 1 && c.type === CardType.ACTION)
+      ?? game.decks.cards.find(c => c.scanSector === SectorType.BLACK)!;
+    giveCard(game, P1, black.id);
+    getPlayer(game, P1).credits = 10;
+    const played = GameSession.dispatch(game, P1, { type: 'PLAY_CARD', cardId: black.id });
+    expect(played.error).toBeUndefined();
+    expect(getPlayer(played.game, P1).agency!.rewardSlots).toEqual(['yellow', 'red', 'blue']);
+    const again = AgencySystem.onPlayCard(played.game, getPlayer(cloneGame(played.game), P1), black);
+    expect(again.texts).toEqual([]);
+    const freed = agencyAction(played.game);
+    expect(getPlayer(freed.game, P1).agency!.rewardSlots).toEqual([]);
+  });
+
+  test('7 Sentinel Probe Network : signal au lancement ; action gratuite de la carte jouée ce tour', async () => {
+    const game = await agencyGame(7);
+    getPlayer(game, P1).credits = 10;
+    getPlayer(game, P1).probes = [];
+    const launched = GameSession.dispatch(game, P1, { type: 'LAUNCH_PROBE' });
+    expect(launched.entries.some(e => e.message.includes('marque un signal'))).toBe(true);
+    expect(AgencySystem.canUseAction(game, P1).reason).toBe("Jouez d'abord une carte non extraterrestre en action principale ce tour");
+    const card = getPlayer(game, P1).cards.find(c => c.cost <= 10)!;
+    const played = GameSession.dispatch(game, P1, { type: 'PLAY_CARD', cardId: card.id });
+    expect(getPlayer(played.game, P1).agency!.playedThisTurn).toBe(card.freeAction);
+    // La carte jouée peut laisser un choix en cours : l'opération du moteur, directement
+    const replay = cloneGame(played.game);
+    getPlayer(replay, P1).agency!.playedThisTurn = 'Média';
+    expect(AgencySystem.applyAction(replay, P1).error).toBeUndefined();
+    expect(AgencySystem.applyAction(replay, P1).historyEntries[0].message).toContain("l'action gratuite de la carte jouée");
+  });
+
+  test('8 Mission Relay : marqueur sur le dernier emplacement des Missions, Média par carte Mission, carte et revenu', async () => {
+    const game = await agencyGame(8);
+    const tile = game.board.objectiveTiles.find(t => t.category === ObjectiveCategory.MISSION)!;
+    expect(tile.lastMarkers).toEqual([P1]);
+    expect(ScoreManager.placeObjectiveMarker(game, P1, tile.id, 25).success).toBe(false);
+    const mission = game.decks.cards.find(c => c.type === CardType.TRIGGERED_MISSION)!;
+    const gain = AgencySystem.onPlayCard(game, getPlayer(cloneGame(game), P1), mission);
+    expect(gain.bonus.media).toBe(1);
+    getPlayer(game, P1).mediaCoverage = 3;
+    const res = agencyAction(game);
+    expect(res.error).toBeUndefined();
+    expect(getPlayer(res.game, P1).mediaCoverage).toBeLessThanOrEqual(2);
+    expect(getPlayer(res.game, P1).cards.length).toBe(getPlayer(game, P1).cards.length + 1 + (res.game.decks.cards.length < game.decks.cards.length - 1 ? 1 : 0));
+  });
+
+  test('9 Xenolab : tuile active = coût réduit, puis inactive ; une trace de sa couleur la réactive', async () => {
+    const game = await agencyGame(9);
+    const player = getPlayer(game, P1);
+    expect(player.agency!.xenolabActive).toEqual(['launch', 'scan', 'research']);
+    player.credits = 1;
+    player.probes = [];
+    const launched = GameSession.dispatch(game, P1, { type: 'LAUNCH_PROBE', xenolab: true });
+    expect(launched.error).toBeUndefined();
+    expect(getPlayer(launched.game, P1).agency!.xenolabActive).toEqual(['scan', 'research']);
+    expect(ProbeSystem.canLaunchProbe(launched.game, P1, true, false, true).reason).toBe('Cette tuile Xenolab est sur sa face inactive');
+    const trace = SpeciesSystem.placeLifeTrace(launched.game, 0, LifeTraceType.BLUE, P1, 'seq', LifeTraceLocation.TRIANGLE);
+    expect(getPlayer(trace.updatedGame, P1).agency!.xenolabActive).toContain('launch');
+    expect(actionCost(game, player, 'scan', true)).toEqual({ credits: 0, energy: 2, media: 0 });
+    expect(actionCost(game, player, 'research', true).media).toBe(4);
+    const other = await agencyGame(1);
+    expect(ProbeSystem.canLaunchProbe(other, P1, true, false, true).reason).toBe("Vous n'avez pas de tuile Xenolab pour cette action");
+  });
+
+  test('10 Futurespan Institute : carte préparée hors main, jouée gratuitement quand le score atteint le jeton', async () => {
+    const game = await agencyGame(10);
+    const player = getPlayer(game, P1);
+    expect(AgencySystem.canUseAction(game, P1).reason).toBe("Le jeton Futurespan n'est pas sur la piste de score");
+    const card = player.cards[0];
+    const prepared = GameSession.dispatch(game, P1, { type: 'PREPARE_CARD', cardId: card.id });
+    expect(prepared.error).toBeUndefined();
+    const after = getPlayer(prepared.game, P1);
+    expect(after.cards.map(c => c.id)).not.toContain(card.id);
+    expect(after.agency!.futurespan!.position).toBe(AgencySystem.futurespanPosition(player.score, card.cost));
+    expect(GameSession.dispatch(prepared.game, P1, { type: 'PREPARE_CARD', cardId: after.cards[0].id }).error).toBe('Une carte est déjà préparée');
+    expect(GameSession.dispatch(prepared.game, P1, { type: 'PLAY_PREPARED_CARD' }).error).toContain('Le score doit atteindre');
+    const advanced = agencyAction(prepared.game);
+    expect(getPlayer(advanced.game, P1).agency!.futurespan!.position).toBe(after.agency!.futurespan!.position! + 3);
+    const reached = cloneGame(prepared.game);
+    getPlayer(reached, P1).score = 200;
+    getPlayer(reached, P1).credits = 0;
+    const played = GameSession.dispatch(reached, P1, { type: 'PLAY_PREPARED_CARD' });
+    expect(played.error).toBeUndefined();
+    expect(getPlayer(played.game, P1).agency!.futurespan).toEqual({});
+    expect(AgencySystem.futurespanPosition(10, 0)).toBe(25);
+    expect(AgencySystem.futurespanPosition(10, 9)).toBe(55);
+  });
+
+  test('11 Helion Assembly : emplacement Récompense par catégorie ; technologie posée, réservation, emplacements libérés', async () => {
+    const game = await agencyGame(11);
+    const exploration = TechnologySystem.acquirableTechs(game, P1).find(t => t.type === TechnologyCategory.EXPLORATION)!;
+    const first = TechnologySystem.acquireTechnology(game, P1, exploration);
+    expect(getPlayer(first.updatedGame, P1).agency!.rewardSlots).toEqual(['exploration']);
+    const energy = getPlayer(first.updatedGame, P1).energy;
+    const second = AgencySystem.onResearch(first.updatedGame, getPlayer(cloneGame(first.updatedGame), P1), TechnologyCategory.EXPLORATION);
+    expect(second.texts).toEqual([]);
+    const parked = agencyAction(first.updatedGame, { techId: exploration.id });
+    expect(parked.error).toBeUndefined();
+    const player = getPlayer(parked.game, P1);
+    expect(player.agency!.parkedTechIds).toEqual([exploration.id]);
+    expect(player.agency!.rewardSlots).toEqual([]);
+    expect(player.technologies.map(t => t.id)).toContain(exploration.id);
+    expect(hasTechAbility(player, exploration.id.substring(0, exploration.id.lastIndexOf('-')))).toBe(false);
+    expect(parked.game.interaction).toMatchObject({ type: 'RESERVING_CARD', count: 1 });
+    expect(energy).toBeGreaterThan(0);
+    expect(AgencySystem.canUseAction(game, P1).reason).toBe('Aucune technologie Exploration ou Observation à poser');
+  });
+
+  test('Xenolab : scan et recherche avec leur tuile ; tuile inactive refusée', async () => {
+    const game = await agencyGame(9);
+    const player = getPlayer(game, P1);
+    player.credits = 0;
+    player.energy = 2;
+    player.mediaCoverage = 4;
+    const scanned = GameSession.dispatch(game, P1, { type: 'SCAN', xenolab: true });
+    expect(scanned.error).toBeUndefined();
+    expect(scanned.entries[0].message).toContain('(tuile Xenolab)');
+    expect(getPlayer(scanned.game, P1).agency!.xenolabActive).toEqual(['launch', 'research']);
+    const researched = GameSession.dispatch(game, P1, { type: 'RESEARCH_TECH', xenolab: true });
+    expect(researched.error).toBeUndefined();
+    expect(getPlayer(researched.game, P1).mediaCoverage).toBe(0);
+    const inactive = cloneGame(game);
+    getPlayer(inactive, P1).agency!.xenolabActive = [];
+    expect(GameSession.dispatch(inactive, P1, { type: 'SCAN', xenolab: true }).error).toBe('Cette tuile Xenolab est sur sa face inactive');
+    expect(GameSession.dispatch(inactive, P1, { type: 'RESEARCH_TECH', xenolab: true }).error).toBe('Cette tuile Xenolab est sur sa face inactive');
+  });
+
+  test('robots : tuiles Xenolab et carte préparée parmi leurs actions principales ; ils jouent la carte préparée', async () => {
+    const { AIBehavior } = await import('../src/ai/AIBehavior');
+    const { AITurn } = await import('../src/ai/AITurn');
+    const xenolab = await agencyGame(9);
+    getPlayer(xenolab, P1).credits = 5;
+    getPlayer(xenolab, P1).energy = 5;
+    getPlayer(xenolab, P1).mediaCoverage = 5;
+    getPlayer(xenolab, P1).probes = [];
+    const decisions = AIBehavior.listMainActions(xenolab, getPlayer(xenolab, P1));
+    expect(decisions.filter(d => (d.data as { xenolab?: boolean } | undefined)?.xenolab).length).toBeGreaterThanOrEqual(3);
+
+    const futurespan = await agencyGame(10);
+    const prepared = AgencySystem.prepareCard(futurespan, P1, getPlayer(futurespan, P1).cards[0].id).updatedGame;
+    const robot = getPlayer(prepared, P1);
+    robot.score = 200;
+    robot.type = 'robot';
+    robot.aiDifficulty = 'MEDIUM';
+    expect(AIBehavior.listMainActions(prepared, robot).some(d => d.action === ActionType.PLAY_CARD && (d.data as { prepared?: boolean }).prepared)).toBe(true);
+    // Le robot simule ses actions principales (carte préparée comprise) après ses actions gratuites
+    let current = prepared;
+    for (let i = 0; i < 15 && !getPlayer(current, P1).hasPerformedMainAction; i++) {
+      const step = AITurn.playStep(current);
+      if (step.kind !== 'UPDATED') break;
+      current = step.updatedGame;
+    }
+    expect(getPlayer(current, P1).hasPerformedMainAction).toBe(true);
+  });
+
+  test('refus : carte à préparer absente, aucune technologie à emprunter, technologie à poser non disponible', async () => {
+    const futurespan = await agencyGame(10);
+    expect(AgencySystem.prepareCard(futurespan, P1, 'x').error).toBe('Carte absente de votre main');
+    expect(AgencySystem.prepareCard(await agencyGame(1), P1, 'x').error).toBe("Vous n'avez pas de jeton Futurespan");
+    const turing = await agencyGame(5);
+    turing.board.technologyBoard.available = [];
+    turing.players.forEach(p => { p.technologies = []; });
+    expect(AgencySystem.canUseAction(turing, P1).reason).toBe('Aucune technologie Exploration ou Observation à emprunter');
+    const helion = await agencyGame(11);
+    const tech = TechnologySystem.acquirableTechs(helion, P1).find(t => t.type === TechnologyCategory.OBSERVATION)!;
+    const owned = TechnologySystem.acquireTechnology(helion, P1, tech).updatedGame;
+    expect(AgencySystem.canUseAction(owned, P1, { techId: 'x' }).reason).toBe('Technologie non disponible');
+  });
+});

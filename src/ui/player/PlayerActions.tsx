@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { hasTechAbility } from '../../core/agencyRules';
 import { Game, ActionType, GAME_CONSTANTS, InteractionState } from '../../core/types';
 import { ProbeSystem } from '../../systems/ProbeSystem';
 import { TurnManager } from '../../engine/TurnManager';
@@ -63,7 +64,7 @@ export const PlayerActions: React.FC<{
         action = 'Cliquez pour poser une sonde sur une planète';
         // Coût courant (moteur) : celui de la planète où se trouve la sonde, sinon le coût de base ; réductions rappelées
         const planetInfo = ProbeSystem.probeOnPlanetInfo(game, currentPlayer.id);
-        const hasExploration3 = currentPlayer.technologies.some(t => t.id.startsWith('exploration-3'));
+        const hasExploration3 = hasTechAbility(currentPlayer, 'exploration-3');
         const reductions = [planetInfo.hasOrbiter && 'orbiteur présent', hasExploration3 && 'Exploration III'].filter(Boolean);
         cost = <ResourceSymbols bonus={{ energy: ProbeSystem.currentLandCost(game, currentPlayer.id) }} note={reductions.length > 0 ? reductions.join(', ') : undefined} />;
         break;

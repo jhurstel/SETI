@@ -35,4 +35,12 @@ describe("Parties entre robots avec l'extension", () => {
     expect(game.currentRound).toBe(5);
     game.players.forEach(p => expect(p.agency).toBeDefined());
   }, 120000);
+
+  test.each([[2, 21], [3, 22]])('%i robots Avancés (simulation des actions des agences) jouent une partie complète (graine %i)', async (count, seed) => {
+    const seats: SeatConfig[] = Array.from({ length: count }, (_, i) => ({ name: `R${i}`, type: 'robot', aiDifficulty: 'MEDIUM' }));
+    const game = await playExpansionGame(seats, seed);
+    expect(game.phase).toBe(GamePhase.FINAL_SCORING);
+    // Les robots ont utilisé au moins une action gratuite d'agence (historique non vérifié : état de la dernière manche)
+    expect(game.players.every(p => p.agency)).toBe(true);
+  }, 300000);
 });

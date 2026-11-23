@@ -335,7 +335,7 @@ export class CardSystem {
     /**
      * Joue une carte de la main du joueur
      */
-    static playCard(game: Game, playerId: string, cardId: string): { updatedGame: Game, historyEntries: HistoryEntry[], newPendingInteractions: InteractionState[] } {
+    static playCard(game: Game, playerId: string, cardId: string, free: boolean = false): { updatedGame: Game, historyEntries: HistoryEntry[], newPendingInteractions: InteractionState[] } {
         const updatedGame = cloneGame(game);
         const player = requirePlayer(updatedGame, playerId);
 
@@ -344,8 +344,10 @@ export class CardSystem {
 
         const card = player.cards[cardIndex];
 
-        // Vérification du coût
-        if (card.costType === CostType.ENERGY) {
+        // Vérification du coût (carte préparée par Futurespan : jouée gratuitement)
+        if (free) {
+            // rien à payer
+        } else if (card.costType === CostType.ENERGY) {
             if (player.energy < card.cost) {
                 return { updatedGame: game, historyEntries: [], newPendingInteractions: [] };
             }

@@ -20,7 +20,7 @@ type InteractionStateVariant =
   /** Le joueur acquiert une carte (gratuitement ou en payant) et doit la sélectionner dans la pioche ou la rangée. */
   | { type: 'ACQUIRING_CARD', count: number, isFree?: boolean, triggerFreeAction?: boolean, sequenceId?: string }
   /** Le joueur a des déplacements gratuits à effectuer. */
-  | { type: 'MOVING_PROBE', count: number, autoSelectProbeId?: string, sequenceId?: string }
+  | { type: 'MOVING_PROBE', count: number, autoSelectProbeId?: string, sequenceId?: string, distinctProbes?: string[] } // distinctProbes : sondes déjà déplacées, une case chacune (Orbital Dynamics)
   /** Le joueur a une mise en orbite gratuite. */
   | { type: 'ORBITING_PROBE', count: number, source?: string, sequenceId?: string }
   /** Le joueur a un atterrissage gratuit (ex: Carte 13). */

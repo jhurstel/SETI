@@ -159,7 +159,7 @@ export class AIController {
      * habituelle de chaque tuile font l'essentiel de l'écart.
      */
     static bestObjectiveTile(game: Game, player: Player): ObjectiveTile {
-        const tiles = game.board.objectiveTiles.filter(tile => !tile.markers.includes(player.id));
+        const tiles = game.board.objectiveTiles.filter(tile => !tile.markers.includes(player.id) && !tile.lastMarkers?.includes(player.id));
         return tiles.reduce((best, tile) => (this.projectedObjectivePoints(game, player, tile) > this.projectedObjectivePoints(game, player, best) ? tile : best));
     }
 
@@ -369,7 +369,7 @@ export class AIController {
             c.newPendingInteractions.push(...res.newPendingInteractions.map(i => ({ ...i, sequenceId: c.sequenceId })));
         },
         PLACING_OBJECTIVE_MARKER: (c, interaction) => {
-            const availableObjectives = c.updatedGame.board.objectiveTiles.filter(tile => !tile.markers.includes(c.player.id));
+            const availableObjectives = c.updatedGame.board.objectiveTiles.filter(tile => !tile.markers.includes(c.player.id) && !tile.lastMarkers?.includes(c.player.id));
             if (availableObjectives.length > 0) {
                 // Niveau PASS (tests) : au hasard ; les autres : la tuile qui promet le plus de points
                 const chosen = AIBehavior.isStrategic(c.player)
