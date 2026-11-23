@@ -27,8 +27,8 @@
 
 - [x] 4.1 Modèle `Agency` et état `Player.agency` ; `DataLoader.loadAgencies` (`Départ`, `Revenus`, réservations, colonnes `Code passif` et `Code action`) (test du catalogue des agences : chaque code est traité)
 - [x] 4.2 `AgencySystem` : `canUseFreeAction`, `useFreeAction`, crochets passifs ; commande `AGENCY_FREE_ACTION` ; réarmement aux revenus ; revenus de l'agence aux manches 3, 4, 5 (tests)
-- [ ] 4.3 `AgencyFace` sur le plateau joueur (action gratuite cliquable, grisée avec sa raison), planche `{{agences}}` dans la documentation
-- [ ] 4.4 Écrire `.claude/skills/ajouter-agence/SKILL.md` (codes du CSV, crochet ou action dans `AgencySystem`, commande ou interaction, robots, face, documentation, tests) à partir du cadre
+- [x] 4.3 `AgencyFace` sur le plateau joueur (action gratuite cliquable, grisée avec sa raison), planche `{{agences}}` dans la documentation
+- [x] 4.4 Écrire `.claude/skills/ajouter-agence/SKILL.md` (codes du CSV, crochet ou action dans `AgencySystem`, commande ou interaction, robots, face, documentation, tests) à partir du cadre
 
 ## 5. Les 11 agences (chacune avec la skill `ajouter-agence`, test de sa capacité, de son action gratuite et d'un robot qui l'utilise)
 

@@ -263,3 +263,28 @@
   margin-top: 4px;
   font-style: italic;
 }
+
+/* Jeton Futurespan (extension) : pastille à la couleur du joueur */
+.score-milestone-futurespan-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  border: 1px solid #f3c34a;
+  color: #1b2230;
+  font-size: 9px;
+  font-weight: 900;
+}
+.score-milestone-futurespan-label {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.7em;
+  color: #f3c34a;
+  background: rgba(30,30,30,0.8);
+  padding: 0 3px;
+  border-radius: 2px;
+}

@@ -312,6 +312,9 @@ export const BoardUI: React.FC = () => {
 
   // --- Tour ---
 
+  /** Commandes de l'agence du joueur (extension) : la session applique la règle */
+  const handleAgencyCommand = (command: Command) => { run(command); };
+
   const handleNextPlayer = async () => {
     if (!game || !GameSession.canEndTurn(game)) {
       setToast({ message: "Terminez d'abord l'action en cours avant de finir votre tour.", visible: true });
@@ -734,6 +737,7 @@ export const BoardUI: React.FC = () => {
   // l'interaction ou leurs autres données changent, pas pour un message, une annonce ou une fenêtre
   const h = useStableHandlers({
     handleAction,
+    handleAgencyCommand,
     handleBackgroundClick,
     handleBuyCardAction,
     handleCardClick,
@@ -1150,6 +1154,7 @@ export const BoardUI: React.FC = () => {
               onMissionClick={h.handleMissionClick}
               onConfirmAction={h.confirmAction}
               tutorialBlock={tutorial.block}
+              onAgencyCommand={h.handleAgencyCommand}
             />
           </div>
         </div>

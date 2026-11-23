@@ -79,6 +79,13 @@ const ObjectiveBoardUIView: React.FC<ObjectiveBoardUIProps> = ({ game, interacti
             icon: <span className="score-milestone-centaurien-icon" style={{ filter: `drop-shadow(0 0 2px ${p.color})` }}><CentaurienMessageIcon size={16} /></span>,
             label: <div className={`score-milestone-centaurien-label ${m.resolved ? 'resolved' : ''}`}>{m.resolved ? '✓' : m.score}</div>,
         }))),
+        // Jeton Futurespan (extension) : la carte préparée se joue quand le score atteint le jeton
+        ...game.players.flatMap(p => p.agency?.futurespan?.position !== undefined ? [{
+            key: `futurespan-${p.id}`, score: p.agency.futurespan.position, title: `Jeton Futurespan (${p.name}) : ${p.agency.futurespan.position} PV`, titleColor: p.color,
+            effect: `Carte préparée : « ${p.agency.futurespan.card?.name ?? '?'} », jouée gratuitement en action principale une fois ce score atteint`,
+            icon: <span className="score-milestone-futurespan-icon" style={{ background: p.color }}>F</span>,
+            label: <div className="score-milestone-futurespan-label">{p.agency.futurespan.position}</div>,
+        }] : []),
         ...(game.exertienMilestones ?? []).map(m => {
             // Coût de la carte jouée à ce palier (moteur) : 1 crédit au 2e palier
             const cost = SpeciesSystem.exertienCardCost(game, m);
@@ -209,7 +216,9 @@ const ObjectiveBoardUIView: React.FC<ObjectiveBoardUIProps> = ({ game, interacti
 
                                 {/* Cercles (1er, 2eme, Autre, Autre) */}
                                 {[tile.rewards.first, tile.rewards.second, tile.rewards.others, tile.rewards.others].map((pv, idx) => {
-                                    const markerPlayerId = tile.markers[idx];
+                                    // Dernier cercle : marqueur posé d'office par l'agence Mission Relay (extension)
+                                    const startMarker = idx === 3 && !tile.markers[idx] ? tile.lastMarkers?.[0] : undefined;
+                                    const markerPlayerId = tile.markers[idx] ?? startMarker;
                                     const player = markerPlayerId ? game.players.find(p => p.id === markerPlayerId) : null;
 
                                     const currentPlayer = game.players[game.currentPlayerIndex];
@@ -221,7 +230,10 @@ const ObjectiveBoardUIView: React.FC<ObjectiveBoardUIProps> = ({ game, interacti
                                     let statusColor: string;
                                     let note: string | null = null;
 
-                                    if (player) {
+                                    if (player && startMarker) {
+                                        statusText = `Marqueur de départ de ${player.name} (Mission Relay)`;
+                                        statusColor = player.color || "#ccc";
+                                    } else if (player) {
                                         statusText = `Atteint par ${player.name}`;
                                         statusColor = player.color || "#ccc";
                                     } else if (isNextAvailable) {

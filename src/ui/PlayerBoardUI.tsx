@@ -1,4 +1,6 @@
 import type { TutorialAction } from '../tutorial/types';
+import { PlayerAgency } from './player/PlayerAgency';
+import type { Command } from '../session/commands';
 import { isExpansion } from '../core/expansion';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Game, GamePhase, ActionType, GAME_CONSTANTS, Card, Mission, InteractionState, CardType } from '../core/types';
@@ -47,9 +49,11 @@ interface PlayerBoardUIProps {
   tutorialBlock?: (action: TutorialAction) => string | null;
   /** Action « Jouer une carte » choisie : met en avant les cartes jouables de la main */
   highlightPlayableCards?: boolean;
+  /** Commandes de l'agence (extension) : action gratuite, tuiles Xenolab, carte préparée */
+  onAgencyCommand?: (command: Command) => void;
 }
 
-const PlayerBoardUIView: React.FC<PlayerBoardUIProps> = ({ game, playerId, interactionState, onViewPlayer, onAction, onCardClick, onDiscardCardAction, onPlayCard, onBuyCardAction, onTradeCardAction, onTransferData, onComputerSlotSelect, onNextPlayer, onDirectTradeAction, setActiveTooltip, onSettingsClick, onDocumentationClick, onMissionClick, onConfirmAction, highlightPlayableCards = false, remoteHumanIds = [], tutorialBlock }) => {
+const PlayerBoardUIView: React.FC<PlayerBoardUIProps> = ({ game, playerId, interactionState, onViewPlayer, onAction, onCardClick, onDiscardCardAction, onPlayCard, onBuyCardAction, onTradeCardAction, onTransferData, onComputerSlotSelect, onNextPlayer, onDirectTradeAction, setActiveTooltip, onSettingsClick, onDocumentationClick, onMissionClick, onConfirmAction, highlightPlayableCards = false, remoteHumanIds = [], tutorialBlock, onAgencyCommand }) => {
   // Cartes d'une espèce masquée (chapitre « Traces de vie et espèces ») : montrées de dos
   const speciesMaskValue = useSpeciesMask();
   // Symbole d'espèce au dos d'une carte Alien, sauf pour l'espèce masquée par le chapitre du tutoriel
@@ -269,6 +273,11 @@ const PlayerBoardUIView: React.FC<PlayerBoardUIProps> = ({ game, playerId, inter
                 tutorialBlock={tutorialBlock} />
             )}
           </div>
+
+          {/* Agence (extension) : face, action gratuite de la manche, tuiles et jetons propres */}
+          {currentPlayer.agency && onAgencyCommand && (
+            <PlayerAgency game={game} player={currentPlayer} canAct={!isRobot && isCurrentTurn && interactionState.type === 'IDLE'} onCommand={onAgencyCommand} />
+          )}
 
           {/* Exploration et Observation sur une ligne (l'une sous l'autre si le plateau est trop étroit) */}
           <div className="seti-player-row">

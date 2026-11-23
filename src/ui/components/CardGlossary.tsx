@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { DataLoader } from '../../core/DataLoader';
-import { Card } from '../../core/types';
+import { Agency, Card, QuickStartCard } from '../../core/types';
+import { AgencyFace, QuickStartFace } from './AgencyFace';
 import { CardFace } from './CardFace';
 
 /** Groupes de la planche du paquet de base, dans l'ordre du glossaire */
 /** Fichier de cartes de chaque espèce (public/cards/) */
 const SPECIES_FILES: Record<string, string> = {
   Mascamites: 'mascamites', Anomalies: 'anomalies', Oumuamua: 'oumuamua', Centauriens: 'centauriens', Exertiens: 'exertiens',
+  Glyphides: 'glyphides',
 };
 
 /** Numéro d'une carte pour le tri (« 12 », « ET.7 ») */
@@ -50,4 +52,25 @@ export const SpeciesCardGlossary: React.FC<{ species: string }> = ({ species }) 
   if (!SPECIES_FILES[species]) return null;
   if (!cards) return <div className="seti-glossary-text">Chargement des cartes…</div>;
   return <div className="seti-glossary"><Plate cards={cards} /></div>;
+};
+
+/** Matériel de l'extension, chargé une fois */
+let expansionMaterial: Promise<{ agencies: Agency[]; quickStarts: QuickStartCard[] }> | null = null;
+
+/** Planche des agences et des cartes Démarrage rapide de l'extension (documentation, {{agences}}) */
+export const AgencyGlossary: React.FC = () => {
+  const [material, setMaterial] = useState<{ agencies: Agency[]; quickStarts: QuickStartCard[] } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    expansionMaterial ??= DataLoader.loadExpansion();
+    expansionMaterial.then(loaded => { if (alive) setMaterial(loaded); });
+    return () => { alive = false; };
+  }, []);
+  if (!material) return <div className="seti-glossary-text">Chargement des agences…</div>;
+  return (
+    <div className="seti-glossary">
+      <div className="seti-card-plate">{material.agencies.map(agency => <AgencyFace key={agency.id} agency={agency} />)}</div>
+      <div className="seti-card-plate">{material.quickStarts.map(card => <QuickStartFace key={card.id} card={card} />)}</div>
+    </div>
+  );
 };

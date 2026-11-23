@@ -85,3 +85,25 @@
 .seti-setup-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
 .seti-setup-agency.seti-setup-agency { padding: 3px; border: 2px solid transparent; border-radius: 10px; background: transparent; cursor: pointer; }
 .seti-setup-agency.seti-setup-agency.selected { border-color: #ffd700; box-shadow: 0 0 10px rgba(255, 215, 0, 0.6); }
+
+/* Agence sur le plateau du joueur */
+.seti-agency-section .seti-agency-face { width: 100%; }
+.seti-agency-tiles { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 8px; }
+.seti-agency-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 6px;
+  border: 1px solid var(--agency-color);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  color: inherit;
+  font: inherit;
+  font-size: 0.68rem;
+}
+.seti-agency-tile.active:not(:disabled) { cursor: pointer; box-shadow: 0 0 5px var(--agency-color); }
+.seti-agency-tile.inactive { opacity: 0.5; border-style: dashed; }
+.seti-agency-tile:disabled { cursor: default; }
+.seti-agency-tile-note { font-style: italic; }
+.seti-agency-futurespan { display: flex; flex-direction: column; gap: 4px; padding: 0 8px; }
