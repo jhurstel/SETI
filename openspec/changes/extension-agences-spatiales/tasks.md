@@ -47,7 +47,7 @@
 ## 6. Glyphides : modèle et mise en jeu
 
 - [ ] 6.1 `AlienBoardType.GLYPHIDES`, `GlyphSymbol`, `GlyphState`, `Player.glyphs`, `Bonus.glyph`, `Bonus.glyphToken`, symboles dans `FreeActionType` ; `cloneGame` (test d'immutabilité)
-- [ ] 6.2 Espèce dans `createSpecies` et cartes de `glyphides.csv` ; noms en suites de symboles Glyphe écrits dans la colonne `Nom`, dessinés en écussons sur la face
+- [ ] 6.2 Espèce dans `createSpecies` et cartes de `glyphides.csv` ; noms en suites de symboles de longueur variable (0 à 2 espaces), codés une lettre par symbole dans la colonne `Nom`
 - [ ] 6.3 `SpeciesSystem.setupGlyphides` à la découverte (35 jetons, secteurs, planètes hors Terre, piles avec tuile 2 PV, 6 emplacements, pile ; plateau Traduction tiré) (tests, graine fixe)
 - [ ] 6.4 `viewFor` masque l'ordre de la pile (test)
 
@@ -65,7 +65,7 @@
 - [ ] 8.2 Écussons SVG des 7 symboles et du dos (d'après la page 3 du livret), jeton Signal ; compteurs sur le plateau joueur
 - [ ] 8.3 Jetons sur secteurs, planètes, piles de technologies, avec infobulles
 - [ ] 8.4 `AlienBoardUI` : plateau des Glyphides et plateau Traduction cliquable
-- [ ] 8.5 Faces de cartes avec les symboles Glyphe ; infobulle de la ressource d'un symbole
+- [ ] 8.5 Faces de cartes avec les symboles Glyphe ; infobulle de la ressource d'un symbole ; composant `CardName` (nom en écussons) dans la face, les infobulles, les fenêtres de choix, le glossaire et l'historique (test de composant : aucune lettre du code affichée)
 
 ## 9. Robots : mesure
 

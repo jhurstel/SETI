@@ -5,7 +5,7 @@ Espèce Glyphides de l'extension « Agences spatiales » : jetons Glyphe posés 
 ## ADDED Requirements
 
 ### Requirement: Glyphides tirées seulement avec l'extension
-Les Glyphides SHALL faire partie des espèces tirées au sort (deux par partie, selon la règle habituelle) seulement si l'option de l'extension est activée ; leurs 10 cartes Alien SHALL venir de `public/cards/glyphides.csv`. Le nom d'une carte Glyphides SHALL être une suite fixe de symboles Glyphe, dessinés comme tels sur la carte.
+Les Glyphides SHALL faire partie des espèces tirées au sort (deux par partie, selon la règle habituelle) seulement si l'option de l'extension est activée ; leurs 10 cartes Alien SHALL venir de `public/cards/glyphides.csv`. Le nom d'une carte Glyphides SHALL être une suite fixe de symboles Glyphe de longueur variable, coupée par 0 à 2 espaces, toujours dessinée en symboles.
 
 #### Scenario: Partie sans l'extension
 - **WHEN** une partie est créée sans l'option de l'extension
@@ -13,7 +13,7 @@ Les Glyphides SHALL faire partie des espèces tirées au sort (deux par partie, 
 
 #### Scenario: Nom en glyphes
 - **WHEN** une carte Glyphides est affichée ou nommée dans l'historique
-- **THEN** son nom apparaît comme sa suite de symboles Glyphe, la même à chaque partie
+- **THEN** son nom apparaît comme sa suite de symboles Glyphe (sur la carte, dans les infobulles, les fenêtres de choix, le glossaire et l'historique), la même à chaque partie, jamais en lettres
 
 #### Scenario: Partie avec l'extension
 - **WHEN** une partie est créée avec l'option de l'extension
