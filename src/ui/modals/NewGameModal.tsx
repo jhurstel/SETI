@@ -11,7 +11,7 @@ interface NewGameModalProps {
    * Nom du joueur, niveau de chaque robot (dans l'ordre des places), annulation stricte ; le premier joueur est tiré
    * au hasard
    */
-  onConfirm: (playerName: string, robots: AIDifficulty[], strictUndo: boolean) => void;
+  onConfirm: (playerName: string, robots: AIDifficulty[], strictUndo: boolean, expansion: boolean) => void;
   onCancel: () => void;
 }
 
@@ -25,6 +25,7 @@ export const NewGameModal: React.FC<NewGameModalProps> = ({ visible, onConfirm, 
   const [robots, setRobots] = useState<SeatChoice[]>(['EXPERT']);
   // Annulation stricte : désactivée par défaut, fixée pour toute la partie
   const [strictUndo, setStrictUndo] = useState(false);
+  const [expansion, setExpansion] = useState(false);
   // À chaque ouverture : le dernier nom saisi (il a pu changer dans la fenêtre Partie en ligne)
   useEffect(() => { if (visible) setName(readPlayerName()); }, [visible]);
 
@@ -32,7 +33,7 @@ export const NewGameModal: React.FC<NewGameModalProps> = ({ visible, onConfirm, 
   const start = () => {
     const trimmed = name.trim();
     if (trimmed) writePlayerName(trimmed);
-    onConfirm(trimmed || DEFAULT_NAME, robots.filter((r): r is AIDifficulty => r !== 'human'), strictUndo);
+    onConfirm(trimmed || DEFAULT_NAME, robots.filter((r): r is AIDifficulty => r !== 'human'), strictUndo, expansion);
   };
 
   // Échap annule, Entrée lance la partie
@@ -61,6 +62,18 @@ export const NewGameModal: React.FC<NewGameModalProps> = ({ visible, onConfirm, 
         <section className="seti-newgame-section">
           <h3>Places · {robots.length + 1} joueurs</h3>
           <SeatList hostName={name.trim() || DEFAULT_NAME} seats={robots} onChange={setRobots} />
+        </section>
+
+        <section className="seti-newgame-section">
+          <h3>Extension</h3>
+          <label className="seti-newgame-option">
+            <input type="checkbox" checked={expansion} onChange={e => setExpansion(e.target.checked)} />
+            Extension Agences spatiales
+          </label>
+          <p className="seti-newgame-hint">
+            Partie en 4 manches : chacun choisit une agence et deux cartes Démarrage rapide, avec les jetons Signal et
+            les nouvelles espèces.
+          </p>
         </section>
 
         <section className="seti-newgame-section">

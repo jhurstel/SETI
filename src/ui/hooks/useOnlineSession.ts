@@ -70,7 +70,7 @@ export function useOnlineSession(handlers: { onNotifications: (messages: string[
     };
   }, []);
 
-  const create = useCallback((name: string, seats: SeatRequest[], firstPlayer?: FirstPlayerChoice) => client().create(name, seats, firstPlayer), [client]);
+  const create = useCallback((name: string, seats: SeatRequest[], firstPlayer?: FirstPlayerChoice, expansion?: boolean) => client().create(name, seats, firstPlayer, expansion), [client]);
   const join = useCallback((code: string, name: string) => client().join(code, name), [client]);
   const resume = useCallback(() => {
     const seat = readSeat();

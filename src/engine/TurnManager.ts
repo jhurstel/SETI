@@ -207,6 +207,8 @@ export class TurnManager {
     // Revenus des cartes Centauriens
     updatedPlayer.mediaCoverage = Math.min(player.mediaCoverage + (player.revenueMedia || 0), GAME_CONSTANTS.MAX_MEDIA_COVERAGE);
     updatedPlayer.data = Math.min(player.data + (player.revenueData || 0), GAME_CONSTANTS.MAX_DATA);
+    // Revenus en jetons Signal (agences de l'extension)
+    updatedPlayer.signalTokens = player.signalTokens + (player.revenueSignalTokens || 0);
 
     return updatedPlayer;
   }

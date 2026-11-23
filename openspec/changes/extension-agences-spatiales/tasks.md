@@ -1,17 +1,17 @@
 ## 1. Option de l'extension et partie en 4 manches
 
-- [ ] 1.1 `Game.options.expansion`, `GameFactory.createGame` et `GameSetup.newGame` avec l'option ; liste explicite des espèces de base dans `createAlienBoards`, tirages de l'extension après ceux du jeu de base (test : même graine sans l'option = même partie qu'avant ; avec l'option, 6 espèces possibles)
-- [ ] 1.2 4 manches avec l'option : manche 2 à 5, piles de fin de manche 2 à 4, couverture 0, pas de ressources ni revenus de départ, 4 cartes en main ; relire ce qui suppose la manche 1 ou 5 manches (robots, aides au contexte) (tests)
-- [ ] 1.3 `SAVE_VERSION` 6 et migration 5 → 6 avec son test, états d'annulation compris
-- [ ] 1.4 Case « Extension Agences spatiales » dans Nouvelle partie (test de composant)
-- [ ] 1.5 Option à la création de salle, dans la liste et le salon (`GameRoom`, `protocol.ts`, serveur, `RemoteClient`) ; version mineure dans `package.json` (tests du protocole et de la salle)
+- [x] 1.1 `Game.options.expansion`, `GameFactory.createGame` et `GameSetup.newGame` avec l'option ; liste explicite des espèces de base dans `createAlienBoards`, tirages de l'extension après ceux du jeu de base (test : même graine sans l'option = même partie qu'avant ; avec l'option, 6 espèces possibles)
+- [x] 1.2 4 manches avec l'option : manche 2 à 5, piles de fin de manche 2 à 4, couverture 0, pas de ressources ni revenus de départ, 4 cartes en main ; relire ce qui suppose la manche 1 ou 5 manches (robots, aides au contexte) (tests)
+- [x] 1.3 `SAVE_VERSION` 6 et migration 5 → 6 avec son test, états d'annulation compris
+- [x] 1.4 Case « Extension Agences spatiales » dans Nouvelle partie (test de composant)
+- [x] 1.5 Option à la création de salle, dans la liste et le salon (`GameRoom`, `protocol.ts`, serveur, `RemoteClient`) ; version mineure dans `package.json` (tests du protocole et de la salle)
 
 ## 2. Jeton Signal
 
-- [ ] 2.1 `Player.signalTokens`, `Bonus.signalToken`, lecture « Jeton Signal » dans `DataLoader`, gain par `processBonuses` (test)
-- [ ] 2.2 Interaction `USING_SIGNAL_TOKEN` (skill `ajouter-interaction`), seulement pendant l'action Scanner, au plus 2 (tests : 2 jetons, pas de 3e, effet de carte sans jeton, renoncement, partie reçue intacte)
-- [ ] 2.3 Robots : `ROBOT_HANDLERS.USING_SIGNAL_TOKEN` (test)
-- [ ] 2.4 Interface : compteur sur le plateau joueur, choix pendant le scan, glossaire
+- [x] 2.1 `Player.signalTokens`, `Bonus.signalToken`, lecture « Jeton Signal » dans `DataLoader`, gain par `processBonuses` (test)
+- [x] 2.2 Interaction `USING_SIGNAL_TOKEN` (`InteractionChoices.spendSignalToken`) (skill `ajouter-interaction`), seulement pendant l'action Scanner, au plus 2 (tests : 2 jetons, pas de 3e, effet de carte sans jeton, renoncement, partie reçue intacte)
+- [x] 2.3 Robots : `ROBOT_HANDLERS.USING_SIGNAL_TOKEN` (test)
+- [x] 2.4 Interface : compteur sur le plateau joueur, choix pendant le scan, glossaire
 
 ## 3. Cartes Démarrage rapide, mise en place et neutres
 

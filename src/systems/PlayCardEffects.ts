@@ -35,7 +35,7 @@ export function lifeTraceColor(target?: string): LifeTraceType {
   return LifeTraceType.ANY;
 }
 
-function add(bonuses: Bonus, key: 'credits' | 'energy' | 'card' | 'probe' | 'token' | 'anycard' | 'rotation' | 'landing' | 'movements' | 'scan' | 'pv' | 'data' | 'media', amount: number): void {
+function add(bonuses: Bonus, key: 'credits' | 'energy' | 'card' | 'probe' | 'token' | 'anycard' | 'rotation' | 'landing' | 'movements' | 'scan' | 'pv' | 'data' | 'media' | 'signalToken', amount: number): void {
   bonuses[key] = (bonuses[key] || 0) + amount;
 }
 
@@ -54,6 +54,7 @@ const IMMEDIATE_GAINS: Record<string, (bonuses: Bonus, effect: CardEffect) => vo
   'GAIN:CARD': (b, e) => add(b, 'card', effectNumber(e)),
   'GAIN:PROBE': (b, e) => add(b, 'probe', effectNumber(e)),
   'GAIN:TOKEN': (b, e) => add(b, 'token', effectNumber(e)),
+  'GAIN:SIGNAL_TOKEN': (b, e) => add(b, 'signalToken', effectNumber(e)),
   'ACTION:ANYCARD': (b, e) => add(b, 'anycard', effectNumber(e)),
   'ACTION:ROTATION': (b, e) => add(b, 'rotation', effectNumber(e)),
   'ACTION:LAND': (b, e) => add(b, 'landing', effectNumber(e)),

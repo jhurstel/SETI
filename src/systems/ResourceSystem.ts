@@ -52,6 +52,10 @@ export class ResourceSystem {
         label: 'Technologie', plural: 'Technologies', color: '#fff',
         regex: /Technologie(?:s?)|technologie(?:s?)/
     },
+    SIGNAL_TOKEN: {
+        label: 'Jeton Signal', plural: 'Jetons Signal', color: '#e0559b',
+        regex: /Jetons? Signal/
+    },
     RESERVATION: {
         label: 'Réservation', plural: 'Réservations', color: '#fff',
         regex: /Réservation(?:s?)|réservation(?:s?)|Reservation(?:s?)|reservation(?:s?)/
@@ -74,6 +78,7 @@ export class ResourceSystem {
     else if (key === 'PROBE' || key === 'PROBES' || key === 'SONDE') label = `Sonde${plural}`;
     else if (key === 'LANDING' || key === 'LANDINGS') label = `Atterrissage${plural}`;
     else if (key === 'TOKEN' || key === 'TOKENS') label = `Token${plural}`;
+    else if (key === 'SIGNAL_TOKEN') label = `Jeton${plural} Signal`;
     else if (key === 'REVENUE' || key === 'REVENUES') label = `Réservation${plural}`;
 
     return `${amount} ${label}`;
@@ -121,6 +126,7 @@ export class ResourceSystem {
     if (bonus.landing) items.push(`${bonus.landing} Atterrisseur`);
     if (bonus.movements) items.push(`${bonus.movements} Déplacement`);
     if (bonus.token && bonus.token > 0) items.push(`${bonus.token} Token`);
+    if (bonus.signalToken) items.push(`${bonus.signalToken} Jeton Signal`);
 
     return items;
   };
@@ -151,6 +157,7 @@ export class ResourceSystem {
     if (bonuses.probe) gains.push(ResourceSystem.formatResource(bonuses.probe, 'PROBE'));
     if (bonuses.landing) gains.push(ResourceSystem.formatResource(bonuses.landing, 'LANDING'));
     if (bonuses.token && bonuses.token > 0) gains.push(ResourceSystem.formatResource(bonuses.token, 'TOKEN'));
+    if (bonuses.signalToken) gains.push(ResourceSystem.formatResource(bonuses.signalToken, 'SIGNAL_TOKEN'));
     if (bonuses.revenue) gains.push(ResourceSystem.formatResource(bonuses.revenue, 'REVENUE'));
     return gains;
   }
@@ -160,7 +167,7 @@ export class ResourceSystem {
    * la ligne « gagne … » ne garde que le reste des ressources (ou disparaît), pour ne pas compter deux fois le même gain.
    */
   static logsWithout(logs: string[], bonuses: Bonus, sourced: Bonus | undefined): string[] {
-    const keys = ['media', 'credits', 'energy', 'data', 'pv', 'probe', 'landing', 'token', 'revenue'] as const;
+    const keys = ['media', 'credits', 'energy', 'data', 'pv', 'probe', 'landing', 'token', 'signalToken', 'revenue'] as const;
     if (!sourced || !keys.some(key => sourced[key])) return logs;
     const fullLine = `gagne ${ResourceSystem.formatPassiveGains(bonuses).join(', ')}`;
     const rest: Bonus = { ...bonuses };
@@ -335,6 +342,7 @@ export class ResourceSystem {
       if (bonuses.media) player.mediaCoverage = Math.min(player.mediaCoverage + bonuses.media, GAME_CONSTANTS.MAX_MEDIA_COVERAGE);
       if (bonuses.data) player.data = Math.min(player.data + bonuses.data, GAME_CONSTANTS.MAX_DATA);
       if (bonuses.token && bonuses.token > 0) player.tokens = (player.tokens || 0) + bonuses.token;
+      if (bonuses.signalToken) player.signalTokens += bonuses.signalToken;
     }
 
     // Gains passifs pour le résumé (déjà effectué dans CardSystem)
@@ -605,7 +613,7 @@ export class ResourceSystem {
    */
   static automaticGains(bonuses: Bonus, autoSignals: { amount: number; scope: SectorType }[]): Bonus | undefined {
     const gains: Bonus = {};
-    for (const key of ['pv', 'credits', 'energy', 'media', 'data', 'token', 'card', 'probe', 'rotation'] as const) {
+    for (const key of ['pv', 'credits', 'energy', 'media', 'data', 'token', 'signalToken', 'card', 'probe', 'rotation'] as const) {
       if (bonuses[key]) gains[key] = bonuses[key];
     }
     if (autoSignals.length > 0) gains.signals = autoSignals;

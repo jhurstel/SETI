@@ -120,6 +120,7 @@ const sections = (unlockedSpecies: string[]): { title: string; entries: Entry[] 
       { icon: <ResourceIcon kind="energy" size={28} />, name: 'Énergie', text: 'Paie les déplacements, les atterrissages, les scans et l\'analyse.' },
       { icon: <ResourceIcon kind="media" size={28} />, name: 'Média', text: 'Couverture médiatique (10 au plus) : technologies, achat de cartes.' },
       { icon: <ResourceIcon kind="data" size={28} />, name: 'Donnée', text: 'Réserve de 6 au plus, à transférer dans l\'ordinateur.' },
+      { icon: <ResourceIcon kind="signalToken" size={28} />, name: 'Jeton Signal', text: 'Extension Agences spatiales. Pendant une action Scanner, défaussez-en au plus 2 : chacun défausse une carte de plus de la rangée et marque un signal dans le secteur de sa couleur.' },
       { icon: <ResourceIcon kind="card" size={28} />, name: 'Pioche', text: 'La carte du dessus de la pioche.' },
       { icon: <ResourceIcon kind="anyCard" size={28} />, name: 'Carte', text: 'Une carte au choix : prise dans la rangée ou piochée.' },
       { icon: <ResourceIcon kind="alienCard" size={28} />, name: 'Carte Alien', text: 'Une carte de l\'espèce (pioche ou rangée de l\'espèce).' },

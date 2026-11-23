@@ -74,6 +74,7 @@ export class CardValue {
       + (bonus.energy ?? 0) * w.energy
       + ((bonus.media ?? 0) + (bonus.token ?? 0)) * w.media
       + (bonus.data ?? 0) * w.data
+      + (bonus.signalToken ?? 0) * w.signalToken
       + ((bonus.card ?? 0) + (bonus.anycard ?? 0)) * w.card
       + (bonus.speciesCard ?? 0) * w.alienCard
       + (bonus.probe ?? 0) * this.launchedProbe(w)
@@ -101,6 +102,7 @@ export class CardValue {
       case 'ENERGY': return effectNumber(effect) * w.energy;
       case 'DATA': return effectNumber(effect) * w.data;
       case 'TOKEN': return effectNumber(effect) * w.media;
+      case 'SIGNAL_TOKEN': return effectNumber(effect) * w.signalToken;
       case 'PROBE': return effectNumber(effect) * probe;
       case 'CARD':
       case 'ANYCARD': return effectNumber(effect) * w.card;

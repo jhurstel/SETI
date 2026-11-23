@@ -20,3 +20,6 @@ export const EXPANSION_SETUP = {
   /** Cartes Démarrage rapide révélées pour les marqueurs neutres, à 2 joueurs */
   NEUTRAL_QUICK_STARTS: 4,
 } as const;
+
+/** Jetons Signal utilisables pendant une même action Scanner (la rangée n'a que 2 cartes de plus avant d'être réapprovisionnée) */
+export const MAX_SIGNAL_TOKENS_PER_SCAN = 2;

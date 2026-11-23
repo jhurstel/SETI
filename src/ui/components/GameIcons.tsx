@@ -570,7 +570,7 @@ export const TechTileIcon: React.FC<{ techId: string; width?: number; height?: n
 /* Ressources (livret p. 6, 14, 23, 28) : pastilles du matériel   */
 /* ------------------------------------------------------------- */
 
-export type ResourceIconKind = 'credit' | 'energy' | 'media' | 'card' | 'anyCard' | 'alienCard' | 'data' | 'token' | 'movement' | 'revenue';
+export type ResourceIconKind = 'credit' | 'energy' | 'media' | 'card' | 'anyCard' | 'alienCard' | 'data' | 'token' | 'movement' | 'revenue' | 'signalToken';
 /** Pastilles fléchées du matériel */
 type ArrowKind = 'credit' | 'energy' | 'media' | 'card' | 'anyCard' | 'alienCard';
 
@@ -672,6 +672,21 @@ const EXOFOSSIL_HEAD = (() => {
 })();
 
 /** Jeton Exofossile d'Oumuamua : losange violet aux coins arrondis, fossile blanc de crevette recroquevillée */
+/** Jeton Signal (extension, livret p. 8) : carré gris aux coins arrondis, barres de signal blanches, bande magenta et carte */
+const SignalTokenShape: React.FC<{ amount?: number | string }> = ({ amount }) => (
+  <g>
+    <g transform={amount !== undefined ? 'translate(8 0)' : undefined}>
+      <rect x={-16} y={-16} width={32} height={32} rx={7} fill="#4a4a52" stroke="#d6d6dc" strokeWidth={1.6} />
+      <path d="M-16 4 H16 V9 Q16 16 9 16 H-9 Q-16 16 -16 9 Z" fill="#d81b7a" />
+      <g transform="translate(-4 -5) scale(0.55)"><SignalBars /></g>
+      <rect x={4} y={-2} width={9} height={13} rx={1.5} fill="#f4f4f4" stroke="#2a2a2a" strokeWidth={1.2} />
+    </g>
+    {amount !== undefined && (
+      <text x={-14} y={10} textAnchor="middle" fontSize={30} fontWeight={900} fill="#fff" stroke="#6b0d3c" strokeWidth={3} paintOrder="stroke" fontFamily="Arial Black, Arial, sans-serif">{amount}</text>
+    )}
+  </g>
+);
+
 const OumuamuaToken: React.FC<{ amount?: number | string }> = ({ amount }) => (
   <g>
     <g transform={amount !== undefined ? 'translate(8 0)' : undefined}>
@@ -750,7 +765,7 @@ export const ResourceIcon: React.FC<{ kind: ResourceIconKind; amount?: number | 
   const wide = kind !== 'revenue' && amount !== undefined;
   return (
     <svg width={wide ? size * 1.5 : size} height={size} viewBox={wide ? '-36 -24 72 48' : '-24 -24 48 48'} className="icon-inline">
-      {kind === 'data' ? <DataToken amount={amount} /> : kind === 'token' ? <OumuamuaToken amount={amount} /> : kind === 'movement' ? <Movement amount={amount} /> : kind === 'revenue' ? <Revenue /> : <ArrowResource kind={kind} amount={amount} />}
+      {kind === 'data' ? <DataToken amount={amount} /> : kind === 'token' ? <OumuamuaToken amount={amount} /> : kind === 'signalToken' ? <SignalTokenShape amount={amount} /> : kind === 'movement' ? <Movement amount={amount} /> : kind === 'revenue' ? <Revenue /> : <ArrowResource kind={kind} amount={amount} />}
     </svg>
   );
 };

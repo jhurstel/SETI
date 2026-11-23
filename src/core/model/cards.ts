@@ -78,6 +78,8 @@ export interface Bonus {
   movements?: number;
   landing?: number;
   token?: number;
+  /** Jetons Signal (extension) */
+  signalToken?: number;
   danger?: number;
   ignoreProbeLimit?: boolean;
   atmosphericEntry?: boolean;

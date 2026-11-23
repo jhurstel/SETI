@@ -1,4 +1,5 @@
 import type { TutorialAction } from '../tutorial/types';
+import { isExpansion } from '../core/expansion';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Game, GamePhase, ActionType, GAME_CONSTANTS, Card, Mission, InteractionState, CardType } from '../core/types';
 import { CardSystem } from '../systems/CardSystem';
@@ -257,7 +258,7 @@ const PlayerBoardUIView: React.FC<PlayerBoardUIProps> = ({ game, playerId, inter
         <div className="seti-player-layout-container seti-thin-scroll">
           {/* Sections Ressources (tuiles symbole + valeur, revenus) et Actions (actions principales, fin du tour) */}
           <div className="seti-stats-bar">
-            <PlayerResources player={currentPlayer} handCount={handCards.length} isRobot={isRobot} isCurrentTurn={isCurrentTurn}
+            <PlayerResources player={currentPlayer} expansion={isExpansion(game)} handCount={handCards.length} isRobot={isRobot} isCurrentTurn={isCurrentTurn}
               isInteractiveMode={isInteractiveMode} onDirectTradeAction={onDirectTradeAction} onTradeCardAction={onTradeCardAction}
               onBuyCardAction={onBuyCardAction} setActiveTooltip={setActiveTooltip} showInteractiveTooltip={showInteractiveTooltip}
               scheduleTooltipClose={scheduleTooltipClose} />

@@ -142,6 +142,7 @@ const CHOICE_HANDLERS: { [T in ChosenInteractionType]: ChoiceHandler<T> } = {
   },
   ACQUIRING_CARD: (c, active, choice) => InteractionChoices.acquireCard(c.base, c.playerId, active, choice.cardId),
   SELECTING_SCAN_CARD: (c, active, choice) => InteractionChoices.selectScanCard(c.base, active, choice.cardId ?? wrongChoice()),
+  USING_SIGNAL_TOKEN: (c, active, choice) => InteractionChoices.spendSignalToken(c.base, c.playerId, active, choice.cardId ?? wrongChoice()),
   RESERVING_CARD: (c, active, choice) => {
     const result = InteractionChoices.reserveCards(c.base, c.playerId, active, choice.cardIds);
     if (result.error || c.game.phase !== GamePhase.SETUP) return result;

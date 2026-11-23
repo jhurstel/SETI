@@ -151,6 +151,8 @@ export class DataLoader {
         effects.push({ type: 'GAIN', target: 'DATA', value: amount });
       } else if (lower.includes('token')) {
         effects.push({ type: 'GAIN', target: 'TOKEN', value: amount });
+      } else if (lower.includes('jeton signal') || lower.includes('jetons signal')) {
+        effects.push({ type: 'GAIN', target: 'SIGNAL_TOKEN', value: amount });
       } else if (lower.includes('signal') || lower.includes('signaux')) {
         let scope = SectorType.ANY;
         if (lower.includes('rangée') || lower.includes('rangee')) scope = SectorType.ROW;

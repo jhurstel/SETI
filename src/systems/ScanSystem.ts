@@ -422,6 +422,8 @@ export class ScanSystem {
 
     // 2. Signal depuis la rangée de carte
     newPendingInteractions.push({ type: 'SELECTING_SCAN_CARD', sequenceId })
+    // Jetons Signal (extension) : seulement pendant l'action Scanner, après le signal de la rangée
+    if (currentPlayer.signalTokens > 0) newPendingInteractions.push({ type: 'USING_SIGNAL_TOKEN', used: 0, sequenceId });
 
     // 3. Signal depuis Mercure
     if (hasObs2) {

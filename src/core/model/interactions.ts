@@ -37,6 +37,8 @@ type InteractionStateVariant =
   | { type: 'PLACING_OBJECTIVE_MARKER', milestone: number, sequenceId?: string }
   /** Le joueur scanne un secteur (2ème étape : choix de la carte). */
   | { type: 'SELECTING_SCAN_CARD', sequenceId?: string }
+  // Action Scanner (extension) : défausser un jeton Signal pour une carte de plus de la rangée (used : jetons déjà défaussés pendant cette action, 2 au plus)
+  | { type: 'USING_SIGNAL_TOKEN', used: number, sequenceId?: string }
   /** Le joueur scanne un secteur (3ème étape : choix du secteur couleur). */
   | { type: 'SELECTING_SCAN_SECTOR', color: SectorType, noData?: boolean, onlyProbes?: boolean, anyProbe?: boolean, adjacents?: boolean, keepCardIfOnly?: boolean, sequenceId?: string, cardId?: string, message?: string, markAdjacents?: boolean, usedProbeIds?: string[], sectorId?: string, cardProcessed?: boolean }
   /** Le joueur doit choisir entre un gain de média ou un déplacement (Carte 19). */
@@ -188,6 +190,11 @@ export const INTERACTIONS = {
   PLACING_LIFE_TRACE: { ...choice('LIFE_TRACE'), label: s => `Veuillez placer trace de vie (${s.color}).` },
   PLACING_OBJECTIVE_MARKER: { ...choice('OBJECTIVE'), label: s => `Veuillez placer un marqueur d'objectif pour avoir dépassé ${s.milestone} PV.` },
   SELECTING_SCAN_CARD: { ...choice('CARD'), label: () => 'Veuillez sélectionner une carte de la rangée pour marquer un signal.' },
+  USING_SIGNAL_TOKEN: {
+    ...choice('CARD'),
+    label: () => 'Vous pouvez défausser un jeton Signal : choisissez une carte de la rangée pour un signal de plus.',
+    skippable: always,
+  },
   SELECTING_SCAN_SECTOR: {
     ...choice('SECTOR'),
     label: s => (s.adjacents ? 'Veuillez sélectionner un secteur adjacent à la Terre pour marquer un signal.' : `Veuillez sélectionner un secteur ${s.color} pour marquer un signal.`),

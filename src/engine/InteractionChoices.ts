@@ -14,6 +14,7 @@ import { cloneGame } from '../core/cloneGame';
 import { privateText } from '../core/historyText';
 import { PassAction } from '../actions/PassAction';
 import { requirePlayer } from '../core/players';
+import { MAX_SIGNAL_TOKENS_PER_SCAN } from '../core/expansion';
 
 /** Résultat d'un choix fait sur une interaction en attente. */
 export interface ChoiceResult {
@@ -223,6 +224,28 @@ export class InteractionChoices {
         cardProcessed: true,
         message: `utilise "${discardedCard.name}" de la rangée`,
       }],
+    };
+  }
+
+  /**
+   * Jeton Signal défaussé pendant l'action Scanner (USING_SIGNAL_TOKEN, extension) : une carte de plus de la rangée est
+   * défaussée et un signal est à marquer dans le secteur de sa couleur, comme la carte du scan. Au plus 2 jetons par action
+   * (la rangée n'est réapprovisionnée qu'à la fin) : le jeton suivant est proposé après ce signal.
+   */
+  static spendSignalToken(game: Game, playerId: string, interaction: Interaction<'USING_SIGNAL_TOKEN'>, cardId: string): ChoiceResult {
+    const tokens = requirePlayer(game, playerId).signalTokens;
+    if (tokens < 1) return refused(game, "Vous n'avez pas de jeton Signal");
+    if (interaction.used >= MAX_SIGNAL_TOKENS_PER_SCAN) return refused(game, `Au plus ${MAX_SIGNAL_TOKENS_PER_SCAN} jetons Signal par action Scanner`);
+    const withoutToken = cloneGame(game);
+    requirePlayer(withoutToken, playerId).signalTokens = tokens - 1;
+    const scan = this.selectScanCard(withoutToken, { type: 'SELECTING_SCAN_CARD', sequenceId: interaction.sequenceId }, cardId);
+    if (scan.error) return refused(game, scan.error);
+    const used = interaction.used + 1;
+    return {
+      ...scan,
+      historyEntries: [{ message: 'défausse 1 Jeton Signal', playerId, sequenceId: interaction.sequenceId }],
+      nextInteraction: used < MAX_SIGNAL_TOKENS_PER_SCAN && tokens - 1 > 0 && scan.updatedGame.decks.cardRow.length > 0
+        ? { type: 'USING_SIGNAL_TOKEN', used, sequenceId: interaction.sequenceId } : undefined,
     };
   }
 

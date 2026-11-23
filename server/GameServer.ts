@@ -213,7 +213,7 @@ export class GameServer {
         const names = [...ROBOT_NAMES].sort(() => Math.random() - 0.5).slice(0, robots);
         let room: GameRoom;
         try {
-          room = GameRoom.create(this.newCode(), message.name, token, message.seats, names, message.firstPlayer);
+          room = GameRoom.create(this.newCode(), message.name, token, message.seats, names, message.firstPlayer, message.expansion === true);
         } catch (error) {
           return this.send(client, { type: 'error', message: (error as Error).message });
         }

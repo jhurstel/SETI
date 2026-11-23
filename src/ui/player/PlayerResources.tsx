@@ -13,6 +13,8 @@ import { useResourceFlash } from './useResourceFlash';
  */
 export const PlayerResources: React.FC<{
   player: Player;
+  /** Partie avec l'extension : la tuile des jetons Signal est toujours affichée */
+  expansion: boolean;
   /** Cartes en main (sans les cartes Exertiens) */
   handCount: number;
   isRobot: boolean;
@@ -24,7 +26,7 @@ export const PlayerResources: React.FC<{
   setActiveTooltip: (tooltip: null) => void;
   showInteractiveTooltip: (e: React.MouseEvent, content: React.ReactNode) => void;
   scheduleTooltipClose: () => void;
-}> = ({ player: currentPlayer, handCount, isRobot, isCurrentTurn, isInteractiveMode, onDirectTradeAction, onTradeCardAction, onBuyCardAction, setActiveTooltip, showInteractiveTooltip, scheduleTooltipClose }) => {
+}> = ({ player: currentPlayer, expansion, handCount, isRobot, isCurrentTurn, isInteractiveMode, onDirectTradeAction, onTradeCardAction, onBuyCardAction, setActiveTooltip, showInteractiveTooltip, scheduleTooltipClose }) => {
   const mediaFlash = useResourceFlash(currentPlayer.mediaCoverage, currentPlayer.id);
   const creditFlash = useResourceFlash(currentPlayer.credits, currentPlayer.id);
   const energyFlash = useResourceFlash(currentPlayer.energy, currentPlayer.id);
@@ -123,6 +125,8 @@ export const PlayerResources: React.FC<{
       resourceTooltip([buyCard]), `(max ${GAME_CONSTANTS.MAX_MEDIA_COVERAGE})`)}
     {tile('data', dataFlash, <ResourceIcon kind="data" amount={currentPlayer.data} size={30} />,
       null, `(max ${GAME_CONSTANTS.MAX_DATA})`)}
+    {/* Jetons Signal (extension) : défaussés pendant l'action Scanner */}
+    {(currentPlayer.signalTokens > 0 || expansion) && tile('signalToken', null, <ResourceIcon kind="signalToken" amount={currentPlayer.signalTokens} size={30} />, null, 'Scan : 2 max')}
 
     {/* Revenus : bouton Réservation, revenus de chaque manche en miniature, détail en infobulle */}
     {(() => {
@@ -133,6 +137,7 @@ export const PlayerResources: React.FC<{
         // Revenus apportés par les espèces (cartes Centauriens, réservations de cartes à revenu Média ou Donnée)
         { kind: 'media' as const, label: 'Médias', total: currentPlayer.revenueMedia || 0, base: 0, flash: null },
         { kind: 'data' as const, label: 'Données', total: currentPlayer.revenueData || 0, base: 0, flash: null },
+        ...(currentPlayer.revenueSignalTokens ? [{ kind: 'signalToken' as const, label: 'Jetons Signal', total: currentPlayer.revenueSignalTokens, base: 0, flash: null }] : []),
       ];
       const reserved = currentPlayer.reservedCards || [];
       const tooltip = (

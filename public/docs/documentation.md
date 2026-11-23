@@ -410,3 +410,19 @@ Ce chapitre franchit un palier de score, pose un marqueur sur une tuile objectif
 {{symboles-espece:Exertiens}}
 
 {{cartes-espece:Exertiens}}
+
+<!-- espece:Glyphides -->
+#### Glyphides
+
+Espèce de l'extension Agences spatiales : elle n'est tirée que dans une partie avec l'extension.
+
+- **R1** À la découverte, 35 **jetons Glyphe** (7 symboles en 5 exemplaires : lune, ampoule, triangle, carré, rond, étoile, nuage) sont posés face visible : un sur chacun des 8 secteurs, des 7 planètes autres que la Terre, des piles de technologies qui ont encore leur tuile 2 PV, et des 6 emplacements du plateau de l'espèce. Les autres forment une pile face cachée.
+- **R2** On gagne un jeton en **couvrant** un secteur qui en porte un (le joueur qui le couvre), en mettant une sonde **en orbite** ou en **atterrissant** sur une planète qui en porte un (ses lunes comprises), en **recherchant** la technologie d'une pile qui en porte un, ou en marquant un emplacement du plateau qui en porte un. Un jeton pris n'est pas remplacé, sauf celui de l'emplacement infini (pioché dans la pile, tant qu'il en reste).
+- **R3** Piste (bas vers haut) : 7 PV et le jeton de l'emplacement ; 3 PV et une carte Alien ; 2 PV et une carte Alien ; emplacement infini : son jeton.
+- **R4** **Plateau Traduction** : 7 emplacements (4 en bas, 3 en haut), chacun avec une ressource tirée au sort ; un emplacement du haut s'ouvre quand les deux du bas sous lui sont occupés ; chaque symbole n'y figure qu'une fois. **Déchiffrer** (action gratuite) : poser un de ses jetons sur un emplacement libre et gagner sa ressource. Le symbole est alors déchiffré pour tous.
+- **R5** Un symbole Glyphe sur une carte rapporte la ressource de l'emplacement où il est déchiffré, rien sinon (jamais de jeton).
+- **R6** Fin de partie : les jetons non posés forment des séries de symboles différents ; chaque série rapporte 1, 3, 5, 8, 11, 15 ou 20 PV pour 1 à 7 symboles.
+
+{{symboles-espece:Glyphides}}
+
+{{cartes-espece:Glyphides}}

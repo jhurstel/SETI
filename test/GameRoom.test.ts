@@ -271,3 +271,31 @@ describe('protocole', () => {
     ].forEach(raw => expect(parseClientMessage(raw)).toBeNull());
   });
 });
+
+describe("salle avec l'extension Agences spatiales", () => {
+  test('option gardée par la salle, sa sauvegarde, la liste et le salon ; partie créée avec elle', async () => {
+    const spy = mockFetchFromPublic();
+    try {
+      const room = GameRoom.create('EXTEN', 'Alice', 'tok-alice', [{ type: 'human' }, { type: 'robot' }], ['HAL'], 'random', true);
+      expect(room.info().expansion).toBe(true);
+      expect(room.summary()!.expansion).toBe(true);
+      expect(GameRoom.fromSaved(room.toSaved()).expansion).toBe(true);
+      await room.start(TEST_SEED);
+      expect(room.game!.options).toEqual({ expansion: true });
+      expect(room.game!.currentRound).toBe(2);
+
+      const base = GameRoom.create('BASE1', 'Alice', 'tok', [{ type: 'human' }, { type: 'robot' }], ['HAL']);
+      expect(base.info()).not.toHaveProperty('expansion');
+      expect(GameRoom.fromSaved(base.toSaved()).expansion).toBe(false);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  test('message de création : option lue, refusée si elle n\'est pas un booléen', () => {
+    const create = (extra: object) => JSON.stringify({ type: 'create', version: GAME_VERSION, name: 'A', seats: [{ type: 'human' }, { type: 'human' }], ...extra });
+    expect(parseClientMessage(create({ expansion: true }))).toMatchObject({ type: 'create', expansion: true });
+    expect(parseClientMessage(create({ expansion: false }))).not.toHaveProperty('expansion');
+    expect(parseClientMessage(create({ expansion: 'oui' }))).toBeNull();
+  });
+});

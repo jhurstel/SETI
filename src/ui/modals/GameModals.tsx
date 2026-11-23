@@ -206,6 +206,19 @@ export const Observation3Modal = ({ onChoice }: { onChoice: (accepted: boolean) 
 );
 
 /** Défausser 1 Token pour le gain d'une carte (ET.24, ET.25, ET.28) ; ET.25 revient tant qu'il reste des tokens */
+/**
+ * Jeton Signal pendant l'action Scanner (extension) : une carte de la rangée par option (signal dans le secteur de sa
+ * couleur), ou ne pas l'utiliser
+ */
+export const SignalTokenModal = ({ game, tokens, onCard, onSkip }: { game: Game, tokens: number, onCard: (cardId: string) => void, onSkip: () => void }) => (
+  <ChoiceModal title="Jeton Signal" subtitle={`Défausser 1 jeton Signal pour une carte de plus de la rangée ? (${tokens} jeton${tokens > 1 ? 's' : ''})`}>
+    {game.decks.cardRow.map(card => (
+      <ChoiceOption key={card.id} icon={<BonusIcons bonus={{ signals: [{ amount: 1, scope: card.scanSector }] }} size={28} empty={null} />} label={card.name} detail={`Signal ${card.scanSector}`} onClick={() => onCard(card.id)} />
+    ))}
+    <ChoiceOption icon={<RefuseIcon size={26} />} label="Ne pas utiliser de jeton" onClick={onSkip} />
+  </ChoiceModal>
+);
+
 export const TokenDiscardModal = ({ interaction, tokens, onChoice }: { interaction: Extract<InteractionState, { type: 'DISCARDING_TOKEN' }>, tokens: number, onChoice: (accepted: boolean) => void }) => (
   <ChoiceModal title={interaction.cardName} subtitle={`Défausser 1 Token pour gagner ${interaction.rewardText} ? (${tokens} Token${tokens > 1 ? 's' : ''})`}>
     <ChoiceOption icon={<ResourceIcon kind="token" amount={1} size={28} />} label="Défausser 1 Token" detail={`+${interaction.rewardText}`} onClick={() => onChoice(true)} disabled={tokens < 1} disabledReason="Aucun token" />

@@ -43,7 +43,7 @@ describe('règles des espèces masquées dans la documentation', () => {
     expect(text).toBe(SAMPLE.split('\n').filter(line => !line.startsWith('<!-- espece:')).join('\n'));
   });
 
-  test('vraie documentation : les cinq espèces sont marquées et masquées sans rien d\'autre perdre', () => {
+  test('vraie documentation : toutes les espèces sont marquées et masquées sans rien d\'autre perdre', () => {
     const source = fs.readFileSync(path.join(__dirname, '../public/docs/documentation.md'), 'utf8');
     const text = hideLockedSpecies(source, []);
     for (const name of Object.values(AlienBoardType)) expect(source).toContain(`<!-- espece:${name} -->`);

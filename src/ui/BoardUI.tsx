@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
 import { Game, ActionType, DiskName, SectorNumber, GAME_CONSTANTS, Bonus, Technology, LifeTraceType, InteractionState, GamePhase, SignalType, getInteractionLabel, LifeTraceLocation } from '../core/types';
-import { ConfirmModal, MediaOrMoveModal, Observation2Modal, TokenDiscardModal, Observation3Modal, Observation4Modal, BonusChoiceModal, EndGameModal, LifeTraceTrackWarning, CentaurienRewardModal, ExertienCardModal, MissionRequirementModal, SpecimenModal } from './modals/GameModals';
+import { ConfirmModal, MediaOrMoveModal, Observation2Modal, TokenDiscardModal, SignalTokenModal, Observation3Modal, Observation4Modal, BonusChoiceModal, EndGameModal, LifeTraceTrackWarning, CentaurienRewardModal, ExertienCardModal, MissionRequirementModal, SpecimenModal } from './modals/GameModals';
 import { SolarSystemBoardUI } from './SolarSystemBoardUI';
 import { TechnologyBoardUI } from './TechnologyBoardUI';
 import { PlayerBoardUI } from './PlayerBoardUI';
@@ -963,6 +963,11 @@ export const BoardUI: React.FC = () => {
       {/* Modale de choix Média ou Déplacement (Carte 19) */}
       {interactionState.type === 'CHOOSING_MEDIA_OR_MOVE' && (
         <MediaOrMoveModal onChoice={(choice: 'MEDIA' | 'MOVE') => choose({ kind: 'MEDIA_OR_MOVE', choice })} />
+      )}
+
+      {/* Jeton Signal pendant l'action Scanner (extension) : une carte de plus de la rangée */}
+      {interactionState.type === 'USING_SIGNAL_TOKEN' && (
+        <SignalTokenModal game={game} tokens={currentPlayer.signalTokens} onCard={cardId => choose({ kind: 'CARD', cardId })} onSkip={() => run({ type: 'SKIP' })} />
       )}
 
       {/* Défausse de Token pour le gain d'une carte (ET.24, ET.25, ET.28) */}

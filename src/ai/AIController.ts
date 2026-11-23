@@ -193,6 +193,27 @@ export class AIController {
     }
 
     /**
+     * Jeton Signal pendant l'action Scanner (extension) : le robot simule chaque carte de la rangée (signal et suites,
+     * jeton suivant compris) et le renoncement, et garde la meilleure position évaluée ; le niveau PASS renonce.
+     */
+    static bestSignalToken(game: Game, player: Player, interaction: Extract<InteractionState, { type: 'USING_SIGNAL_TOKEN' }>, sequenceId: string): AIControllerResult {
+        let best: { result: AIControllerResult; value: number } = {
+            result: { updatedGame: game, historyEntries: [], newPendingInteractions: [] },
+            value: AIEvaluator.evaluate(game, player.id),
+        };
+        if (!AIBehavior.isStrategic(player)) return best.result;
+        for (const card of game.decks.cardRow) {
+            const chosen = InteractionChoices.spendSignalToken(game, player.id, { ...interaction, sequenceId }, card.id);
+            if (chosen.error) continue;
+            const queue = chosen.nextInteraction ? [...chosen.newPendingInteractions, chosen.nextInteraction] : chosen.newPendingInteractions;
+            const followUp = this.processInteractionQueue(chosen.updatedGame, queue, sequenceId, player);
+            const value = AIEvaluator.evaluate(followUp.updatedGame, player.id);
+            if (value > best.value) best = { value, result: { ...followUp, historyEntries: [...chosen.historyEntries, ...followUp.historyEntries] } };
+        }
+        return best.result;
+    }
+
+    /**
      * Défausse d'un Token pour le gain d'une carte (ET.24, ET.25, ET.28) : le robot simule la défausse (et ses suites, dont
      * les défausses suivantes d'ET.25) et le renoncement, et garde la meilleure position évaluée
      */
@@ -303,6 +324,12 @@ export class AIController {
                     c.newPendingInteractions.push(...res.newPendingInteractions);
                 }
             }
+        },
+        USING_SIGNAL_TOKEN: (c, interaction) => {
+            const res = AIController.bestSignalToken(c.updatedGame, c.player, interaction, c.sequenceId);
+            c.updatedGame = res.updatedGame;
+            c.historyEntries.push(...res.historyEntries.map(e => ({ ...e, sequenceId: c.sequenceId })));
+            c.newPendingInteractions.push(...res.newPendingInteractions);
         },
         PLACING_LIFE_TRACE: (c, interaction) => {
             if (AIBehavior.getDifficulty(c.player) !== 'PASS') {
