@@ -91,6 +91,14 @@ const MissionCard = () => (
   </g>
 );
 
+/** Carte Mission (panneau de mission gris en bas), sans coche : une carte Mission jouée (Mission Relay) */
+export const MissionCardIcon: React.FC<{ size?: number }> = ({ size = 22 }) => (
+  <svg width={size} height={size} viewBox="6 2 28 34" className="icon-block">
+    <rect x={10} y={4} width={20} height={30} rx={3} fill="#fff" stroke="#333" strokeWidth={1.8} />
+    <path d="M10.9 20 H29.1 V31 A2.2 2.2 0 0 1 26.9 33.1 H13.1 A2.2 2.2 0 0 1 10.9 31 Z" fill="#c9c9c9" />
+  </svg>
+);
+
 /** Carte Mission accomplie ou Fin de partie : carte jaune barrée d'une diagonale */
 const MissionOrEndCard = () => (
   <g>

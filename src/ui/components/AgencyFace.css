@@ -281,3 +281,5 @@
 .seti-agency-face .symbol-help { display: inline-flex; }
 .seti-agency-main { grid-column: 1; grid-row: 2; }
 .seti-agency-objective { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 20px; border-radius: 4px; background: linear-gradient(135deg, #e9c46a, #b8892a); border: 1px solid #7a5608; }
+.seti-agency-main.passive-only { grid-template-rows: 1fr; }
+.seti-agency-tiles-symbols { display: inline-flex; flex-direction: column; gap: 2px; }

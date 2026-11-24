@@ -1,12 +1,13 @@
 import React from 'react';
-import { Agency, AgencyEffect, Bonus, LifeTraceType, QuickStartCard, RevenueType, SectorType, TechnologyCategory } from '../../core/types';
+import { Agency, AgencyEffect, Bonus, LifeTraceType, XenolabTile, QuickStartCard, RevenueType, SectorType, TechnologyCategory } from '../../core/types';
 import { BonusIcons } from './BonusIcons';
+import { XENOLAB_TILES } from '../../core/agencyRules';
 import { HoverTooltip } from './HoverTooltip';
 import { MissionCircleState, MissionPanelView, RichText } from './CardFace';
 import { agencyMissionPanel } from './agencyFaceModel';
 import { revenueBonus } from './cardBonus';
 import { ActionHexIcon, LifeTraceIcon, MissionCompleteIcon, ResourceIcon, SignalGainIcon } from './GameIcons';
-import { OrbiterIcon, ProbeLimitIcon, ReservationIcon, TechCategoryIcon } from './ObjectiveSymbol';
+import { MissionCardIcon, OrbiterIcon, ProbeLimitIcon, ReservationIcon, TechCategoryIcon } from './ObjectiveSymbol';
 import { LIFE_TRACE_COLORS } from '../styles/lifeTraceColors';
 import './CardFace.css';
 import './AgencyFace.css';
@@ -60,9 +61,24 @@ const PassiveSymbol: React.FC<{ effect: AgencyEffect }> = ({ effect }) => {
     case 'ON_LAUNCH_SIGNAL':
       return <><ActionHexIcon kind="launch" size={size} /><Sep text=":" /><SignalGainIcon size={size - 2} /></>;
     case 'ON_PLAY_MISSION_MEDIA':
-      return <><MissionCompleteIcon size={size} /><Sep text=":" /><ResourceIcon kind="media" amount={Number(effect.params[0])} size={size} /></>;
+      // Jouer une carte (hexagone) Mission (carte au panneau gris) : 1 Média
+      return <><ActionHexIcon kind="card" size={size} /><MissionCardIcon size={size - 2} /><Sep text=":" /><ResourceIcon kind="media" amount={Number(effect.params[0])} size={size} /></>;
     case 'XENOLAB_TILES':
-      return <span className="seti-agency-row-icons"><ActionHexIcon kind="launch" size={18} /><ActionHexIcon kind="scan" size={18} /><ActionHexIcon kind="research" size={18} /></span>;
+      // Les 3 tuiles : chaque action principale avec son coût réduit dessous, comme Fenwick et Deep Sky
+      return (
+        <span className="seti-agency-tiles-symbols">
+          {(Object.keys(XENOLAB_TILES) as XenolabTile[]).map(tile => {
+            const { action, cost } = XENOLAB_TILES[tile];
+            const [kind, amount] = cost.credits ? ['credit', cost.credits] as const : cost.energy ? ['energy', cost.energy] as const : ['media', cost.media] as const;
+            return (
+              <span key={tile} className="seti-agency-stack">
+                <ActionHexIcon kind={action === 'research' ? 'research' : action} size={size + 4} />
+                <ResourceIcon kind={kind} amount={amount} size={size - 4} />
+              </span>
+            );
+          })}
+        </span>
+      );
     case 'FUTURESPAN_TOKEN':
       return <FuturespanTokenIcon size={size} />;
     case 'START_MISSION_OBJECTIVE':
@@ -141,7 +157,8 @@ export const AgencyFace: React.FC<{
       { effects: agency.passive.filter(effect => effect.type === 'START_MISSION_OBJECTIVE'), text: startSentence },
       { effects: agency.passive.filter(effect => effect.type !== 'START_MISSION_OBJECTIVE'), text: agency.passiveText.replace(startSentence, '').trim() },
     ]
-    : [{ effects: agency.passive, text: agency.passiveText }];
+    // Sans action gratuite (Xenolab) : la règle des tuiles complète la capacité passive, dans une seule case
+    : [{ effects: agency.passive, text: agency.action ? agency.passiveText : `${agency.passiveText} ${agency.actionText}`.trim() }];
   // Phrase d'ambiance sur une ligne : police réduite si elle est longue
   const startCount = (agency.passive.some(effect => effect.type === 'FUTURESPAN_TOKEN') ? 1 : 0) + (agency.start.probe ?? 0) + agency.reservations
     + RESOURCE_ORDER.filter(({ key }) => agency.start[key]).length;
@@ -160,19 +177,19 @@ export const AgencyFace: React.FC<{
           </span>
           <StartIcons agency={agency} size={18} />
         </div>
-        <div className="seti-agency-main">
+        <div className={`seti-agency-main${agency.action ? '' : ' passive-only'}`}>
           <div className="seti-agency-passives">
             {mission ? (
               <div className="seti-agency-passive"><div className="card-face large seti-agency-mission"><MissionPanelView mission={mission} size={16} states={slotStates} /></div></div>
             ) : agency.passiveText ? passiveBlocks.map((block, i) => (
               <div key={i} className="seti-agency-passive">
                 {block.effects.length > 0 && <span className="seti-agency-passive-symbol">{symbolOf(block.effects)}</span>}
-                <RichText techs text={block.text} size={13} className={`seti-agency-text${passiveBlocks.length > 1 ? ' s' : sizeClass(block.text)}`} />
+                <RichText techs text={block.text} size={13} className={`seti-agency-text${passiveBlocks.length > 1 ? ' s' : agency.action ? sizeClass(block.text) : ' m'}`} />
               </div>
             )) : <div className="seti-agency-passive"><span className="seti-agency-none">—</span></div>}
           </div>
-          <div className="seti-agency-action-title">{agency.action ? <>Action gratuite <small>(une fois par manche)</small></> : 'Action principale'}</div>
-          {agency.action ? (
+          {agency.action && <div className="seti-agency-action-title">Action gratuite <small>(une fois par manche)</small></div>}
+          {agency.action && (
             <button type="button"
               className={`seti-agency-action ${actionUsed ? 'used' : ''} ${onAction ? 'clickable' : ''}`}
               disabled={!onAction || actionUsed || !!actionDisabledReason}
@@ -185,11 +202,6 @@ export const AgencyFace: React.FC<{
                 {actionDisabledReason && !actionUsed && onAction && <span className="seti-agency-action-reason">{actionDisabledReason}</span>}
               </span>
             </button>
-          ) : (
-            <div className="seti-agency-action">
-              <span className="seti-agency-action-badge"><ActionHexIcon kind="launch" size={16} /></span>
-              <RichText techs text={agency.actionText} size={13} className={`seti-agency-text${sizeClass(agency.actionText)}`} />
-            </div>
           )}
         </div>
         <div className="seti-agency-revenues" aria-label="Revenus">
