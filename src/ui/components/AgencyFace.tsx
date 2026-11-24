@@ -5,7 +5,7 @@ import { MissionCircleState, MissionPanelView, RichText } from './CardFace';
 import { agencyMissionPanel } from './agencyFaceModel';
 import { revenueBonus } from './cardBonus';
 import { ActionHexIcon, LifeTraceIcon, MissionCompleteIcon, ResourceIcon, SignalGainIcon } from './GameIcons';
-import { OrbiterIcon, ProbeLimitIcon, TechCategoryIcon } from './ObjectiveSymbol';
+import { OrbiterIcon, ProbeLimitIcon, ReservationIcon, TechCategoryIcon } from './ObjectiveSymbol';
 import { LIFE_TRACE_COLORS } from '../styles/lifeTraceColors';
 import './CardFace.css';
 import './AgencyFace.css';
@@ -56,14 +56,41 @@ const PassiveSymbol: React.FC<{ effect: AgencyEffect }> = ({ effect }) => {
   }
 };
 
+/** Ressources dessinées une à une (départ et revenus), dans l'ordre de la carte */
+const RESOURCE_ORDER: { key: keyof Bonus; kind: 'credit' | 'energy' | 'media' | 'card' | 'data' | 'signalToken'; color: string }[] = [
+  { key: 'credits', kind: 'credit', color: '#b8961e' },
+  { key: 'energy', kind: 'energy', color: '#3a9d48' },
+  { key: 'media', kind: 'media', color: '#d23a32' },
+  { key: 'card', kind: 'card', color: '#3b3f48' },
+  { key: 'data', kind: 'data', color: '#2f6fc1' },
+  { key: 'signalToken', kind: 'signalToken', color: '#8e3fa0' },
+];
+
 /**
- * Face d'une agence (extension), de taille fixe : bandeau au nom et à la couleur de l'agence, ressources de départ et
- * réservations sur une ligne, revenus, capacité passive (symbole et texte, ou mission déclenchable), action gratuite une fois
- * par manche (marquée utilisée, cliquable si `onAction`). `children` : éléments du plateau du joueur, sous la face.
+ * Ressources de départ de l'agence, toutes à la même taille et au même espacement : jeton Futurespan, ressources (nombre
+ * dans la pastille), sondes, puis une icône par réservation
+ */
+const StartIcons: React.FC<{ agency: Agency; size: number }> = ({ agency, size }) => {
+  const items: React.ReactNode[] = [];
+  if (agency.passive.some(effect => effect.type === 'FUTURESPAN_TOKEN')) items.push(<FuturespanTokenIcon key="futurespan" size={size} />);
+  RESOURCE_ORDER.forEach(({ key, kind }) => {
+    const amount = agency.start[key] as number | undefined;
+    if (amount) items.push(<ResourceIcon key={key} kind={kind} amount={amount} size={size} />);
+  });
+  for (let i = 0; i < (agency.start.probe ?? 0); i++) items.push(<ActionHexIcon key={`probe-${i}`} kind="launch" size={size} />);
+  for (let i = 0; i < agency.reservations; i++) items.push(<ReservationIcon key={`reservation-${i}`} size={size} />);
+  return <span className="seti-agency-start" aria-label="Ressources de départ">{items}</span>;
+};
+
+/**
+ * Face d'une agence (extension), au format paysage du livret (p. 5), de taille fixe : bandeau au nom de l'agence avec sa
+ * phrase en sous-titre et ses ressources de départ, capacité passive (symbole et texte, ou mission déclenchable), action
+ * gratuite une fois par manche (marquée utilisée, cliquable si `onAction`), revenus en bandes verticales en bas à droite,
+ * numéro discret. `children` : éléments du plateau du joueur, sous la face.
  */
 export const AgencyFace: React.FC<{
   agency: Agency;
-  /** Plateau du joueur : sans la phrase d'ambiance */
+  /** Plateau du joueur : largeur du panneau */
   compact?: boolean;
   /** Action gratuite déjà utilisée cette manche */
   actionUsed?: boolean;
@@ -77,58 +104,59 @@ export const AgencyFace: React.FC<{
 }> = ({ agency, compact = false, actionUsed = false, onAction, actionDisabledReason, slotStates, children }) => {
   const mission = agencyMissionPanel(agency);
   const symbols = agency.passive.map((effect, i) => <PassiveSymbol key={i} effect={effect} />).filter((_, i) => agency.passive[i].type !== 'START_MISSION_OBJECTIVE');
-  const futurespan = agency.passive.some(effect => effect.type === 'FUTURESPAN_TOKEN');
-  const start: Bonus = { ...agency.start, ...(agency.reservations > 0 ? { revenue: agency.reservations } : {}) };
   // Texte long : police plus petite pour tenir dans la case fixe
-  const sizeClass = (text: string) => (text.length > 250 ? ' xs' : text.length > 160 ? ' s' : text.length > 100 ? ' m' : '');
+  const sizeClass = (text: string) => (text.length > 300 ? ' xs' : text.length > 200 ? ' s' : text.length > 130 ? ' m' : '');
+  const revenues = RESOURCE_ORDER.filter(({ key }) => agency.revenue[key]);
   return (
     <div className={`seti-agency-face ${compact ? 'compact' : ''}`} style={{ '--agency-color': AGENCY_COLORS[agency.number] ?? '#3a4a5a' } as React.CSSProperties}>
       <div className="seti-agency-card">
         <div className="seti-agency-header">
-          <span className="seti-agency-name">{agency.name}</span>
-          <span className="seti-agency-number">{agency.number}</span>
-        </div>
-        {!compact && <div className="seti-agency-flavor">{agency.flavor}</div>}
-        <div className="seti-agency-row">
-          <span className="seti-agency-label">Départ</span>
-          <span className="seti-agency-icons">
-            {futurespan && <FuturespanTokenIcon size={16} />}
-            <BonusIcons bonus={start} size={16} empty={null} />
+          <span className="seti-agency-title">
+            <span className="seti-agency-name">{agency.name}</span>
+            <span className="seti-agency-flavor">{agency.flavor}</span>
           </span>
+          <StartIcons agency={agency} size={17} />
         </div>
-        <div className="seti-agency-row">
-          <span className="seti-agency-label">Revenus</span>
-          <span className="seti-agency-icons"><BonusIcons bonus={agency.revenue} size={16} empty={null} /></span>
-        </div>
-        <div className="seti-agency-passive">
-          {mission ? (
-            <div className="card-face large seti-agency-mission"><MissionPanelView mission={mission} size={16} states={slotStates} /></div>
-          ) : agency.passiveText ? (
-            <>
-              {symbols.length > 0 && <span className="seti-agency-passive-symbol">{symbols}</span>}
-              <RichText text={agency.passiveText} size={13} className={`seti-agency-text${sizeClass(agency.passiveText)}`} />
-            </>
-          ) : <span className="seti-agency-none">—</span>}
-        </div>
-        {agency.action ? (
-          <button type="button"
-            className={`seti-agency-action ${actionUsed ? 'used' : ''} ${onAction ? 'clickable' : ''}`}
-            disabled={!onAction || actionUsed || !!actionDisabledReason}
-            onClick={onAction}
-            aria-label={`Action gratuite de ${agency.name}`}
-          >
-            <span className="seti-agency-action-badge">{actionUsed ? '✓' : '1×'}</span>
-            <span className="seti-agency-action-body">
-              <RichText text={agency.actionText} size={13} className={`seti-agency-text${sizeClass(agency.actionText)}`} />
-              {actionDisabledReason && !actionUsed && onAction && <span className="seti-agency-action-reason">{actionDisabledReason}</span>}
-            </span>
-          </button>
-        ) : (
-          <div className="seti-agency-action">
-            <span className="seti-agency-action-badge"><ActionHexIcon kind="launch" size={14} /></span>
-            <RichText text={agency.actionText} size={13} className={`seti-agency-text${sizeClass(agency.actionText)}`} />
+        <div className="seti-agency-main">
+          <div className="seti-agency-passive">
+            {mission ? (
+              <div className="card-face large seti-agency-mission"><MissionPanelView mission={mission} size={16} states={slotStates} /></div>
+            ) : agency.passiveText ? (
+              <>
+                {symbols.length > 0 && <span className="seti-agency-passive-symbol">{symbols}</span>}
+                <RichText text={agency.passiveText} size={13} className={`seti-agency-text${sizeClass(agency.passiveText)}`} />
+              </>
+            ) : <span className="seti-agency-none">—</span>}
           </div>
-        )}
+          <div className="seti-agency-action-title">{agency.action ? <>Action gratuite <small>(une fois par manche)</small></> : 'Action principale'}</div>
+          {agency.action ? (
+            <button type="button"
+              className={`seti-agency-action ${actionUsed ? 'used' : ''} ${onAction ? 'clickable' : ''}`}
+              disabled={!onAction || actionUsed || !!actionDisabledReason}
+              onClick={onAction}
+              aria-label={`Action gratuite de ${agency.name}`}
+            >
+              <span className="seti-agency-action-badge">{actionUsed ? '✓' : '1×'}</span>
+              <span className="seti-agency-action-body">
+                <RichText text={agency.actionText} size={13} className={`seti-agency-text${sizeClass(agency.actionText)}`} />
+                {actionDisabledReason && !actionUsed && onAction && <span className="seti-agency-action-reason">{actionDisabledReason}</span>}
+              </span>
+            </button>
+          ) : (
+            <div className="seti-agency-action">
+              <span className="seti-agency-action-badge"><ActionHexIcon kind="launch" size={16} /></span>
+              <RichText text={agency.actionText} size={13} className={`seti-agency-text${sizeClass(agency.actionText)}`} />
+            </div>
+          )}
+        </div>
+        <div className="seti-agency-revenues" aria-label="Revenus">
+          {revenues.map(({ key, kind, color }) => (
+            <span key={key} className="seti-agency-revenue" style={{ '--revenue-color': color } as React.CSSProperties}>
+              <ResourceIcon kind={kind} amount={agency.revenue[key] as number} size={20} />
+            </span>
+          ))}
+        </div>
+        <span className="seti-agency-number">{agency.number}</span>
       </div>
       {children}
     </div>

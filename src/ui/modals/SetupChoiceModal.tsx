@@ -33,32 +33,37 @@ export const SetupChoiceModal: React.FC<{
       status={`Agence : ${agencyId ? AgencySystem.agency(game, agencyId)?.name : 'à choisir'} · Démarrage rapide : ${quickStartIds.length} / ${EXPANSION_SETUP.QUICK_STARTS_KEPT}`}
       footer={<ChoiceFooterButton onClick={() => complete && onConfirm(agencyId!, quickStartIds)} disabled={!complete}>Valider</ChoiceFooterButton>}
     >
-      <div className="seti-setup-section">
-        <div className="seti-setup-section-title">Agences</div>
-        <div className="seti-setup-row">
-          {offer.agencyIds.map(id => {
-            const agency = AgencySystem.agency(game, id);
-            return agency && (
-              <button key={id} type="button" className={`seti-setup-agency ${agencyId === id ? 'selected' : ''}`} onClick={() => setAgencyId(id)} aria-pressed={agencyId === id}>
-                <AgencyFace agency={agency} />
-              </button>
-            );
-          })}
+      {/* Agences l'une au-dessus de l'autre à gauche ; à droite, les cartes Démarrage rapide puis la main */}
+      <div className="seti-setup-layout">
+        <div className="seti-setup-section">
+          <div className="seti-setup-section-title">Agences</div>
+          <div className="seti-setup-column">
+            {offer.agencyIds.map(id => {
+              const agency = AgencySystem.agency(game, id);
+              return agency && (
+                <button key={id} type="button" className={`seti-setup-agency ${agencyId === id ? 'selected' : ''}`} onClick={() => setAgencyId(id)} aria-pressed={agencyId === id}>
+                  <AgencyFace agency={agency} />
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </div>
-      <div className="seti-setup-section">
-        <div className="seti-setup-section-title">Cartes Démarrage Rapide</div>
-        <div className="seti-setup-row">
-          {offer.quickStartIds.map(id => {
-            const card = AgencySystem.quickStart(game, id);
-            return card && <QuickStartFace key={id} card={card} compact selected={quickStartIds.includes(id)} onClick={() => toggleQuickStart(id)} />;
-          })}
-        </div>
-      </div>
-      <div className="seti-setup-section">
-        <div className="seti-setup-section-title">Vos cartes</div>
-        <div className="seti-setup-row">
-          {CardSystem.getHandCards(player).map(card => <ChoiceCardTile key={card.id} card={card} selected={false} highlightedAttribute="revenue" onClick={() => {}} onHover={setActiveTooltip} />)}
+        <div className="seti-setup-column">
+          <div className="seti-setup-section">
+            <div className="seti-setup-section-title">Démarrage rapide</div>
+            <div className="seti-setup-row">
+              {offer.quickStartIds.map(id => {
+                const card = AgencySystem.quickStart(game, id);
+                return card && <QuickStartFace key={id} card={card} compact selected={quickStartIds.includes(id)} onClick={() => toggleQuickStart(id)} />;
+              })}
+            </div>
+          </div>
+          <div className="seti-setup-section">
+            <div className="seti-setup-section-title">Main</div>
+            <div className="seti-setup-row">
+              {CardSystem.getHandCards(player).map(card => <ChoiceCardTile key={card.id} card={card} selected={false} highlightedAttribute="revenue" onClick={() => {}} onHover={setActiveTooltip} />)}
+            </div>
+          </div>
         </div>
       </div>
     </ChoiceModal>
