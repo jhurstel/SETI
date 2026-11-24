@@ -260,7 +260,7 @@ export const QuickStartFace: React.FC<{ card: QuickStartCard; selected?: boolean
       <span className="seti-quickstart-bottom">
         {revenue ? (
           <span className="seti-quickstart-sentence">
-            Augmentez vos <ResourceIcon kind="revenue" size={20} /> avec cette carte (et gagnez immédiatement <BonusIcons bonus={revenue} size={20} empty={null} />).
+            Augmentez vos <ResourceIcon kind="revenue" size={20} /> avec<br />cette carte (et gagnez immédiatement <BonusIcons bonus={revenue} size={20} empty={null} />).
           </span>
         ) : <BonusIcons bonus={card.bottom} size={30} empty={null} />}
       </span>

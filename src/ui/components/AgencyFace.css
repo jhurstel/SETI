@@ -187,7 +187,7 @@
   justify-content: center;
   gap: 6px;
   width: 100%;
-  padding-top: 16px;
+  padding: 6px 0 18px;
 }
 .seti-quickstart-symbols { display: inline-flex; align-items: center; justify-content: center; gap: 6px; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6)); }
 .seti-quickstart-place {
