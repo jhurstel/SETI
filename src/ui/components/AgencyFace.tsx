@@ -36,6 +36,7 @@ const PASSIVE_LABELS: Record<string, string> = {
   ON_RESEARCH: 'Technologie Informatique recherchée : 1 Média',
   ON_LAUNCH_SIGNAL: 'Sonde lancée : un signal dans son secteur',
   ON_PLAY_MISSION_MEDIA: 'Carte Mission jouée en action principale : 1 Média',
+  START_MISSION_OBJECTIVE: 'Dernier emplacement de la tuile objectif Missions déjà rempli',
   XENOLAB_TILES: 'Tuiles Xenolab : Lancer, Scanner, Rechercher à coût réduit',
   FUTURESPAN_TOKEN: 'Jeton Futurespan : préparer une carte de votre main',
 };
@@ -64,6 +65,9 @@ const PassiveSymbol: React.FC<{ effect: AgencyEffect }> = ({ effect }) => {
       return <span className="seti-agency-row-icons"><ActionHexIcon kind="launch" size={18} /><ActionHexIcon kind="scan" size={18} /><ActionHexIcon kind="research" size={18} /></span>;
     case 'FUTURESPAN_TOKEN':
       return <FuturespanTokenIcon size={size} />;
+    case 'START_MISSION_OBJECTIVE':
+      // Tuile objectif Missions (dorée) dont le dernier emplacement est déjà occupé
+      return <span className="seti-agency-objective"><MissionCompleteIcon size={size - 6} /></span>;
     default:
       return null;
   }
@@ -99,11 +103,11 @@ const StartIcons: React.FC<{ agency: Agency; size: number }> = ({ agency, size }
     // Pastille dessinée plus petite que son cadre : agrandie pour avoir la même taille visible que les autres symboles
     if (amount) items.push({ node: <ResourceIcon kind={kind} amount={amount} size={size + 5} />, label: amountName(amount, name) });
   });
-  for (let i = 0; i < (agency.start.probe ?? 0); i++) items.push({ node: <ActionHexIcon kind="launch" size={size} />, label: 'Sonde lancée depuis la Terre' });
-  for (let i = 0; i < agency.reservations; i++) items.push({ node: <ReservationIcon size={size - 1} />, label: "Réservation d'une carte de votre main (revenu)" });
+  for (let i = 0; i < (agency.start.probe ?? 0); i++) items.push({ node: <ActionHexIcon kind="launch" size={size} />, label: 'Sonde' });
+  for (let i = 0; i < agency.reservations; i++) items.push({ node: <ReservationIcon size={size - 1} />, label: 'Réservation' });
   return (
     <span className="seti-agency-start" aria-label="Ressources de départ">
-      {items.map((item, i) => <Named key={i} label={`Départ : ${item.label}`} className="seti-agency-start-slot symbol-help">{item.node}</Named>)}
+      {items.map((item, i) => <Named key={i} label={item.label} className="seti-agency-start-slot symbol-help">{item.node}</Named>)}
     </span>
   );
 };
@@ -129,31 +133,43 @@ export const AgencyFace: React.FC<{
   children?: React.ReactNode;
 }> = ({ agency, compact = false, actionUsed = false, onAction, actionDisabledReason, slotStates, children }) => {
   const mission = agencyMissionPanel(agency);
-  const symbols = agency.passive.filter(effect => effect.type !== 'START_MISSION_OBJECTIVE')
-    .map((effect, i) => <Named key={i} label={PASSIVE_LABELS[effect.type] ?? effect.type}><PassiveSymbol effect={effect} /></Named>);
+  const symbolOf = (effects: AgencyEffect[]) => effects.map((effect, i) => <Named key={i} label={PASSIVE_LABELS[effect.type] ?? effect.type}><PassiveSymbol effect={effect} /></Named>);
+  // Deux capacités passives différentes (Mission Relay) : deux cases superposées, chacune avec son symbole et sa phrase
+  const startSentence = agency.passive.length > 1 ? agency.passiveText.split(/(?<=\.)\s+/).find(sentence => /^Commencez la partie/i.test(sentence)) : undefined;
+  const passiveBlocks = startSentence
+    ? [
+      { effects: agency.passive.filter(effect => effect.type === 'START_MISSION_OBJECTIVE'), text: startSentence },
+      { effects: agency.passive.filter(effect => effect.type !== 'START_MISSION_OBJECTIVE'), text: agency.passiveText.replace(startSentence, '').trim() },
+    ]
+    : [{ effects: agency.passive, text: agency.passiveText }];
+  // Phrase d'ambiance sur une ligne : police réduite si elle est longue
+  const startCount = (agency.passive.some(effect => effect.type === 'FUTURESPAN_TOKEN') ? 1 : 0) + (agency.start.probe ?? 0) + agency.reservations
+    + RESOURCE_ORDER.filter(({ key }) => agency.start[key]).length;
+  const flavorSize = Math.min(9.5, (370 - startCount * 23) / (agency.flavor.length * 0.5));
   // Texte long : police plus petite pour tenir dans la case fixe
   const sizeClass = (text: string) => (text.length > 300 ? ' xs' : text.length > 200 ? ' s' : text.length > 130 ? ' m' : '');
   const revenues = RESOURCE_ORDER.filter(({ key }) => agency.revenue[key]);
   return (
     <div className={`seti-agency-face ${compact ? 'compact' : ''}`} style={{ '--agency-color': AGENCY_COLORS[agency.number] ?? '#3a4a5a' } as React.CSSProperties}>
       <div className="seti-agency-card">
+        {/* Bandeau de couleur coupé en biais ; les ressources de départ à sa suite, à droite */}
         <div className="seti-agency-header">
-          <span className="seti-agency-title">
+          <span className="seti-agency-band">
             <span className="seti-agency-name">{agency.name}</span>
-            <span className="seti-agency-flavor">{agency.flavor}</span>
+            <span className="seti-agency-flavor" style={{ fontSize: `${flavorSize}px` }}>{agency.flavor}</span>
           </span>
+          <StartIcons agency={agency} size={18} />
         </div>
-        <div className="seti-agency-start-row"><StartIcons agency={agency} size={19} /></div>
         <div className="seti-agency-main">
-          <div className="seti-agency-passive">
+          <div className="seti-agency-passives">
             {mission ? (
-              <div className="card-face large seti-agency-mission"><MissionPanelView mission={mission} size={16} states={slotStates} /></div>
-            ) : agency.passiveText ? (
-              <>
-                {symbols.length > 0 && <span className="seti-agency-passive-symbol">{symbols}</span>}
-                <RichText techs text={agency.passiveText} size={13} className={`seti-agency-text${sizeClass(agency.passiveText)}`} />
-              </>
-            ) : <span className="seti-agency-none">—</span>}
+              <div className="seti-agency-passive"><div className="card-face large seti-agency-mission"><MissionPanelView mission={mission} size={16} states={slotStates} /></div></div>
+            ) : agency.passiveText ? passiveBlocks.map((block, i) => (
+              <div key={i} className="seti-agency-passive">
+                {block.effects.length > 0 && <span className="seti-agency-passive-symbol">{symbolOf(block.effects)}</span>}
+                <RichText techs text={block.text} size={13} className={`seti-agency-text${passiveBlocks.length > 1 ? ' s' : sizeClass(block.text)}`} />
+              </div>
+            )) : <div className="seti-agency-passive"><span className="seti-agency-none">—</span></div>}
           </div>
           <div className="seti-agency-action-title">{agency.action ? <>Action gratuite <small>(une fois par manche)</small></> : 'Action principale'}</div>
           {agency.action ? (
@@ -179,7 +195,7 @@ export const AgencyFace: React.FC<{
         <div className="seti-agency-revenues" aria-label="Revenus">
           {revenues.map(({ key, kind, color, name }) => (
             <span key={key} className="seti-agency-revenue" style={{ '--revenue-color': color } as React.CSSProperties}>
-              <Named label={`Revenu (début des manches 3, 4 et 5) : ${amountName(agency.revenue[key] as number, name)}`}>
+              <Named label={amountName(agency.revenue[key] as number, name)}>
                 <ResourceIcon kind={kind} amount={agency.revenue[key] as number} size={20} />
               </Named>
             </span>
