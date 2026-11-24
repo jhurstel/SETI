@@ -111,7 +111,7 @@ const StartIcons: React.FC<{ agency: Agency; size: number }> = ({ agency, size }
 /**
  * Face d'une agence (extension), au format paysage du livret (p. 5), de taille fixe : bandeau au nom de l'agence avec sa
  * phrase en sous-titre et ses ressources de départ, capacité passive (symbole et texte, ou mission déclenchable), action
- * gratuite une fois par manche (marquée utilisée, cliquable si `onAction`), revenus en bandes empilées à droite, sous le bandeau,
+ * gratuite une fois par manche (marquée utilisée, cliquable si `onAction`), ressources de départ sous le bandeau, à droite, revenus en bandes empilées en bas à droite,
  * numéro discret. `children` : éléments du plateau du joueur, sous la face.
  */
 export const AgencyFace: React.FC<{
@@ -142,8 +142,8 @@ export const AgencyFace: React.FC<{
             <span className="seti-agency-name">{agency.name}</span>
             <span className="seti-agency-flavor">{agency.flavor}</span>
           </span>
-          <StartIcons agency={agency} size={16} />
         </div>
+        <div className="seti-agency-start-row"><StartIcons agency={agency} size={19} /></div>
         <div className="seti-agency-main">
           <div className="seti-agency-passive">
             {mission ? (
@@ -180,7 +180,7 @@ export const AgencyFace: React.FC<{
           {revenues.map(({ key, kind, color, name }) => (
             <span key={key} className="seti-agency-revenue" style={{ '--revenue-color': color } as React.CSSProperties}>
               <Named label={`Revenu (début des manches 3, 4 et 5) : ${amountName(agency.revenue[key] as number, name)}`}>
-                <ResourceIcon kind={kind} amount={agency.revenue[key] as number} size={26} />
+                <ResourceIcon kind={kind} amount={agency.revenue[key] as number} size={20} />
               </Named>
             </span>
           ))}
