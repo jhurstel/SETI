@@ -68,12 +68,16 @@ const PassiveSymbol: React.FC<{ effect: AgencyEffect }> = ({ effect }) => {
       return (
         <span className="seti-agency-tiles-symbols">
           {(Object.keys(XENOLAB_TILES) as XenolabTile[]).map(tile => {
-            const { action, cost } = XENOLAB_TILES[tile];
+            const { action, cost, trace } = XENOLAB_TILES[tile];
             const [kind, amount] = cost.credits ? ['credit', cost.credits] as const : cost.energy ? ['energy', cost.energy] as const : ['media', cost.media] as const;
+            // Tuile : l'action et son coût réduit, puis la couleur de trace de vie qui la réactive
             return (
-              <span key={tile} className="seti-agency-stack">
-                <ActionHexIcon kind={action === 'research' ? 'research' : action} size={size + 4} />
-                <ResourceIcon kind={kind} amount={amount} size={size - 4} />
+              <span key={tile} className="seti-agency-tile-symbol">
+                <span className="seti-agency-stack">
+                  <ActionHexIcon kind={action === 'research' ? 'research' : action} size={size + 4} />
+                  <ResourceIcon kind={kind} amount={amount} size={size - 4} />
+                </span>
+                <LifeTraceIcon color={trace === LifeTraceType.RED ? 'red' : trace === LifeTraceType.YELLOW ? 'yellow' : 'blue'} size={size - 4} />
               </span>
             );
           })}
@@ -182,10 +186,18 @@ export const AgencyFace: React.FC<{
             {mission ? (
               <div className="seti-agency-passive"><div className="card-face large seti-agency-mission"><MissionPanelView mission={mission} size={16} states={slotStates} /></div></div>
             ) : agency.passiveText ? passiveBlocks.map((block, i) => (
-              <div key={i} className="seti-agency-passive">
-                {block.effects.length > 0 && <span className="seti-agency-passive-symbol">{symbolOf(block.effects)}</span>}
-                <RichText techs text={block.text} size={13} className={`seti-agency-text${passiveBlocks.length > 1 ? ' s' : agency.action ? sizeClass(block.text) : ' m'}`} />
-              </div>
+              agency.action ? (
+                <div key={i} className="seti-agency-passive">
+                  {block.effects.length > 0 && <span className="seti-agency-passive-symbol">{symbolOf(block.effects)}</span>}
+                  <RichText techs text={block.text} size={13} className={`seti-agency-text${passiveBlocks.length > 1 ? ' s' : sizeClass(block.text)}`} />
+                </div>
+              ) : (
+                // Passif seul (Xenolab) : les tuiles sur la première ligne, puis une phrase par ligne
+                <div key={i} className="seti-agency-passive stacked">
+                  {block.effects.length > 0 && <span className="seti-agency-passive-symbol">{symbolOf(block.effects)}</span>}
+                  {block.text.split(/(?<=\.)\s+/).map((sentence, j) => <RichText key={j} techs text={sentence} size={13} className="seti-agency-text m seti-agency-sentence" />)}
+                </div>
+              )
             )) : <div className="seti-agency-passive"><span className="seti-agency-none">—</span></div>}
           </div>
           {agency.action && <div className="seti-agency-action-title">Action gratuite <small>(une fois par manche)</small></div>}

@@ -282,4 +282,8 @@
 .seti-agency-main { grid-column: 1; grid-row: 2; }
 .seti-agency-objective { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 20px; border-radius: 4px; background: linear-gradient(135deg, #e9c46a, #b8892a); border: 1px solid #7a5608; }
 .seti-agency-main.passive-only { grid-template-rows: 1fr; }
-.seti-agency-tiles-symbols { display: inline-flex; flex-direction: column; gap: 2px; }
+.seti-agency-tiles-symbols { display: inline-flex; flex-direction: row; gap: 14px; }
+.seti-agency-tile-symbol { display: inline-flex; align-items: center; gap: 3px; }
+.seti-agency-passive.stacked { flex-direction: column; align-items: stretch; justify-content: center; gap: 4px; }
+.seti-agency-passive.stacked .seti-agency-passive-symbol { justify-content: center; margin-bottom: 2px; }
+.seti-agency-text.card-face-rich.seti-agency-sentence { display: block; }

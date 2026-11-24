@@ -3,7 +3,7 @@
  * marqueurs neutres à 2 joueurs). Les capacités et actions gratuites des agences s'ajoutent ici.
  */
 import { Agency, AgencyActionParams, AgencyState, ObjectiveCategory, Bonus, Card, CardType, FreeActionType, Game, HistoryEntry, InteractionState, LifeTraceLocation, LifeTraceType, Player, QuickStartCard, QuickStartTop, RevenueType, RuleCheck, SectorType, Technology, TechnologyCategory, XenolabTile } from '../core/types';
-import { agencyPassive, RewardSlot, rewardSlotsOf } from '../core/agencyRules';
+import { agencyPassive, RewardSlot, rewardSlotsOf, XENOLAB_TILES } from '../core/agencyRules';
 import { handCards } from '../core/hand';
 import { CardSystem } from './CardSystem';
 import { cloneGame } from '../core/cloneGame';
@@ -33,9 +33,8 @@ const CATEGORY_CODES: Record<string, TechnologyCategory> = {
 const RESOURCE_KEYS: Record<string, keyof Bonus> = { media: 'media', credit: 'credits', energy: 'energy', data: 'data', card: 'card' };
 
 /** Tuile Xenolab réactivée par une trace de vie de chaque couleur */
-const XENOLAB_BY_TRACE: Partial<Record<LifeTraceType, XenolabTile>> = {
-  [LifeTraceType.BLUE]: 'launch', [LifeTraceType.YELLOW]: 'scan', [LifeTraceType.RED]: 'research',
-};
+const XENOLAB_BY_TRACE: Partial<Record<LifeTraceType, XenolabTile>> = Object.fromEntries(
+  (Object.keys(XENOLAB_TILES) as XenolabTile[]).map(tile => [XENOLAB_TILES[tile].trace, tile]));
 
 /** Points d'avance du jeton Futurespan selon le coût de la carte préparée (1 à 4 crédits) */
 export const FUTURESPAN_ADVANCE = [15, 25, 35, 45];

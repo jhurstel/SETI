@@ -2,7 +2,7 @@
  * Capacités passives des agences (extension) qui changent une règle simple : coût d'une action principale, limite de
  * sondes. Pur (lit seulement la partie) : utilisé par les systèmes, les robots et l'interface pour afficher les coûts.
  */
-import { Agency, AgencyEffect, Bonus, Game, GAME_CONSTANTS, Player, SectorType, TechnologyCategory, XenolabTile } from './types';
+import { Agency, AgencyEffect, Bonus, Game, GAME_CONSTANTS, LifeTraceType, Player, SectorType, TechnologyCategory, XenolabTile } from './types';
 
 /** Capacité passive `type` de l'agence du joueur (undefined sans agence ou sans cette capacité) */
 export function agencyPassive(game: Game, player: Player, type: string): AgencyEffect | undefined {
@@ -13,11 +13,11 @@ export function agencyPassive(game: Game, player: Player, type: string): AgencyE
 /** Actions principales dont le coût dépend d'une agence */
 export type CostedAction = 'launch' | 'scan' | 'analyze' | 'research';
 
-/** Tuile Xenolab de chaque action, et son coût réduit (face active) */
-export const XENOLAB_TILES: Record<XenolabTile, { action: CostedAction; cost: ActionCost }> = {
-  launch: { action: 'launch', cost: { credits: 1, energy: 0, media: 0 } },
-  scan: { action: 'scan', cost: { credits: 0, energy: 2, media: 0 } },
-  research: { action: 'research', cost: { credits: 0, energy: 0, media: 4 } },
+/** Tuile Xenolab de chaque action, son coût réduit (face active) et la couleur de trace de vie qui la réactive */
+export const XENOLAB_TILES: Record<XenolabTile, { action: CostedAction; cost: ActionCost; trace: LifeTraceType }> = {
+  launch: { action: 'launch', cost: { credits: 1, energy: 0, media: 0 }, trace: LifeTraceType.BLUE },
+  scan: { action: 'scan', cost: { credits: 0, energy: 2, media: 0 }, trace: LifeTraceType.YELLOW },
+  research: { action: 'research', cost: { credits: 0, energy: 0, media: 4 }, trace: LifeTraceType.RED },
 };
 
 export interface ActionCost {
