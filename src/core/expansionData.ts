@@ -31,7 +31,7 @@ const PLANETS: [RegExp, string][] = [
 
 /** Une ressource d'une liste « 3 Médias + 2 Crédits » ; false si le texte n'en est pas une */
 function addResource(bonus: Bonus, part: string): boolean {
-  const match = part.match(/^(\d+)\s+(.+)$/);
+  const match = part.match(/^(\d+)\s*(.+)$/);
   if (!match) return false;
   const amount = Number(match[1]);
   const what = match[2].toLowerCase();

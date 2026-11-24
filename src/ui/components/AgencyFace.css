@@ -136,7 +136,7 @@
   position: absolute;
   left: -35%;
   right: -35%;
-  top: 68%;
+  top: 80%;
   height: 260%;
   border-radius: 50%;
   background:
@@ -152,7 +152,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  height: 55%;
+  height: 42%;
   /* Fondu en biais vers le blanc du bas : plus bas à gauche, plus haut à droite */
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0) 55%, #fff 100%),

@@ -38,8 +38,8 @@ Quand tous ont choisi, les joueurs SHALL résoudre, dans l'ordre du tour : leurs
 - **THEN** deux de ses marqueurs sont posés dans le secteur de Procyon sans récompense de signal, et le secteur n'est pas résolu même s'il devenait plein
 
 #### Scenario: Trace de départ
-- **WHEN** un joueur résout la carte « 1 Trace Rouge »
-- **THEN** il pose une trace de vie rouge sur l'emplacement Découverte rouge du plateau Alien de droite et gagne le bonus de cet emplacement (3 PV et 1 Média)
+- **WHEN** un joueur résout la carte « 1 Trace Rouge (sans gagner les bonus) + 3 PV + 1 Média »
+- **THEN** il pose une trace de vie rouge sur l'emplacement Découverte rouge du plateau Alien de droite sans gagner le bonus de cet emplacement, et gagne les 3 PV et 1 Média de la moitié basse
 
 #### Scenario: Revenu par la carte
 - **WHEN** un joueur résout la carte « 1 Orbiteur Neptune + Augmentez vos revenus de 1 Donnée »

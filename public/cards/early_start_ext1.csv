@@ -1,19 +1,19 @@
 ﻿Id;Nom;Type;Texte;Action gratuite;Couleur scan;Revenu;Cout;Gain;Contrainte
-Q.1;2 Signaux Kepler-22
-Q.2;2 Signaux 61 Virginis
-Q.3;2 Signaux Proxima du Centaure
-Q.4;2 Signaux l'Etoile de Barnard
-Q.5;2 Signaux Procyon
-Q.6;2 Signaux Sirius A
-Q.7;2 Signaux Beta Pictoris
-Q.8;1 Signal Vega + 1 Jeton Signal
+Q.1;2 Signaux Kepler-22 (sans gagner les bonus) + 2 PV + 2 Données
+Q.2;2 Signaux 61 Virginis (sans gagner les bonus) + 2 PV + 2 Données
+Q.3;2 Signaux Proxima du Centaure (sans gagner les bonus) + 2 PV + 2 Données
+Q.4;2 Signaux l'Etoile de Barnard (sans gagner les bonus) + 2 PV + 2 Données
+Q.5;2 Signaux Procyon (sans gagner les bonus) + 2 PV + 2 Données
+Q.6;2 Signaux Sirius A (sans gagner les bonus) + 2 PV + 2 Données
+Q.7;2 Signaux Beta Pictoris (sans gagner les bonus) + 2 PV + 2 Données
+Q.8;1 Signal Vega (sans gagner les bonus) + 1 Jeton Signal + 1 Donnée
 Q.9;1 Orbiteur Vénus (sans gagner les bonus) + 3 PV + 1 Média + 1 Energie
 Q.10;1 Orbiteur Mercure (sans gagner les bonus) + 2 PV + 1 Média + 1 Crédit
 Q.11;1 Orbiteur Mars (sans gagner les bonus) + 3 PV + 1 Média + 1 Pioche
 Q.12;1 Orbiteur Jupiter (sans gagner les bonus) + 3 PV + 1 Média + 1 Donnée
 Q.13;1 Orbiteur Saturne (sans gagner les bonus) + 4 PV + 2 Médias
-Q.14;1 Trace de Rouge
-Q.15;1 Trace Jaune
+Q.14;1 Trace de Rouge (sans gagner les bonus) + 3 PV + 1 Média
+Q.15;1 Trace Jaune (sans gagner les bonus) + 3 PV + 1 Média
 Q.16;3 PV + 3 Médias
 Q.17;3 PV + 1 Crédit + 1 Pioche
 Q.18;3 PV + 1 Energie + 1 Pioche

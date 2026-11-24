@@ -13,7 +13,6 @@ import { uniqueId } from '../core/ids';
 import { ResourceSystem } from './ResourceSystem';
 import { ScanSystem } from './ScanSystem';
 import { ProbeSystem } from './ProbeSystem';
-import { SpeciesSystem } from './SpeciesSystem';
 
 /** Plateau Alien de droite : celui des traces des cartes Démarrage rapide */
 const RIGHT_ALIEN_BOARD = 1;
@@ -79,7 +78,7 @@ export class AgencySystem {
       quickStarts = quickStarts.slice(EXPANSION_SETUP.NEUTRAL_QUICK_STARTS);
       let current = game;
       for (const card of neutral) {
-        const res = this.placeTop(current, NEUTRAL_ID, card.top, '');
+        const res = this.placeTop(current, NEUTRAL_ID, card.top);
         current = res.updatedGame;
         logs.push(`Démarrage rapide neutre ${card.id} : ${res.messages.join(', ') || 'rien à poser'}`);
       }
@@ -157,7 +156,7 @@ export class AgencySystem {
 
       for (const quickStartId of chosen.quickStartIds) {
         const card = this.quickStart(updatedGame, quickStartId)!;
-        const top = this.placeTop(updatedGame, playerId, card.top, sequenceId);
+        const top = this.placeTop(updatedGame, playerId, card.top);
         updatedGame = top.updatedGame;
         newPendingInteractions.push(...top.newPendingInteractions);
         // Revenu glissé sous les revenus : sa ressource est aussi gagnée tout de suite (« et gagnez immédiatement », livret p. 5)
@@ -273,9 +272,9 @@ export class AgencySystem {
 
   /**
    * Moitié haute d'une carte Démarrage rapide, posée sans récompense : signaux, orbiteur ; trace de vie sur l'emplacement
-   * Découverte de sa couleur du plateau Alien de droite (le joueur gagne le bonus de l'emplacement, pas le neutre).
+   * Découverte de sa couleur du plateau Alien de droite (sans son bonus).
    */
-  static placeTop(game: Game, ownerId: string, top: QuickStartTop, sequenceId: string): SetupResult & { messages: string[] } {
+  static placeTop(game: Game, ownerId: string, top: QuickStartTop): SetupResult & { messages: string[] } {
     let updatedGame = game;
     const messages: string[] = [];
     const historyEntries: HistoryEntry[] = [];
@@ -291,26 +290,22 @@ export class AgencySystem {
       messages.push(res.message);
     }
     if (top.lifeTrace) {
-      if (ownerId === NEUTRAL_ID) {
-        updatedGame = this.placeNeutralTrace(updatedGame, top.lifeTrace);
-        messages.push(`trace ${top.lifeTrace}`);
-      } else {
-        const res = SpeciesSystem.placeLifeTrace(updatedGame, RIGHT_ALIEN_BOARD, top.lifeTrace, ownerId, sequenceId, LifeTraceLocation.TRIANGLE);
-        updatedGame = res.updatedGame;
-        historyEntries.push(...res.historyEntries);
-        newPendingInteractions.push(...res.newPendingInteractions);
-      }
+      updatedGame = this.placeStartTrace(updatedGame, ownerId, top.lifeTrace);
+      messages.push(`trace ${top.lifeTrace}`);
     }
     return { updatedGame, historyEntries, newPendingInteractions, messages };
   }
 
-  /** Trace neutre sur l'emplacement Découverte de sa couleur du plateau de droite : son bonus n'est gagné par personne */
-  private static placeNeutralTrace(game: Game, color: LifeTraceType): Game {
+  /**
+   * Trace de départ (joueur ou neutre) sur l'emplacement Découverte de sa couleur du plateau de droite, sans gagner son bonus
+   * (la moitié basse de la carte donne ce qu'elle rapporte)
+   */
+  private static placeStartTrace(game: Game, ownerId: string, color: LifeTraceType): Game {
     const updatedGame = cloneGame(game);
     updatedGame.board.alienBoards[RIGHT_ALIEN_BOARD].lifeTraces.push({
-      id: `trace-neutral-${uniqueId()}`,
+      id: `trace-start-${uniqueId()}`,
       type: color,
-      playerId: NEUTRAL_ID,
+      playerId: ownerId,
       location: LifeTraceLocation.TRIANGLE,
     });
     return updatedGame;

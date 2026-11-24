@@ -152,12 +152,6 @@ const REVENUE_CLASS: Partial<Record<RevenueType, string>> = {
   [RevenueType.CREDIT]: 'credit', [RevenueType.ENERGY]: 'energy', [RevenueType.CARD]: 'card', [RevenueType.DATA]: 'data', [RevenueType.MEDIA]: 'media',
 };
 
-/**
- * Bonus de l'emplacement Découverte du plateau Alien de droite (engine/Board.ts, `firstBonus` du 2e plateau) : gagné par la trace
- * de vie d'une carte Démarrage rapide (Q.14, Q.15)
- */
-const RIGHT_DISCOVERY_BONUS: Bonus = { pv: 3, media: 1 };
-
 /** Nom des planètes des orbiteurs de départ */
 const PLANET_NAMES: Record<string, string> = {
   mercury: 'Mercure', venus: 'Vénus', mars: 'Mars', jupiter: 'Jupiter', saturn: 'Saturne', uranus: 'Uranus', neptune: 'Neptune',
@@ -175,8 +169,6 @@ export const QuickStartFace: React.FC<{ card: QuickStartCard; selected?: boolean
   const revenueClass = card.revenueTuck ? REVENUE_CLASS[card.revenueTuck] : undefined;
   const revenue = card.revenueTuck ? revenueBonus(card.revenueTuck) : null;
   const placed = !!(top.signals || top.orbiter || top.lifeTrace);
-  // Gains de la moitié basse ; une trace de vie rapporte en plus le bonus de l'emplacement Découverte où elle est posée
-  const gains: Bonus = top.lifeTrace ? { ...card.bottom, pv: (card.bottom.pv ?? 0) + (RIGHT_DISCOVERY_BONUS.pv ?? 0), media: (card.bottom.media ?? 0) + (RIGHT_DISCOVERY_BONUS.media ?? 0) } : card.bottom;
   const face = (
     <button type="button" className={`card-face large seti-quickstart-face${revenueClass ? ` revenue-${revenueClass}` : ''}${selected ? ' selected' : ''}`}
       onClick={onClick} disabled={!onClick} aria-pressed={selected} aria-label={`Carte Démarrage rapide ${card.id}`} data-card-id={card.id}>
@@ -213,7 +205,7 @@ export const QuickStartFace: React.FC<{ card: QuickStartCard; selected?: boolean
           <span className="seti-quickstart-sentence">
             Augmentez vos <ResourceIcon kind="revenue" size={20} /> avec cette carte (et gagnez immédiatement <BonusIcons bonus={revenue} size={20} empty={null} />).
           </span>
-        ) : <BonusIcons bonus={gains} size={30} empty={null} />}
+        ) : <BonusIcons bonus={card.bottom} size={30} empty={null} />}
       </span>
       <span className="seti-quickstart-number">{card.id}</span>
       {revenue && (

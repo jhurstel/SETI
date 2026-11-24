@@ -60,13 +60,14 @@ describe('Marqueurs neutres et poses de départ (extension)', () => {
     expect(ProbeSystem.placeStartOrbiter(game, P1, 'pluton').updatedGame).toBe(game);
   });
 
-  test('traces de départ : le joueur gagne le bonus de l\'emplacement Découverte du plateau de droite, pas le neutre', () => {
+  test("traces de départ : sur l'emplacement Découverte du plateau de droite, sans son bonus (joueur comme neutre)", () => {
     const score = getPlayer(game, P1).score;
-    const own = AgencySystem.placeTop(game, P1, { lifeTrace: LifeTraceType.RED }, 'seq');
+    const own = AgencySystem.placeTop(game, P1, { lifeTrace: LifeTraceType.RED });
     const right = own.updatedGame.board.alienBoards[1];
     expect(right.lifeTraces.filter(t => t.playerId === P1 && t.type === LifeTraceType.RED)).toHaveLength(1);
-    expect(getPlayer(own.updatedGame, P1).score).toBe(score + (game.board.alienBoards[1].firstBonus.pv ?? 0));
-    const neutral = AgencySystem.placeTop(game, NEUTRAL_ID, { lifeTrace: LifeTraceType.YELLOW, signals: { sector: SectorType.SIRIUS, amount: 1 }, orbiter: 'jupiter' }, '');
+    expect(getPlayer(own.updatedGame, P1).score).toBe(score);
+    expect(own.messages).toEqual(['trace Rouge']);
+    const neutral = AgencySystem.placeTop(game, NEUTRAL_ID, { lifeTrace: LifeTraceType.YELLOW, signals: { sector: SectorType.SIRIUS, amount: 1 }, orbiter: 'jupiter' });
     expect(neutral.updatedGame.board.alienBoards[1].lifeTraces).toEqual([expect.objectContaining({ playerId: NEUTRAL_ID, type: LifeTraceType.YELLOW })]);
     expect(neutral.messages).toHaveLength(3);
   });
