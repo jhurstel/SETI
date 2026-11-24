@@ -8,7 +8,8 @@ import './HistoryBoardUI.css';
 import { ResourceSystem } from '../systems/ResourceSystem';
 import { ResourceIcon, ResourceIconKind, LifeTraceIcon, AnyLifeTraceIcon, VictoryPointsIcon, ActionHexIcon, RotationChevronIcon, ROTATION_CHEVRON_COLORS } from './components/GameIcons';
 import { LifeTraceColor } from './styles/lifeTraceColors';
-import { ReservationIcon, AnyTechIcon } from './components/ObjectiveSymbol';
+import { ReservationIcon, AnyTechIcon, OrbiterIcon } from './components/ObjectiveSymbol';
+import { AgencyFace, QuickStartFace } from './components/AgencyFace';
 import { Repeated, SectorSignalIcon } from './components/BonusIcons';
 import { PLAYER_NAME, PLAYER_NAME_PART, textFor } from '../core/historyText';
 import { maskText } from '../tutorial/unlock';
@@ -20,7 +21,7 @@ const RESOURCE_ICON_KINDS: Record<string, ResourceIconKind> = { CREDIT: 'credit'
 // Traces de vie (« 2 Traces Jaunes », « 1 trace de vie rouge », « 1 trace de vie (Rouge) », « 1 trace de vie (quelconque) »)
 const LIFE_TRACE_PATTERN = /[Tt]races? (?:de vie )?(?:\((?:[Rr]ouges?|[Jj]aunes?|[Bb]leu(?:es?|s)?|[Qq]uelconques?)\)|[Rr]ouges?|[Jj]aunes?|[Bb]leu(?:es?|s)?)/;
 // Signal d'une couleur de secteur (« marque un signal Jaune dans le secteur … ») et anneau qui tourne (« Système Solaire (Rouge) »)
-const SIGNAL_PATTERN = /[Ss]ignal (?:Rouge|Jaune|Bleu|Noir|Oumuamua)/;
+const SIGNAL_PATTERN = /(?:[Ss]ignaux|[Ss]ignal) (?:Rouge|Jaune|Bleu|Noir|Oumuamua)/;
 const ROTATION_PATTERN = /\((?:Bleu|Rouge|Jaune)\)/;
 const lifeTraceColor = (text: string): LifeTraceColor | undefined => /rouge/i.test(text) ? 'red' : /jaune/i.test(text) ? 'yellow' : /bleu/i.test(text) ? 'blue' : undefined;
 // Autres gains dessinés avec leur symbole du livret, après une quantité (« obtient 2 déplacements gratuits », « 1 Token »,
@@ -30,6 +31,7 @@ const SYMBOL_ICONS: { label: string; plural: string; pattern: RegExp; icon: (amo
     { label: 'Token', plural: 'Tokens', pattern: /[Tt]okens?/, icon: amount => <ResourceIcon kind="token" amount={amount} size={15} /> },
     { label: 'Carte Alien', plural: 'Cartes Alien', pattern: /[Cc]artes? Alien/, icon: amount => <ResourceIcon kind="alienCard" amount={amount} size={15} /> },
     { label: 'Atterrissage', plural: 'Atterrissages', pattern: /[Aa]tterrissages?|[Aa]tterrisseurs?/, icon: amount => <Repeated amount={amount ?? 1}><ActionHexIcon kind="land" size={15} /></Repeated> },
+    { label: 'Orbiteur', plural: 'Orbiteurs', pattern: /[Oo]rbiteurs?/, icon: amount => <Repeated amount={amount ?? 1}><OrbiterIcon size={15} /></Repeated> },
 ];
 const matchesWhole = (pattern: RegExp, text: string) => new RegExp(`^(?:${pattern.source})$`).test(text);
 
@@ -139,7 +141,7 @@ export const HistoryList: React.FC<Pick<HistoryBoardUIProps, 'historyLog' | 'gam
         // « 2 Traces rouges », « 2 Réservations » : l'icône est répétée
         const iconKeys = ['PV', 'RESERVATION', 'SONDE', 'TECH', ...Object.keys(RESOURCE_ICON_KINDS)];
         const amounts: (number | undefined)[] = parts.map((part, index) => {
-            const takesAmount = index > 0 && (matchesWhole(LIFE_TRACE_PATTERN, part)
+            const takesAmount = index > 0 && (matchesWhole(LIFE_TRACE_PATTERN, part) || matchesWhole(SIGNAL_PATTERN, part)
                 || SYMBOL_ICONS.some(s => matchesWhole(s.pattern, part))
                 || iconKeys.some(key => new RegExp(`^${ResourceSystem.RESOURCE_CONFIG[key].regex.source}$`).test(part)));
             const amount = takesAmount ? parts[index - 1].match(/(\d+)\s*$/) : null;
@@ -167,6 +169,25 @@ export const HistoryList: React.FC<Pick<HistoryBoardUIProps, 'historyLog' | 'gam
                             onMouseLeave={() => setActiveTooltip(null)}
                         >
                             "<CardNameText name={card.name} />"
+                        </span>
+                    );
+                }
+
+                // Extension : agence (par son nom) ou carte Démarrage rapide (par son numéro), dessinée en grand au survol
+                const agency = game.expansion?.agencies.find(a => a.name === name);
+                const quickStart = agency ? undefined : game.expansion?.quickStartCatalog.find(q => q.id === name);
+                if (agency || quickStart) {
+                    return (
+                        <span
+                            key={index}
+                            className="seti-history-card-ref"
+                            onMouseEnter={(e) => {
+                                const rect = e.currentTarget.getBoundingClientRect();
+                                setActiveTooltip({ content: agency ? <AgencyFace agency={agency} /> : <QuickStartFace card={quickStart!} />, rect });
+                            }}
+                            onMouseLeave={() => setActiveTooltip(null)}
+                        >
+                            "{name}"
                         </span>
                     );
                 }
@@ -218,8 +239,9 @@ export const HistoryList: React.FC<Pick<HistoryBoardUIProps, 'historyLog' | 'gam
                 return <span key={index} className="seti-history-resource-icon" onMouseEnter={(e) => setActiveTooltip({ content: amounts[index] !== undefined ? `${amounts[index]} ${part}` : part, rect: e.currentTarget.getBoundingClientRect() })} onMouseLeave={() => setActiveTooltip(null)}><Repeated amount={amounts[index] ?? 1}>{color ? <LifeTraceIcon color={color} size={15} /> : <AnyLifeTraceIcon size={15} />}</Repeated></span>;
             }
             if (matchesWhole(SIGNAL_PATTERN, part)) {
-                const sector = part.replace(/^[Ss]ignal /, '') as SectorType;
-                return <span key={index} className="seti-history-resource-icon" onMouseEnter={(e) => setActiveTooltip({ content: `Signal ${sector}`, rect: e.currentTarget.getBoundingClientRect() })} onMouseLeave={() => setActiveTooltip(null)}><SectorSignalIcon sector={sector} size={15} /></span>;
+                const sector = part.replace(/^[Ss]igna(?:l|ux) /, '') as SectorType;
+                const count = amounts[index];
+                return <span key={index} className="seti-history-resource-icon" onMouseEnter={(e) => setActiveTooltip({ content: count && count > 1 ? `${count} Signaux ${sector}` : `Signal ${sector}`, rect: e.currentTarget.getBoundingClientRect() })} onMouseLeave={() => setActiveTooltip(null)}><Repeated amount={count ?? 1}><SectorSignalIcon sector={sector} size={15} /></Repeated></span>;
             }
             if (matchesWhole(ROTATION_PATTERN, part) && /Système Solaire $/.test(parts[index - 1] ?? '')) {
                 const ring = part.slice(1, -1);

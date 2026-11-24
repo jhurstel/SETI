@@ -79,7 +79,7 @@ export class AgencySystem {
       for (const card of neutral) {
         const res = this.placeTop(current, NEUTRAL_ID, card.top);
         current = res.updatedGame;
-        logs.push(`Démarrage rapide neutre ${card.id} : ${res.messages.join(', ') || 'rien à poser'}`);
+        logs.push(`Démarrage rapide neutre "${card.id}" : ${res.messages.join(', ') || 'rien à poser'}`);
       }
       Object.assign(game, { board: current.board, species: current.species });
     }
@@ -151,7 +151,7 @@ export class AgencySystem {
         const tile = updatedGame.board.objectiveTiles.find(t => t.category === ObjectiveCategory.MISSION)!;
         tile.lastMarkers = [...(tile.lastMarkers ?? []), playerId];
       }
-      historyEntries.push({ message: `choisit l'agence <strong>${agency.name}</strong>`, playerId, sequenceId });
+      historyEntries.push({ message: `choisit l'agence "${agency.name}"`, playerId, sequenceId });
 
       for (const quickStartId of chosen.quickStartIds) {
         const card = this.quickStart(updatedGame, quickStartId)!;
@@ -165,7 +165,7 @@ export class AgencySystem {
         newPendingInteractions.push(...res.newPendingInteractions);
         const tucked = card.revenueTuck ? this.tuckRevenue(requirePlayer(updatedGame, playerId), card.revenueTuck) : undefined;
         const gains = [...top.messages, ...res.logs, ...(tucked ? [tucked] : [])];
-        historyEntries.push({ message: `utilise Démarrage rapide ${card.id}${gains.length ? ` : ${gains.join(', ')}` : ''}`, playerId, sequenceId });
+        historyEntries.push({ message: `utilise la carte Démarrage rapide "${card.id}"${gains.length ? ` : ${gains.join(', ')}` : ''}`, playerId, sequenceId });
         historyEntries.push(...top.historyEntries, ...res.historyEntries);
       }
 

@@ -76,7 +76,7 @@ describe("Mise en place de l'extension", () => {
     let current = res.game;
     current.players.forEach(p => expect(p.agency).toBeDefined());
     expect(res.entries.some(e => e.message.includes("choisit l'agence"))).toBe(true);
-    expect(res.entries.some(e => e.message.startsWith('utilise Démarrage rapide Q.'))).toBe(true);
+    expect(res.entries.some(e => e.message.startsWith('utilise la carte Démarrage rapide "Q.'))).toBe(true);
     // Réservations : celles de l'agence, pour chaque joueur à son tour (robots par AITurn)
     for (let guard = 0; guard < 20 && current.phase === GamePhase.SETUP; guard++) {
       const player = current.players[current.currentPlayerIndex];
@@ -109,7 +109,7 @@ describe("Mise en place de l'extension", () => {
     const after = getPlayer(res.game, 'player_0');
     expect(after.revenueData).toBe(revenueData + 1);
     expect(after.data).toBeGreaterThanOrEqual(data + 1);
-    const entry = res.entries.find(e => e.message.startsWith('utilise Démarrage rapide Q.20'))!;
+    const entry = res.entries.find(e => e.message.startsWith('utilise la carte Démarrage rapide "Q.20"'))!;
     expect(entry.message).toContain('orbiteur autour de Neptune');
     expect(entry.message).toContain('revenu +1');
   });
