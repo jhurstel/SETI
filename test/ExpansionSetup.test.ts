@@ -76,7 +76,7 @@ describe("Mise en place de l'extension", () => {
     let current = res.game;
     current.players.forEach(p => expect(p.agency).toBeDefined());
     expect(res.entries.some(e => e.message.includes("choisit l'agence"))).toBe(true);
-    expect(res.entries.some(e => e.message.includes('résout la carte Démarrage rapide'))).toBe(true);
+    expect(res.entries.some(e => e.message.startsWith('utilise Démarrage rapide Q.'))).toBe(true);
     // Réservations : celles de l'agence, pour chaque joueur à son tour (robots par AITurn)
     for (let guard = 0; guard < 20 && current.phase === GamePhase.SETUP; guard++) {
       const player = current.players[current.currentPlayerIndex];
@@ -94,6 +94,24 @@ describe("Mise en place de l'extension", () => {
       expect(p.reservedCards).toHaveLength(agency.reservations);
       expect(p.revenueCredits).toBeGreaterThanOrEqual(agency.revenue.credits ?? 0);
     });
+  });
+
+  test("carte Démarrage rapide à revenu glissé (Q.20) : revenu augmenté et ressource gagnée aussitôt ; historique court", async () => {
+    const game = await newExpansionGame(HUMAN_AND_ROBOT);
+    const human = getPlayer(game, 'player_0');
+    human.setupOffer = { ...human.setupOffer!, quickStartIds: ['Q.20', 'Q.16', human.setupOffer!.quickStartIds[2]] };
+    const data = human.data;
+    const revenueData = human.revenueData ?? 0;
+    const before = cloneGame(game);
+    const res = GameSession.dispatch(game, 'player_0', { type: 'SETUP_CHOICE', agencyId: human.setupOffer!.agencyIds[0], quickStartIds: ['Q.20', 'Q.16'] });
+    expect(res.error).toBeUndefined();
+    expect(game).toEqual(before);
+    const after = getPlayer(res.game, 'player_0');
+    expect(after.revenueData).toBe(revenueData + 1);
+    expect(after.data).toBeGreaterThanOrEqual(data + 1);
+    const entry = res.entries.find(e => e.message.startsWith('utilise Démarrage rapide Q.20'))!;
+    expect(entry.message).toContain('orbiteur autour de Neptune');
+    expect(entry.message).toContain('revenu +1');
   });
 
   test("robot : il attend la résolution de la mise en place avant de réserver", async () => {

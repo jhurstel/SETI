@@ -6,7 +6,7 @@ import { CardSystem } from '../../systems/CardSystem';
 import { ProbeSystem } from '../../systems/ProbeSystem';
 import { ScanSystem } from '../../systems/ScanSystem';
 import { TechnologySystem } from '../../systems/TechnologySystem';
-import { XENOLAB_TILES } from '../../core/agencyRules';
+import { rewardSlotsOf, XENOLAB_TILES } from '../../core/agencyRules';
 import { AgencyFace } from '../components/AgencyFace';
 import { BonusIcons } from '../components/BonusIcons';
 import { ChoiceModal, ChoiceOption } from '../modals/ChoiceModal';
@@ -54,6 +54,17 @@ export const PlayerAgency: React.FC<{
   const close = () => { setChoosing(null); setHandCardId(undefined); };
   const hand = CardSystem.getHandCards(player);
   const mainDone = player.hasPerformedMainAction;
+  // Mission de l'agence : emplacements recouverts (marqueur du joueur), réalisables (halo, clic = recouvrir)
+  const claimable = AgencySystem.claimableSlots(game, player.id).map(slot => slot.key);
+  const slotStates = rewardSlotsOf(agency).map(slot => {
+    const fulfillable = canAct && claimable.includes(slot.key);
+    return {
+      completed: (state.rewardSlots ?? []).includes(slot.key),
+      fulfillable,
+      markerColor: player.color,
+      onClick: fulfillable ? () => onCommand({ type: 'CLAIM_AGENCY_SLOT', slot: slot.key }) : undefined,
+    };
+  });
   const xenolabCheck = (tile: XenolabTile) => {
     switch (XENOLAB_TILES[tile].action) {
       case 'launch': return ProbeSystem.canLaunchProbe(game, player.id, true, false, true).canLaunch;
@@ -67,10 +78,8 @@ export const PlayerAgency: React.FC<{
       <div className="seti-player-section-title">Agence</div>
       <AgencyFace agency={agency} compact actionUsed={state.actionUsed}
         onAction={canAct ? startAction : undefined}
-        actionDisabledReason={canAct && !actionCheck.canUse && !state.actionUsed ? actionCheck.reason : undefined}>
-        {(state.rewardSlots?.length ?? 0) > 0 && (
-          <div className="seti-agency-row"><span className="seti-agency-label">Marqués</span><span>{state.rewardSlots!.join(', ')}</span></div>
-        )}
+        actionDisabledReason={canAct && !actionCheck.canUse && !state.actionUsed ? actionCheck.reason : undefined}
+        slotStates={slotStates}>
         {state.xenolabActive && (
           <div className="seti-agency-tiles">
             {(Object.keys(XENOLAB_TILES) as XenolabTile[]).map(tile => {

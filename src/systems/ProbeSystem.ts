@@ -1327,7 +1327,7 @@ export class ProbeSystem {
     };
     planet.orbiters.push(probe);
     updatedGame.players.find(p => p.id === ownerId)?.probes.push(probe);
-    return { updatedGame, message: `place un orbiteur autour de ${planet.name} (sans récompense)` };
+    return { updatedGame, message: `orbiteur autour de ${planet.name}` };
   }
 
   static hasPresenceOnPlanet(game: Game, playerId: string, planetId: string): boolean {

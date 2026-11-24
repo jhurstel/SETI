@@ -57,8 +57,7 @@ export const SpeciesCardGlossary: React.FC<{ species: string }> = ({ species }) 
 /** Matériel de l'extension, chargé une fois */
 let expansionMaterial: Promise<{ agencies: Agency[]; quickStarts: QuickStartCard[] }> | null = null;
 
-/** Planche des agences et des cartes Démarrage rapide de l'extension (documentation, {{agences}}) */
-export const AgencyGlossary: React.FC = () => {
+const useExpansionMaterial = () => {
   const [material, setMaterial] = useState<{ agencies: Agency[]; quickStarts: QuickStartCard[] } | null>(null);
   useEffect(() => {
     let alive = true;
@@ -66,11 +65,19 @@ export const AgencyGlossary: React.FC = () => {
     expansionMaterial.then(loaded => { if (alive) setMaterial(loaded); });
     return () => { alive = false; };
   }, []);
+  return material;
+};
+
+/** Planche des agences de l'extension (documentation 3.6, {{agences}}) */
+export const AgencyGlossary: React.FC = () => {
+  const material = useExpansionMaterial();
   if (!material) return <div className="seti-glossary-text">Chargement des agences…</div>;
-  return (
-    <div className="seti-glossary">
-      <div className="seti-card-plate">{material.agencies.map(agency => <AgencyFace key={agency.id} agency={agency} />)}</div>
-      <div className="seti-card-plate">{material.quickStarts.map(card => <QuickStartFace key={card.id} card={card} />)}</div>
-    </div>
-  );
+  return <div className="seti-glossary"><div className="seti-card-plate">{material.agencies.map(agency => <AgencyFace key={agency.id} agency={agency} />)}</div></div>;
+};
+
+/** Planche des cartes Démarrage rapide de l'extension (documentation 3.7, {{demarrage-rapide}}) */
+export const QuickStartGlossary: React.FC = () => {
+  const material = useExpansionMaterial();
+  if (!material) return <div className="seti-glossary-text">Chargement des cartes…</div>;
+  return <div className="seti-glossary"><div className="seti-card-plate">{material.quickStarts.map(card => <QuickStartFace key={card.id} card={card} />)}</div></div>;
 };

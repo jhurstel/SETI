@@ -26,7 +26,7 @@ describe('SetupChoiceModal (mise en place de l\'extension)', () => {
     const agencyName = game.expansion!.agencies.find(a => a.id === offer.agencyIds[1])!.name;
     fireEvent.click(screen.getByText(agencyName).closest('button')!);
     const quickStarts = offer.quickStartIds.map(id => game.expansion!.quickStartCatalog.find(c => c.id === id)!);
-    const button = (index: number) => screen.getAllByText(quickStarts[index].name)[0].closest('button')!;
+    const button = (index: number) => screen.getByLabelText(`Carte Démarrage rapide ${quickStarts[index].id}`);
     fireEvent.click(button(0));
     fireEvent.click(button(1));
     fireEvent.click(button(2));

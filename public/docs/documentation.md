@@ -203,11 +203,10 @@ Une tuile par bonus possible, toutes de même taille sur une ligne. Même fenêt
 - **Mission déclenchée** pendant le tour d'un autre joueur : le cercle à recouvrir (un seul, avec sa récompense en symboles), ou le cercle barré pour ne pas en profiter (voir 2.5).
 - **Tuile à prendre** : les options déjà prises par un autre joueur sont grisées, avec son nom dans l'infobulle.
 
-#### Extension : mise en place, jeton Signal, glyphes
+#### Extension : mise en place, jeton Signal
 
 - **Mise en place** : gardez 1 agence parmi 2 et 2 cartes Démarrage rapide parmi 3 (haut de la carte : posé sans récompense ; bas : gagné), en voyant vos 4 cartes ; **Voir le plateau** montre les marqueurs neutres à 2 joueurs. **Valider** n'est actif qu'avec un choix complet. Les réservations de l'agence suivent, dans la fenêtre de réservation.
 - **Jeton Signal** : pendant l'action Scanner, une option par carte de la rangée (signal dans le secteur de sa couleur) et « Ne pas utiliser de jeton ».
-- **Glyphes** : une carte Glyphides à choix propose ses deux groupes de symboles ; un symbole non déchiffré est estompé. Le plateau Traduction se trouve au-dessus des pistes des Glyphides : choisissez un de vos jetons, puis un emplacement mis en avant.
 
 #### Confirmations
 
@@ -346,7 +345,6 @@ Option de la partie (Nouvelle partie, Partie en ligne) ; sans elle, rien de ce q
 - **R4** L'**agence** remplace la carte Revenus de départ : ses revenus s'ajoutent à ceux des cartes réservées au début des manches 3, 4 et 5. Sa capacité passive s'applique toute la partie ; son **action gratuite** se joue une fois par manche, pendant votre tour, et redevient disponible avec les revenus.
 - **R5** **À 2 joueurs**, 4 cartes Démarrage rapide sont révélées avant les choix : leurs orbiteurs, signaux et traces sont posés en **couleur neutre** (gris), leur moitié basse est ignorée. Un signal neutre compte comme celui d'un autre joueur pour la majorité, mais le neutre ne couvre jamais un secteur ; s'il est 2ᵉ, un marqueur neutre reste en 1ʳᵉ position. Au plus 2 marqueurs neutres par secteur. Un orbiteur neutre prend la place du premier orbiteur.
 - **R6** **Jeton Signal** : pendant une action Scanner (ou un effet « Scan » de carte), défaussez-en au plus 2 : chacun défausse une carte de plus de la rangée et marque un signal dans le secteur de sa couleur. La rangée n'est réapprovisionnée qu'à la fin de l'action.
-- **R7** Les **Glyphides** (3.5) rejoignent les espèces tirées au sort.
 
 ## 3. Glossaire
 
@@ -443,6 +441,7 @@ Espèce de l'extension Agences spatiales : elle n'est tirée que dans une partie
 - **R4** **Plateau Traduction** : 7 emplacements (4 en bas, 3 en haut), chacun avec une ressource tirée au sort ; un emplacement du haut s'ouvre quand les deux du bas sous lui sont occupés ; chaque symbole n'y figure qu'une fois. **Déchiffrer** (action gratuite) : poser un de ses jetons sur un emplacement libre et gagner sa ressource. Le symbole est alors déchiffré pour tous.
 - **R5** Un symbole Glyphe sur une carte rapporte la ressource de l'emplacement où il est déchiffré, rien sinon (jamais de jeton).
 - **R6** Fin de partie : les jetons non posés forment des séries de symboles différents ; chaque série rapporte 1, 3, 5, 8, 11, 15 ou 20 PV pour 1 à 7 symboles.
+- **R7** Fenêtres : une carte Glyphides à choix propose ses deux groupes de symboles ; un symbole non déchiffré est estompé. Le plateau Traduction se trouve au-dessus des pistes des Glyphides : choisissez un de vos jetons, puis un emplacement mis en avant.
 
 {{symboles-espece:Glyphides}}
 
@@ -450,15 +449,21 @@ Espèce de l'extension Agences spatiales : elle n'est tirée que dans une partie
 
 ### 3.6 Agences
 
-Extension Agences spatiales : les 11 agences (numéro en haut à droite), puis les 21 cartes Démarrage rapide. Précisions :
+Extension Agences spatiales : les 11 agences (numéro en haut à droite). Le symbole à gauche de la capacité passive la résume. Précisions :
 
 - **Orbital Dynamics** : son action fait avancer jusqu'à 2 sondes différentes d'une case chacune.
 - **Fenwick Research Center** : 1 Média pour une carte (rangée ou pioche) dont l'action gratuite s'applique aussitôt.
 - **Turing Systems** : l'amélioration empruntée vaut jusqu'à la fin du tour, sans la récompense de la technologie.
-- **Cosmos Strategy Group** et **Helion Assembly** : leurs emplacements Récompense se marquent une fois chacun (couleur du signal de la carte jouée en action principale, noir : tous ; catégorie de la technologie recherchée) jusqu'à ce que l'action de l'agence les libère. Ce ne sont pas des missions : un même déclencheur peut marquer un emplacement et une mission.
+- **Cosmos Strategy Group** et **Helion Assembly** : leurs emplacements Récompense sont des missions déclenchables, dessinées comme celles des cartes. Le déclencheur (couleur du signal de la carte jouée en action principale, ou catégorie de la technologie recherchée) rend l'emplacement réalisable : son cercle s'entoure de vert, cliquez dessus pour le recouvrir et gagner sa récompense (action gratuite). Une carte au signal noir déclenche les trois emplacements, mais vous n'en recouvrez qu'un. Passer ou finir son tour avec un emplacement réalisable demande confirmation. L'action de l'agence libère les emplacements recouverts.
 - **Helion Assembly** : la technologie posée à côté du plateau compte toujours comme acquise, sans sa capacité ; vous réservez une carte de votre main.
 - **Mission Relay** : un marqueur occupe d'office le dernier emplacement de la tuile objectif Missions.
 - **Xenolab** : pas d'action gratuite par manche ; chaque tuile active rend une action principale moins chère (lancer : 1 Crédit, scanner : 2 Énergies, rechercher : 4 Médias), puis passe sur sa face inactive jusqu'à votre prochaine trace de vie bleue, jaune ou rouge.
 - **Futurespan Institute** : une seule carte préparée à la fois, hors de votre main ; le jeton avance de 15, 25, 35 ou 45 cases selon son coût et apparaît sur la piste de score. La carte se joue gratuitement en action principale quand votre score atteint le jeton.
 
 {{agences}}
+
+### 3.7 Cartes Démarrage Rapide
+
+Extension Agences spatiales : les 21 cartes. En haut, sur la Terre vue de l'espace, ce qui est posé sans récompense (signaux dans le secteur de l'étoile, orbiteur sur la planète, trace de vie) ; en bas, ce qui est gagné. Q.20 et Q.21 se glissent sous vos revenus (coin inférieur droit) et donnent aussitôt leur ressource.
+
+{{demarrage-rapide}}

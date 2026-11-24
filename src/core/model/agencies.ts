@@ -41,6 +41,11 @@ export interface AgencyState {
   actionUsed: boolean;
   /** Emplacements Récompense marqués (Helion Assembly, Cosmos Strategy Group) */
   rewardSlots?: string[];
+  /**
+   * Emplacements Récompense déclenchés, pas encore recouverts (mission déclenchable de l'agence) : `trigger` regroupe ceux
+   * d'un même déclencheur (carte noire : les trois couleurs), dont un seul peut être recouvert (FAQ Q28)
+   */
+  triggeredSlots?: { key: string; trigger: string }[];
   /** Tuiles Xenolab sur leur face active */
   xenolabActive?: XenolabTile[];
   /** Jeton Futurespan : sa case sur la piste de score (absent : en réserve) et la carte préparée */

@@ -41,8 +41,9 @@ export class PlayCardAction extends BaseAction {
         // Agence (extension) : carte jouée en action principale
         const updatedGame = cloneGame(result.updatedGame);
         const agencyGain = AgencySystem.onPlayCard(updatedGame, requirePlayer(updatedGame, this.playerId), card);
-        if (agencyGain.texts.length === 0) return updatedGame;
         const sequenceId = this.historyEntries[0]?.sequenceId;
+        if (agencyGain.triggered) this.historyEntries.push({ message: "déclenche une mission d'agence à recouvrir", playerId: this.playerId, sequenceId });
+        if (agencyGain.texts.length === 0) return updatedGame;
         const res = ResourceSystem.processBonuses(agencyGain.bonus, updatedGame, this.playerId, 'agency', sequenceId ?? '');
         this.historyEntries.push({ message: `${res.logs.join(', ')} (${agencyGain.texts.join(', ')})`, playerId: this.playerId, sequenceId });
         this.newPendingInteractions.push(...res.newPendingInteractions);

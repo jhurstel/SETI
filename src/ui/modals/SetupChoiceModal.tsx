@@ -47,7 +47,7 @@ export const SetupChoiceModal: React.FC<{
         </div>
       </div>
       <div className="seti-setup-section">
-        <div className="seti-setup-section-title">Cartes Démarrage rapide (haut : posé sans récompense ; bas : gagné)</div>
+        <div className="seti-setup-section-title">Cartes Démarrage Rapide</div>
         <div className="seti-setup-row">
           {offer.quickStartIds.map(id => {
             const card = AgencySystem.quickStart(game, id);

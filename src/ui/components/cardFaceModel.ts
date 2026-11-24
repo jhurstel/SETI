@@ -422,7 +422,7 @@ const SIGNAL_WORD_COLORS: Partial<Record<string, FaceColor>> = { rouge: 'red', j
  * atterrisseurs et jetons Mascamites deviennent les symboles du glossaire ; le reste reste en mots
  */
 export function richText(value: string): ConditionSymbol[] {
-  const pattern = /\n|\b(\d+|une?|chaque)\s+Signa(?:l|ux)\b(?:\s+dans un secteur (Rouge|Jaune|Bleu|Noir)\b)?|(\d+)\s*(PVs?|Données?|Médias?|Crédits?|[EÉ]nergies?|Cartes?|Pioches?|Déplacements?|Atterrissages?|Tokens?)\b|(?:(\d+|une?)\s+)?Traces? de Vie(?:\s+(Rouges?|Jaunes?|Bleue?s?))?|\b(orbiteurs?|atterrisseurs?)\b|(?:jetons|spécimen|specimen)s? Mascamites?/gi;
+  const pattern = /\n|\b(\d+|une?|chaque)\s+Signa(?:l|ux)\b(?:\s+dans un secteur (Rouge|Jaune|Bleu|Noir)\b)?|(\d+)\s*(PVs?|Jetons? signal|Données?|Médias?|Crédits?|[EÉ]nergies?|Cartes?|Pioches?|Déplacements?|Atterrissages?|Tokens?)\b|(?:(\d+|une?)\s+)?Traces? de Vie(?:\s+(Rouges?|Jaunes?|Bleue?s?))?|\b(orbiteurs?|atterrisseurs?)\b|(?:jetons|spécimen|specimen)s? Mascamites?/gi;
   const symbols: ConditionSymbol[] = [];
   let last = 0;
   for (const match of value.matchAll(pattern)) {
@@ -446,7 +446,7 @@ export function richText(value: string): ConditionSymbol[] {
     } else if (resource) {
       const n = Number(amount);
       const key = resource.toLowerCase();
-      const bonus: Bonus = key.startsWith('pv') ? { pv: n } : key.startsWith('donn') ? { data: n } : key.startsWith('méd') ? { media: n }
+      const bonus: Bonus = key.startsWith('pv') ? { pv: n } : key.startsWith('jeton') ? { signalToken: n } : key.startsWith('donn') ? { data: n } : key.startsWith('méd') ? { media: n }
         : key.startsWith('créd') ? { credits: n } : /^[eé]ner/.test(key) ? { energy: n } : key.startsWith('pioch') ? { card: n }
         : key.startsWith('carte') ? { anycard: n } : key.startsWith('dépl') ? { movements: n } : key.startsWith('atter') ? { landing: n } : { token: n };
       symbols.push({ kind: 'bonus', bonus });

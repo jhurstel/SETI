@@ -48,4 +48,21 @@ describe("PlayerAgency (agence sur le plateau du joueur)", () => {
     fireEvent.click(document.querySelectorAll('.seti-choice-card-tile')[0]);
     expect(onCommand).toHaveBeenCalledWith({ type: 'PREPARE_CARD', cardId: player.cards[0].id });
   });
+
+  test("mission de l'agence (Cosmos) : cercle réalisable entouré, clic = recouvrir ; cercle recouvert sans clic", async () => {
+    const game = await expansionGame();
+    const player = { ...game.players[0], agency: { id: 'agency-6', actionUsed: false, rewardSlots: ['yellow'], triggeredSlots: [{ key: 'red', trigger: 't' }] } };
+    game.players[0] = player;
+    const onCommand = jest.fn();
+    render(<PlayerAgency game={game} player={player} canAct onCommand={onCommand} />);
+    const circles = document.querySelectorAll('.card-face-circle');
+    expect(circles).toHaveLength(3);
+    expect(circles[0].classList.contains('completed')).toBe(true);
+    expect(circles[1].classList.contains('fulfillable')).toBe(true);
+    expect(circles[2].classList.contains('fulfillable')).toBe(false);
+    fireEvent.click(circles[0]);
+    fireEvent.click(circles[1]);
+    expect(onCommand).toHaveBeenCalledTimes(1);
+    expect(onCommand).toHaveBeenCalledWith({ type: 'CLAIM_AGENCY_SLOT', slot: 'red' });
+  });
 });

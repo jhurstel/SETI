@@ -24,7 +24,7 @@ describe('Marqueurs neutres et poses de départ (extension)', () => {
     const sector = sectorOf(res.updatedGame, SectorType.PROCYON);
     expect(sector.signals.filter(s => s.markedBy === P1)).toHaveLength(2);
     expect(getPlayer(res.updatedGame, P1)).toMatchObject({ data: p1.data, score: p1.score });
-    expect(res.message).toContain('sans récompense');
+    expect(res.message).toContain('dans');
     const neutral = ScanSystem.placeStartSignals(ScanSystem.placeStartSignals(game, NEUTRAL_ID, SectorType.KEPLER, 2).updatedGame, NEUTRAL_ID, SectorType.KEPLER, 1);
     expect(sectorOf(neutral.updatedGame, SectorType.KEPLER).signals.filter(s => s.markedBy === NEUTRAL_ID)).toHaveLength(2);
     expect(ScanSystem.placeStartSignals(game, P1, SectorType.RED, 1).updatedGame).toBe(game);
@@ -74,7 +74,7 @@ describe('Marqueurs neutres et poses de départ (extension)', () => {
   test('revenu glissé par une carte Démarrage rapide : un revenu de plus du type indiqué', () => {
     const player = getPlayer(cloneGame(game), P1);
     const before = { ...player };
-    expect(AgencySystem.tuckRevenue(player, RevenueType.CREDIT)).toBe('revenus +1 Crédit');
+    expect(AgencySystem.tuckRevenue(player, RevenueType.CREDIT)).toBe('revenu +1 Crédit');
     AgencySystem.tuckRevenue(player, RevenueType.ENERGY);
     AgencySystem.tuckRevenue(player, RevenueType.CARD);
     AgencySystem.tuckRevenue(player, RevenueType.MEDIA);

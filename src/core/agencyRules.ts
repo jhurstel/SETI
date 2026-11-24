@@ -2,7 +2,7 @@
  * Capacités passives des agences (extension) qui changent une règle simple : coût d'une action principale, limite de
  * sondes. Pur (lit seulement la partie) : utilisé par les systèmes, les robots et l'interface pour afficher les coûts.
  */
-import { AgencyEffect, Game, GAME_CONSTANTS, Player, XenolabTile } from './types';
+import { Agency, AgencyEffect, Bonus, Game, GAME_CONSTANTS, Player, SectorType, TechnologyCategory, XenolabTile } from './types';
 
 /** Capacité passive `type` de l'agence du joueur (undefined sans agence ou sans cette capacité) */
 export function agencyPassive(game: Game, player: Player, type: string): AgencyEffect | undefined {
@@ -87,4 +87,37 @@ export function xenolabRefusal(player: Player, action: CostedAction): string | u
   const tile = xenolabTileOf(action);
   if (!tile || !player.agency?.xenolabActive) return "Vous n'avez pas de tuile Xenolab pour cette action";
   return xenolabTileActive(player, tile) ? undefined : 'Cette tuile Xenolab est sur sa face inactive';
+}
+
+/**
+ * Emplacement Récompense d'une agence (Cosmos Strategy Group, Helion Assembly) : une mission déclenchable de l'agence.
+ * Son déclencheur (carte jouée d'une couleur de signal, technologie d'une catégorie) le rend réalisable ; le joueur le
+ * recouvre ensuite (action gratuite) pour gagner sa récompense, comme un cercle de mission d'une carte.
+ */
+export interface RewardSlot {
+  key: string;
+  /** Libellé du déclencheur (« jaune », « Exploration ») */
+  label: string;
+  reward: Bonus;
+  /** Déclencheur : couleur de signal de la carte jouée (noir : toutes) ou catégorie de technologie recherchée */
+  trigger: { kind: 'color'; color: SectorType } | { kind: 'tech'; category: TechnologyCategory };
+}
+
+/** Emplacements Récompense de chaque code passif, dans l'ordre de la face */
+export const REWARD_SLOTS: Record<string, RewardSlot[]> = {
+  REWARD_SLOTS_PLAY_COLOR: [
+    { key: 'yellow', label: 'jaune', reward: { credits: 1 }, trigger: { kind: 'color', color: SectorType.YELLOW } },
+    { key: 'red', label: 'rouge', reward: { media: 1 }, trigger: { kind: 'color', color: SectorType.RED } },
+    { key: 'blue', label: 'bleu', reward: { data: 1 }, trigger: { kind: 'color', color: SectorType.BLUE } },
+  ],
+  REWARD_SLOTS_RESEARCH: [
+    { key: 'exploration', label: 'Exploration', reward: { energy: 1 }, trigger: { kind: 'tech', category: TechnologyCategory.EXPLORATION } },
+    { key: 'observation', label: 'Observation', reward: { signalToken: 1 }, trigger: { kind: 'tech', category: TechnologyCategory.OBSERVATION } },
+    { key: 'computing', label: 'Informatique', reward: { data: 1 }, trigger: { kind: 'tech', category: TechnologyCategory.COMPUTING } },
+  ],
+};
+
+/** Emplacements Récompense d'une agence (vide si elle n'en a pas) */
+export function rewardSlotsOf(agency: Agency | undefined): RewardSlot[] {
+  return agency?.passive.flatMap(effect => REWARD_SLOTS[effect.type] ?? []) ?? [];
 }

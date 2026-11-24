@@ -5,6 +5,7 @@ import { GameSession } from '../src/session/GameSession';
 import { AgencySystem } from '../src/systems/AgencySystem';
 import { ProbeSystem } from '../src/systems/ProbeSystem';
 import { TechnologySystem } from '../src/systems/TechnologySystem';
+import { CardSystem } from '../src/systems/CardSystem';
 import { ComputerSystem } from '../src/systems/ComputerSystem';
 import { SpeciesSystem } from '../src/systems/SpeciesSystem';
 import { TurnManager } from '../src/engine/TurnManager';
@@ -155,10 +156,23 @@ describe('Agences (extension)', () => {
     getPlayer(game, P1).credits = 10;
     const played = GameSession.dispatch(game, P1, { type: 'PLAY_CARD', cardId: black.id });
     expect(played.error).toBeUndefined();
-    expect(getPlayer(played.game, P1).agency!.rewardSlots).toEqual(['yellow', 'red', 'blue']);
+    // Carte noire : les trois emplacements deviennent réalisables ensemble, rien n'est gagné d'office
+    expect(played.entries.some(e => e.message.includes("mission d'agence à recouvrir"))).toBe(true);
+    expect(getPlayer(played.game, P1).agency!.rewardSlots ?? []).toEqual([]);
+    expect(AgencySystem.claimableSlots(played.game, P1).map(s => s.key)).toEqual(['yellow', 'red', 'blue']);
+    expect(CardSystem.unclaimedMissionWarning(played.game, P1, 'PASS')).toContain('Cosmos Strategy Group');
     const again = AgencySystem.onPlayCard(played.game, getPlayer(cloneGame(played.game), P1), black);
-    expect(again.texts).toEqual([]);
-    const freed = agencyAction(played.game);
+    expect(again.triggered).toBe(false);
+    // Recouvrir l'emplacement rouge : 1 Média, les deux autres du même déclencheur ne sont plus réalisables
+    const media = getPlayer(played.game, P1).mediaCoverage;
+    const claimed = GameSession.dispatch(played.game, P1, { type: 'CLAIM_AGENCY_SLOT', slot: 'red' });
+    expect(claimed.error).toBeUndefined();
+    expect(getPlayer(claimed.game, P1).mediaCoverage).toBe(media + 1);
+    expect(getPlayer(claimed.game, P1).agency!.rewardSlots).toEqual(['red']);
+    expect(AgencySystem.claimableSlots(claimed.game, P1)).toEqual([]);
+    expect(getPlayer(played.game, P1).agency!.rewardSlots ?? []).toEqual([]);
+    expect(GameSession.dispatch(claimed.game, P1, { type: 'CLAIM_AGENCY_SLOT', slot: 'blue' }).error).toBe('Emplacement Récompense non réalisable');
+    const freed = agencyAction(claimed.game);
     expect(getPlayer(freed.game, P1).agency!.rewardSlots).toEqual([]);
   });
 
@@ -239,11 +253,17 @@ describe('Agences (extension)', () => {
   test('11 Helion Assembly : emplacement Récompense par catégorie ; technologie posée, réservation, emplacements libérés', async () => {
     const game = await agencyGame(11);
     const exploration = TechnologySystem.acquirableTechs(game, P1).find(t => t.type === TechnologyCategory.EXPLORATION)!;
-    const first = TechnologySystem.acquireTechnology(game, P1, exploration);
+    const researched = TechnologySystem.acquireTechnology(game, P1, exploration);
+    expect(AgencySystem.claimableSlots(researched.updatedGame, P1).map(s => s.key)).toEqual(['exploration']);
+    const energyBefore = getPlayer(researched.updatedGame, P1).energy;
+    const claimed = AgencySystem.claimRewardSlot(researched.updatedGame, P1, 'exploration');
+    const first = { updatedGame: claimed.updatedGame };
     expect(getPlayer(first.updatedGame, P1).agency!.rewardSlots).toEqual(['exploration']);
+    expect(getPlayer(first.updatedGame, P1).energy).toBe(energyBefore + 1);
+    expect(claimed.historyEntries[0].message).toContain('mission Exploration accomplie');
     const energy = getPlayer(first.updatedGame, P1).energy;
     const second = AgencySystem.onResearch(first.updatedGame, getPlayer(cloneGame(first.updatedGame), P1), TechnologyCategory.EXPLORATION);
-    expect(second.texts).toEqual([]);
+    expect(second.triggered).toBe(false);
     const parked = agencyAction(first.updatedGame, { techId: exploration.id });
     expect(parked.error).toBeUndefined();
     const player = getPlayer(parked.game, P1);
@@ -301,6 +321,37 @@ describe('Agences (extension)', () => {
       current = step.updatedGame;
     }
     expect(getPlayer(current, P1).hasPerformedMainAction).toBe(true);
+  });
+
+  test('robot : recouvre aussitôt une mission de son agence (Débutant et Avancé), avec la même opération que le joueur', async () => {
+    const { AITurn } = await import('../src/ai/AITurn');
+    for (const level of ['EASY', 'MEDIUM'] as const) {
+      const game = await agencyGame(11);
+      const tech = TechnologySystem.acquirableTechs(game, P1).find(t => t.type === TechnologyCategory.COMPUTING)!;
+      const researched = TechnologySystem.acquireTechnology(game, P1, tech).updatedGame;
+      const robot = getPlayer(researched, P1);
+      robot.type = 'robot';
+      robot.aiDifficulty = level;
+      const data = robot.data;
+      const step = AITurn.playStep(researched);
+      expect(step.kind).toBe('UPDATED');
+      if (step.kind !== 'UPDATED') return;
+      expect(getPlayer(step.updatedGame, P1).agency!.rewardSlots).toEqual(['computing']);
+      expect(getPlayer(step.updatedGame, P1).data).toBe(data + 1);
+      expect(getPlayer(researched, P1).agency!.rewardSlots ?? []).toEqual([]);
+    }
+  });
+
+  test("4 Deep Sky Survey : échange refusé pour une carte absente de la main ou de la rangée", async () => {
+    const game = await agencyGame(4);
+    const handCardId = getPlayer(game, P1).cards[0].id;
+    const rowCardId = game.decks.cardRow[0].id;
+    expect(AgencySystem.canUseAction(game, P1, { handCardId: 'x', rowCardId }).reason).toBe('Carte absente de votre main');
+    expect(AgencySystem.canUseAction(game, P1, { handCardId, rowCardId: 'x' }).reason).toBe('Carte absente de la rangée');
+    expect(AgencySystem.canUseAction(game, P1, { handCardId, rowCardId }).canUse).toBe(true);
+    const emptyRow = cloneGame(game);
+    emptyRow.decks.cardRow = [];
+    expect(AgencySystem.canUseAction(emptyRow, P1).reason).toBe('Nécessite une carte en main et une carte dans la rangée');
   });
 
   test('refus : carte à préparer absente, aucune technologie à emprunter, technologie à poser non disponible', async () => {

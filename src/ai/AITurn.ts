@@ -232,6 +232,7 @@ export class AITurn {
   private static tryFreeAction(game: Game, player: Player): StepResult | null {
     return this.tryMoveCapsuleHome(game, player)
       ?? this.tryClaimMission(game, player)
+      ?? this.tryClaimAgencySlot(game, player)
       ?? this.tryTransferData(game, player)
       ?? this.tryBuyCard(game, player)
       ?? this.tryDiscardForFreeAction(game, player);
@@ -446,7 +447,7 @@ export class AITurn {
    * carte, défausse) si elle rapporte assez.
    */
   private static tryBestFreeAction(game: Game, player: Player): StepResult | null {
-    const sure = this.tryClaimMission(game, player, true, 'triggered') ?? this.tryTransferData(game, player, true);
+    const sure = this.tryClaimMission(game, player, true, 'triggered') ?? this.tryClaimAgencySlot(game, player) ?? this.tryTransferData(game, player, true);
     if (sure) return sure;
 
     const baseline = AIEvaluator.evaluate(game, player.id);
@@ -527,6 +528,19 @@ export class AITurn {
       const sequenceId = res.historyEntries[0]?.sequenceId ?? `ai-agency-${uniqueId()}`;
       return [this.resolvePending(res.updatedGame, player, res.historyEntries, res.newPendingInteractions, sequenceId)];
     });
+  }
+
+  /**
+   * Mission de l'agence (extension) : un emplacement Récompense déclenché est recouvert dès que possible, comme un cercle
+   * de mission déclenché (même opération que le joueur humain) ; un robot stratégique choisit le plus rentable
+   */
+  private static tryClaimAgencySlot(game: Game, player: Player): StepResult | null {
+    const options = AgencySystem.claimableSlots(game, player.id).map(slot => {
+      const res = AgencySystem.claimRewardSlot(game, player.id, slot.key);
+      return this.resolvePending(res.updatedGame, player, res.historyEntries, res.newPendingInteractions, res.historyEntries[0].sequenceId!);
+    });
+    if (!AIBehavior.isStrategic(player)) return options[0] ?? null;
+    return this.pickBest(options, player, -Infinity);
   }
 
   /** Déchiffrement d'un jeton Glyphe (Glyphides) : chaque symbole du joueur sur chaque emplacement permis */

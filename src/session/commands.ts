@@ -30,6 +30,8 @@ export type Command =
   // Extension : action gratuite de l'agence (une fois par manche), préparation d'une carte (Futurespan)
   | { type: 'AGENCY_ACTION'; params?: AgencyActionParams }
   | { type: 'PREPARE_CARD'; cardId: string }
+  // Extension : recouvrir un emplacement Récompense déclenché de l'agence (mission de l'agence)
+  | { type: 'CLAIM_AGENCY_SLOT'; slot: string }
   // Glyphides : déchiffrer un jeton Glyphe sur un emplacement du plateau Traduction
   | { type: 'DECIPHER_GLYPH'; symbol: GlyphSymbol; slotIndex: number }
   // Interaction en cours

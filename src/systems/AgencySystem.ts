@@ -3,7 +3,7 @@
  * marqueurs neutres à 2 joueurs). Les capacités et actions gratuites des agences s'ajoutent ici.
  */
 import { Agency, AgencyActionParams, AgencyState, ObjectiveCategory, Bonus, Card, CardType, FreeActionType, Game, HistoryEntry, InteractionState, LifeTraceLocation, LifeTraceType, Player, QuickStartCard, QuickStartTop, RevenueType, RuleCheck, SectorType, Technology, TechnologyCategory, XenolabTile } from '../core/types';
-import { agencyPassive } from '../core/agencyRules';
+import { agencyPassive, RewardSlot, rewardSlotsOf } from '../core/agencyRules';
 import { handCards } from '../core/hand';
 import { CardSystem } from './CardSystem';
 import { cloneGame } from '../core/cloneGame';
@@ -32,20 +32,6 @@ const CATEGORY_CODES: Record<string, TechnologyCategory> = {
   exploration: TechnologyCategory.EXPLORATION, observation: TechnologyCategory.OBSERVATION, computing: TechnologyCategory.COMPUTING,
 };
 const RESOURCE_KEYS: Record<string, keyof Bonus> = { media: 'media', credit: 'credits', energy: 'energy', data: 'data', card: 'card' };
-
-/** Emplacements Récompense de Helion Assembly : un par catégorie de technologie recherchée */
-const HELION_SLOTS: Partial<Record<TechnologyCategory, { key: string; label: string; reward: Bonus }>> = {
-  [TechnologyCategory.EXPLORATION]: { key: 'exploration', label: 'Exploration', reward: { energy: 1 } },
-  [TechnologyCategory.OBSERVATION]: { key: 'observation', label: 'Observation', reward: { signalToken: 1 } },
-  [TechnologyCategory.COMPUTING]: { key: 'computing', label: 'Informatique', reward: { data: 1 } },
-};
-
-/** Emplacements Récompense de Cosmos Strategy Group : un par couleur de signal de la carte jouée (noir : tous) */
-const COSMOS_SLOTS: Partial<Record<string, { key: string; label: string; reward: Bonus }>> = {
-  [SectorType.YELLOW]: { key: 'yellow', label: 'jaune', reward: { credits: 1 } },
-  [SectorType.RED]: { key: 'red', label: 'rouge', reward: { media: 1 } },
-  [SectorType.BLUE]: { key: 'blue', label: 'bleu', reward: { data: 1 } },
-};
 
 /** Tuile Xenolab réactivée par une trace de vie de chaque couleur */
 const XENOLAB_BY_TRACE: Partial<Record<LifeTraceType, XenolabTile>> = {
@@ -95,7 +81,7 @@ export class AgencySystem {
       for (const card of neutral) {
         const res = this.placeTop(current, NEUTRAL_ID, card.top, '');
         current = res.updatedGame;
-        logs.push(`Démarrage rapide neutre « ${card.name} » : ${res.messages.join(', ') || 'rien à poser'}`);
+        logs.push(`Démarrage rapide neutre ${card.id} : ${res.messages.join(', ') || 'rien à poser'}`);
       }
       Object.assign(game, { board: current.board, species: current.species });
     }
@@ -174,12 +160,14 @@ export class AgencySystem {
         const top = this.placeTop(updatedGame, playerId, card.top, sequenceId);
         updatedGame = top.updatedGame;
         newPendingInteractions.push(...top.newPendingInteractions);
-        const res = ResourceSystem.processBonuses(card.bottom, updatedGame, playerId, 'quickstart', sequenceId);
+        // Revenu glissé sous les revenus : sa ressource est aussi gagnée tout de suite (« et gagnez immédiatement », livret p. 5)
+        const bottom = card.revenueTuck ? { ...card.bottom, ...REVENUE_GAINS[card.revenueTuck] } : card.bottom;
+        const res = ResourceSystem.processBonuses(bottom, updatedGame, playerId, 'quickstart', sequenceId);
         updatedGame = res.updatedGame;
         newPendingInteractions.push(...res.newPendingInteractions);
         const tucked = card.revenueTuck ? this.tuckRevenue(requirePlayer(updatedGame, playerId), card.revenueTuck) : undefined;
         const gains = [...top.messages, ...res.logs, ...(tucked ? [tucked] : [])];
-        historyEntries.push({ message: `résout la carte Démarrage rapide « ${card.name} »${gains.length ? ` : ${gains.join(', ')}` : ''}`, playerId, sequenceId });
+        historyEntries.push({ message: `utilise Démarrage rapide ${card.id}${gains.length ? ` : ${gains.join(', ')}` : ''}`, playerId, sequenceId });
         historyEntries.push(...top.historyEntries, ...res.historyEntries);
       }
 
@@ -187,7 +175,7 @@ export class AgencySystem {
       const start = ResourceSystem.processBonuses(agency.start, updatedGame, playerId, 'agency', sequenceId);
       updatedGame = start.updatedGame;
       newPendingInteractions.push(...start.newPendingInteractions);
-      historyEntries.push({ message: `reçoit les ressources de départ de ${agency.name}${start.logs.length ? ` : ${start.logs.join(', ')}` : ''}`, playerId, sequenceId });
+      historyEntries.push({ message: `reçoit ses ressources de départ${start.logs.length ? ` : ${start.logs.join(', ')}` : ''}`, playerId, sequenceId });
       historyEntries.push(...start.historyEntries);
       const withRevenue = requirePlayer(updatedGame, playerId);
       withRevenue.revenueCredits += agency.revenue.credits ?? 0;
@@ -280,7 +268,7 @@ export class AgencySystem {
       case RevenueType.MEDIA: player.revenueMedia = (player.revenueMedia ?? 0) + 1; break;
       default: player.revenueData = (player.revenueData ?? 0) + 1; break;
     }
-    return `revenus +1 ${revenue}`;
+    return `revenu +1 ${revenue}`;
   }
 
   /**
@@ -305,7 +293,7 @@ export class AgencySystem {
     if (top.lifeTrace) {
       if (ownerId === NEUTRAL_ID) {
         updatedGame = this.placeNeutralTrace(updatedGame, top.lifeTrace);
-        messages.push(`place une trace ${top.lifeTrace} neutre sur le plateau Alien de droite`);
+        messages.push(`trace ${top.lifeTrace}`);
       } else {
         const res = SpeciesSystem.placeLifeTrace(updatedGame, RIGHT_ALIEN_BOARD, top.lifeTrace, ownerId, sequenceId, LifeTraceLocation.TRIANGLE);
         updatedGame = res.updatedGame;
@@ -518,14 +506,67 @@ export class AgencySystem {
   }
 
   // ------------------------------------------------------------------------------------------------------------------
+  // Emplacements Récompense (missions déclenchables de Cosmos Strategy Group et Helion Assembly)
+  // ------------------------------------------------------------------------------------------------------------------
+
+  /**
+   * Déclencheur d'emplacements Récompense : ceux que `matches` retient, ni recouverts ni déjà réalisables, deviennent
+   * réalisables ensemble (un seul pourra être recouvert). Modifie le joueur reçu ; true si au moins un l'est devenu.
+   */
+  private static triggerSlots(game: Game, player: Player, matches: (slot: RewardSlot) => boolean): boolean {
+    if (!player.agency) return false;
+    const state = player.agency;
+    const slots = rewardSlotsOf(this.agencyOf(game, player)).filter(slot => matches(slot)
+      && !(state.rewardSlots ?? []).includes(slot.key) && !(state.triggeredSlots ?? []).some(t => t.key === slot.key));
+    if (slots.length === 0) return false;
+    const trigger = uniqueId();
+    player.agency = { ...state, triggeredSlots: [...(state.triggeredSlots ?? []), ...slots.map(slot => ({ key: slot.key, trigger }))] };
+    return true;
+  }
+
+  /** Emplacements Récompense que le joueur peut recouvrir maintenant (déclenchés, pas encore recouverts) */
+  static claimableSlots(game: Game, playerId: string): RewardSlot[] {
+    const player = requirePlayer(game, playerId);
+    const triggered = player.agency?.triggeredSlots ?? [];
+    return rewardSlotsOf(this.agencyOf(game, player)).filter(slot => triggered.some(t => t.key === slot.key)
+      && !(player.agency!.rewardSlots ?? []).includes(slot.key));
+  }
+
+  /**
+   * Recouvrir un emplacement Récompense déclenché (action gratuite) : sa récompense est gagnée, les autres emplacements du
+   * même déclencheur cessent d'être réalisables
+   */
+  static claimRewardSlot(game: Game, playerId: string, key: string): SetupResult & { error?: string } {
+    const slot = this.claimableSlots(game, playerId).find(s => s.key === key);
+    if (!slot) return { updatedGame: game, historyEntries: [], newPendingInteractions: [], error: 'Emplacement Récompense non réalisable' };
+    const updatedGame = cloneGame(game);
+    const player = requirePlayer(updatedGame, playerId);
+    const state = player.agency!;
+    const trigger = state.triggeredSlots!.find(t => t.key === key)!.trigger;
+    player.agency = {
+      ...state,
+      rewardSlots: [...(state.rewardSlots ?? []), key],
+      triggeredSlots: state.triggeredSlots!.filter(t => t.trigger !== trigger),
+    };
+    const agency = this.agencyOf(updatedGame, player)!;
+    const sequenceId = `agency-slot-${uniqueId()}`;
+    const res = ResourceSystem.processBonuses(slot.reward, updatedGame, playerId, agency.id, sequenceId);
+    return {
+      updatedGame: res.updatedGame,
+      historyEntries: [{ message: `<strong>${agency.name}</strong> : mission ${slot.label} accomplie${res.logs.length ? `, ${res.logs.join(', ')}` : ''}`, playerId, sequenceId }, ...res.historyEntries],
+      newPendingInteractions: res.newPendingInteractions,
+    };
+  }
+
+  // ------------------------------------------------------------------------------------------------------------------
   // Capacités passives (appelées par les systèmes)
   // ------------------------------------------------------------------------------------------------------------------
 
   /**
    * Technologie recherchée : Turing (Média pour une technologie Informatique), Helion (emplacement Récompense de sa
-   * catégorie). Rend le bonus gagné et son texte (vide sans capacité).
+   * catégorie rendu réalisable). Rend le bonus gagné et son texte (vide sans capacité).
    */
-  static onResearch(game: Game, player: Player, category: TechnologyCategory): { bonus: Bonus; texts: string[] } {
+  static onResearch(game: Game, player: Player, category: TechnologyCategory): { bonus: Bonus; texts: string[]; triggered: boolean } {
     const bonus: Bonus = {};
     const texts: string[] = [];
     const turing = agencyPassive(game, player, 'ON_RESEARCH');
@@ -534,36 +575,20 @@ export class AgencySystem {
       ResourceSystem.accumulateBonus({ [RESOURCE_KEYS[resource]]: Number(value) }, bonus);
       texts.push(`${this.agencyOf(game, player)!.name}`);
     }
-    if (agencyPassive(game, player, 'REWARD_SLOTS_RESEARCH')) {
-      const slot = HELION_SLOTS[category];
-      if (slot && !(player.agency!.rewardSlots ?? []).includes(slot.key)) {
-        player.agency = { ...player.agency!, rewardSlots: [...(player.agency!.rewardSlots ?? []), slot.key] };
-        ResourceSystem.accumulateBonus(slot.reward, bonus);
-        texts.push(`emplacement Récompense ${slot.label}`);
-      }
-    }
-    return { bonus, texts };
+    const triggered = this.triggerSlots(game, player, slot => slot.trigger.kind === 'tech' && slot.trigger.category === category);
+    return { bonus, texts, triggered };
   }
 
   /**
-   * Carte jouée en action principale : Cosmos (emplacements Récompense de la couleur de son signal, noir : tous),
+   * Carte jouée en action principale : Cosmos (emplacements Récompense de la couleur de son signal rendus réalisables, noir : tous),
    * Mission Relay (Média pour une carte Mission), Sentinel (action gratuite retenue pour le tour, carte non extraterrestre).
    * Modifie le joueur reçu (copie de playCard) ; rend le bonus gagné et son texte.
    */
-  static onPlayCard(game: Game, player: Player, card: Card): { bonus: Bonus; texts: string[] } {
+  static onPlayCard(game: Game, player: Player, card: Card): { bonus: Bonus; texts: string[]; triggered: boolean } {
     const bonus: Bonus = {};
     const texts: string[] = [];
-    if (!player.agency) return { bonus, texts };
-    if (agencyPassive(game, player, 'REWARD_SLOTS_PLAY_COLOR')) {
-      const keys = card.scanSector === SectorType.BLACK ? Object.keys(COSMOS_SLOTS) : COSMOS_SLOTS[card.scanSector] ? [card.scanSector] : [];
-      for (const key of keys) {
-        const slot = COSMOS_SLOTS[key]!;
-        if ((player.agency.rewardSlots ?? []).includes(slot.key)) continue;
-        player.agency = { ...player.agency, rewardSlots: [...(player.agency.rewardSlots ?? []), slot.key] };
-        ResourceSystem.accumulateBonus(slot.reward, bonus);
-        texts.push(`emplacement Récompense ${slot.label}`);
-      }
-    }
+    if (!player.agency) return { bonus, texts, triggered: false };
+    const triggered = this.triggerSlots(game, player, slot => slot.trigger.kind === 'color' && (card.scanSector === SectorType.BLACK || card.scanSector === slot.trigger.color));
     const relay = agencyPassive(game, player, 'ON_PLAY_MISSION_MEDIA');
     if (relay && (card.type === CardType.TRIGGERED_MISSION || card.type === CardType.CONDITIONAL_MISSION)) {
       ResourceSystem.accumulateBonus({ media: Number(relay.params[0]) }, bonus);
@@ -572,7 +597,7 @@ export class AgencySystem {
     if (this.agencyOf(game, player)?.action?.type === 'REPLAY_FREE_ACTION' && !card.id.startsWith('ET.')) {
       player.agency = { ...player.agency, playedThisTurn: card.freeAction };
     }
-    return { bonus, texts };
+    return { bonus, texts, triggered };
   }
 
   /** Sonde lancée (Sentinel Probe Network) : un signal dans le secteur de la sonde (celui de la Terre au lancement) */

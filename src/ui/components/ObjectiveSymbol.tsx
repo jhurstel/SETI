@@ -236,6 +236,14 @@ export const OrbiterIcon: React.FC<{ size?: number }> = ({ size = 22 }) => (
   </svg>
 );
 
+/** Sonde de plus dans le système solaire (Orbital Dynamics) : satellite blanc sur la couleur Exploration, comme la tuile Exploration I */
+export const ProbeLimitIcon: React.FC<{ size?: number }> = ({ size = 22 }) => (
+  <svg width={size} height={size} viewBox="2 2 36 36" className="icon-block">
+    <rect x={4} y={4} width={32} height={32} rx={6} fill={COLORS.exploration} />
+    <SatelliteGlyph x={20} y={20} scale={1.5} />
+  </svg>
+);
+
 /** Atterrisseur seul : disque jaune et atterrisseur, comme la moitié de l'icône du panneau des planètes */
 export const LanderIcon: React.FC<{ size?: number }> = ({ size = 22 }) => (
   <svg width={size} height={size} viewBox="2 2 36 36" className="icon-block">

@@ -43,7 +43,7 @@ Quand tous ont choisi, les joueurs SHALL résoudre, dans l'ordre du tour : leurs
 
 #### Scenario: Revenu par la carte
 - **WHEN** un joueur résout la carte « 1 Orbiteur Neptune + Augmentez vos revenus de 1 Donnée »
-- **THEN** la carte est glissée sous ses revenus et ses revenus augmentent de 1 Donnée
+- **THEN** la carte est glissée sous ses revenus, ses revenus augmentent de 1 Donnée et il gagne aussitôt 1 Donnée
 
 ### Requirement: Réservations de revenus
 Chaque réservation de l'agence SHALL faire glisser une carte de la main sous les revenus du joueur et lui donner aussitôt la ressource de cette carte ; les réservations se font une à une, et une carte gagnée par une réservation précédente peut servir à la suivante.
@@ -94,15 +94,23 @@ Chaque agence SHALL appliquer sa capacité passive et son action gratuite telles
 - **THEN** il gagne l'action gratuite de chacune des 3 cartes de la rangée, qui restent dans la rangée
 
 ### Requirement: Emplacements Récompense
-Les capacités de Helion Assembly et Cosmos Strategy Group SHALL être des emplacements Récompense : chaque emplacement se marque une fois quand son déclencheur a lieu (recherche d'une technologie de sa catégorie ; carte jouée en action principale dont le signal est de la couleur indiquée ou noir) et rapporte sa récompense ; l'action gratuite de l'agence les libère tous. Ce ne sont pas des missions : un même déclencheur peut marquer un emplacement et une mission.
+Les capacités de Helion Assembly et Cosmos Strategy Group SHALL être des emplacements Récompense joués comme des missions déclenchables : le déclencheur (technologie de sa catégorie recherchée ; carte jouée en action principale au signal de sa couleur ou noir) rend les emplacements libres réalisables, le joueur en recouvre un (action gratuite) pour sa récompense, et l'action gratuite de l'agence les libère.
+
+#### Scenario: Emplacement recouvert
+- **WHEN** un joueur de Helion Assembly recherche une technologie Exploration
+- **THEN** l'emplacement Exploration devient réalisable, sans gain d'office ; en le recouvrant, il gagne 1 Énergie
 
 #### Scenario: Emplacement déjà marqué
 - **WHEN** un joueur de Helion Assembly recherche une deuxième technologie Exploration sans avoir libéré ses emplacements
-- **THEN** il ne gagne pas une nouvelle Énergie
+- **THEN** l'emplacement ne redevient pas réalisable
 
 #### Scenario: Déclencheur partagé
 - **WHEN** un joueur de Cosmos Strategy Group joue en action principale une carte au signal noir qui remplit aussi une mission
-- **THEN** il marque les emplacements jaune, rouge et bleu libres et peut aussi recouvrir la mission
+- **THEN** les emplacements jaune, rouge et bleu libres deviennent réalisables, il n'en recouvre qu'un, et il peut aussi recouvrir la mission
+
+#### Scenario: Emplacement oublié
+- **WHEN** un joueur passe ou finit son tour avec un emplacement réalisable
+- **THEN** une confirmation le lui rappelle ; un robot, lui, le recouvre dès que possible
 
 #### Scenario: Technologie posée par Helion
 - **WHEN** un joueur de Helion Assembly utilise son action gratuite sur une de ses technologies Exploration

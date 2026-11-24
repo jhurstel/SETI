@@ -8,6 +8,7 @@ import { ResourceSystem } from './ResourceSystem';
 import { ProbeSystem } from './ProbeSystem';
 import { ScanSystem } from './ScanSystem';
 import { SpeciesSystem } from './SpeciesSystem';
+import { AgencySystem } from './AgencySystem';
 import { uniqueId } from '../core/ids';
 import { addImmediateEffects, applyPassiveEffect, lifeTraceColor, PlayCardContext } from './PlayCardEffects';
 import { privateText } from '../core/historyText';
@@ -754,9 +755,17 @@ export class CardSystem {
      */
     static unclaimedMissionWarning(game: Game, playerId: string, ending: 'END_TURN' | 'PASS'): string | null {
         const claimable = this.claimableRequirements(game, playerId);
-        if (claimable.length === 0) return null;
-        const names = [...new Set(claimable.map(c => requirePlayer(game, playerId).missions.find(m => m.id === c.missionId)!.name))];
-        const what = claimable.length > 1 ? `${claimable.length} objectifs de mission peuvent être validés` : 'Un objectif de mission peut être validé';
+        // Missions de l'agence (extension) : un emplacement Récompense déclenché compte comme un cercle de mission
+        const agencySlots = AgencySystem.claimableSlots(game, playerId);
+        const agencyTriggers = new Set(agencySlots.map(slot => requirePlayer(game, playerId).agency!.triggeredSlots!.find(t => t.key === slot.key)!.trigger)).size;
+        const count = claimable.length + agencyTriggers;
+        if (count === 0) return null;
+        const player = requirePlayer(game, playerId);
+        const names = [...new Set([
+            ...claimable.map(c => player.missions.find(m => m.id === c.missionId)!.name),
+            ...(agencyTriggers > 0 ? [AgencySystem.agencyOf(game, player)!.name] : []),
+        ])];
+        const what = count > 1 ? `${count} objectifs de mission peuvent être validés` : 'Un objectif de mission peut être validé';
         return `${what} (${names.map(n => `"${n}"`).join(', ')}) : cliquez sur le cercle qui clignote pour en recevoir la récompense. ${ending === 'PASS' ? 'Passer' : 'Terminer le tour'} sans le faire ?`;
     }
 

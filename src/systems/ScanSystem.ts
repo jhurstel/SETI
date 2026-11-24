@@ -183,7 +183,7 @@ export class ScanSystem {
       signal.markedBy = ownerId;
       placed++;
     }
-    return { updatedGame, message: `marque ${placed} signal${placed > 1 ? 'aux' : ''} ${sector.color} dans le secteur ${sector.name} (sans récompense)` };
+    return { updatedGame, message: `${placed} ${placed > 1 ? 'signaux' : 'signal'} dans ${sector.name}` };
   }
 
   /**

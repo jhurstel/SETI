@@ -324,6 +324,12 @@ export class GameSession {
         outcome.add(res.historyEntries);
         return InteractionQueue.enqueue(res.updatedGame, res.newPendingInteractions, res.historyEntries[0]?.sequenceId);
       }
+      case 'CLAIM_AGENCY_SLOT': {
+        const res = AgencySystem.claimRewardSlot(game, playerId, command.slot);
+        if (res.error) refuse(res.error);
+        outcome.add(res.historyEntries);
+        return InteractionQueue.enqueue(res.updatedGame, res.newPendingInteractions, res.historyEntries[0]?.sequenceId);
+      }
       case 'DECIPHER_GLYPH': {
         const res = SpeciesSystem.decipherGlyph(game, playerId, command.symbol, command.slotIndex);
         if (res.error) refuse(res.error);

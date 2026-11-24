@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { SymbolGlossary, TechnologyGlossary, ObjectiveGlossary, SpeciesSymbols } from '../components/SymbolGlossary';
-import { AgencyGlossary, CardGlossary, SpeciesCardGlossary } from '../components/CardGlossary';
+import { AgencyGlossary, CardGlossary, QuickStartGlossary, SpeciesCardGlossary } from '../components/CardGlossary';
 import { renderMarkdown } from '../components/markdown';
 import { versionLabel } from '../version';
 import { tutorialProgress } from '../tutorialProgress';
@@ -62,6 +62,7 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({ visible,
       case 'cartes': return <CardGlossary />;
       case 'cartes-espece': return <SpeciesCardGlossary species={slot.getAttribute('data-doc-arg') ?? ''} />;
       case 'agences': return <AgencyGlossary />;
+      case 'demarrage-rapide': return <QuickStartGlossary />;
       default: return null;
     }
   };

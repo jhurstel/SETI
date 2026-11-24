@@ -79,7 +79,7 @@ export const ResolvedSpecimenIcon: React.FC<{ size?: number }> = ({ size = 22 })
 );
 
 /** Texte écrit avec ses symboles (ressources chiffrées, traces de vie, orbiteurs, jetons Mascamites : `richText`) */
-const RichText: React.FC<{ text: string; size: number; className?: string; style?: React.CSSProperties }> = ({ text, size, className = '', style }) => (
+export const RichText: React.FC<{ text: string; size: number; className?: string; style?: React.CSSProperties }> = ({ text, size, className = '', style }) => (
   <span className={`card-face-rich ${className}`} style={style}>{richText(text).map((symbol, i) => <ConditionIcon key={i} symbol={symbol} size={size} />)}</span>
 );
 
@@ -191,7 +191,7 @@ const gainCount = (bonus: Bonus): number => Object.values(bonus).reduce<number>(
  * plus de deux cercles, puis un onglet (planète, couleur…) au-dessus de chaque cercle. Conditionnelle : une ligne par cercle,
  * condition écrite à gauche, récompense à droite.
  */
-const MissionPanelView: React.FC<{ mission: MissionPanel; size: number; states?: MissionCircleState[] }> = ({ mission, size, states }) => {
+export const MissionPanelView: React.FC<{ mission: MissionPanel; size: number; states?: MissionCircleState[] }> = ({ mission, size, states }) => {
   if (mission.kind === 'conditional') {
     return (
       <div className="card-face-panel mission conditional">
