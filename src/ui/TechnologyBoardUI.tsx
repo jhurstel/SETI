@@ -9,9 +9,10 @@ import { BonusIcons } from './components/BonusIcons';
 import { TechTooltip } from './components/TechTooltip';
 import { HoverTooltip } from './components/HoverTooltip';
 import { AnyTechIcon, TechCategoryIcon } from './components/ObjectiveSymbol';
-import { ActionType, Game, Technology, TechnologyCategory, Bonus, InteractionState, GAME_CONSTANTS } from '../core/types';
+import { ActionType, Game, Technology, TechnologyCategory, Bonus, InteractionState } from '../core/types';
 import { TECHNOLOGY_STYLES } from './styles/celestialStyles';
 import { TechnologySystem } from '../systems/TechnologySystem';
+import { actionCost } from '../core/agencyRules';
 import './TechnologyBoardUI.css';
 
 interface TechnologyBoardUIProps {
@@ -29,7 +30,7 @@ const TechnologyBoardUIView: React.FC<TechnologyBoardUIProps> = ({ game, interac
 
   // Tutoriel : le panneau ne clignote que si l'étape en cours permet la recherche
   const tutorialFocus = useTutorialFocus();
-  const canResearch = !currentPlayer.hasPerformedMainAction && interactionState.type === 'IDLE' && currentPlayer.mediaCoverage >= GAME_CONSTANTS.TECH_RESEARCH_COST_MEDIA
+  const canResearch = !currentPlayer.hasPerformedMainAction && interactionState.type === 'IDLE' && currentPlayer.mediaCoverage >= actionCost(game, currentPlayer, 'research').media
     && tutorialAllows(tutorialFocus, ActionType.RESEARCH_TECH);
   const researchCategories = isAcquiringTech ? interactionState.categories : undefined;
   const sharedTechOnly = isAcquiringTech ? interactionState.sharedOnly : false;

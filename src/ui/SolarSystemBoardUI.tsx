@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { hasTechAbility } from '../core/agencyRules';
-import { Game, Probe, DiskName, SectorNumber, DISK_NAMES, RotationDisk, ProbeState, GAME_CONSTANTS, InteractionState, CelestialObject, GamePhase, LifeTraceType, ActionType, AlienBoardType } from '../core/types';
+import { actionCost, hasTechAbility } from '../core/agencyRules';
+import { Game, Probe, DiskName, SectorNumber, DISK_NAMES, RotationDisk, ProbeState, InteractionState, CelestialObject, GamePhase, LifeTraceType, ActionType, AlienBoardType } from '../core/types';
 import { tutorialAllows, useTutorialFocus } from './tutorialFocus';
 import { FIXED_OBJECTS, INITIAL_ROTATING_LEVEL1_OBJECTS, INITIAL_ROTATING_LEVEL2_OBJECTS, INITIAL_ROTATING_LEVEL3_OBJECTS, sectorToIndex } from '../core/SolarSystemPosition';
 import { polarToCartesian, calculateObjectPosition } from './solarGeometry';
@@ -226,7 +226,8 @@ const SolarSystemBoardUIView: React.FC<SolarSystemBoardUIProps> = ({ game, inter
               color = '#ff6b6b';
             } else if (!check.canLaunch) {
               // Crédits insuffisants : le coût suffit comme raison ; sinon la raison du moteur (limite de sondes…)
-              text = currentPlayer.credits < GAME_CONSTANTS.PROBE_LAUNCH_COST ? `Nécessite ${GAME_CONSTANTS.PROBE_LAUNCH_COST} crédits` : check.reason || "Impossible";
+              const launchCredits = actionCost(game, currentPlayer, 'launch').credits;
+              text = currentPlayer.credits < launchCredits ? `Nécessite ${launchCredits} crédits` : check.reason || "Impossible";
               color = '#ff6b6b';
             } else if (check.canLaunch) {
               color = '#4a9eff';
@@ -238,7 +239,7 @@ const SolarSystemBoardUIView: React.FC<SolarSystemBoardUIProps> = ({ game, inter
               <>
                 {piecesSummary(piecesOnCell(obj.position.disk, obj.position.sector, obj.level || 0))}
                 {showCost && (
-                  <div className="solar-tooltip-cost-line">Coût :<span className="solar-tooltip-cost"><BonusIcons bonus={{ credits: GAME_CONSTANTS.PROBE_LAUNCH_COST }} size={14} /></span></div>
+                  <div className="solar-tooltip-cost-line">Coût :<span className="solar-tooltip-cost"><BonusIcons bonus={{ credits: actionCost(game, currentPlayer, 'launch').credits }} size={14} /></span></div>
                 )}
                 <div style={{ fontSize: '0.8em', marginTop: '4px', color: ownHere ? '#4a9eff' : color, fontStyle: 'italic' }}>
                   {ownHere ? "Cliquer pour sélectionner votre sonde (lancer : bouton de l'action)" : text}

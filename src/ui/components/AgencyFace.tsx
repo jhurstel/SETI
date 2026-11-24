@@ -201,20 +201,24 @@ export const AgencyFace: React.FC<{
             )) : <div className="seti-agency-passive"><span className="seti-agency-none">—</span></div>}
           </div>
           {agency.action && <div className="seti-agency-action-title">Action gratuite <small>(une fois par manche)</small></div>}
-          {agency.action && (
-            <button type="button"
-              className={`seti-agency-action ${actionUsed ? 'used' : ''} ${onAction ? 'clickable' : ''}`}
-              disabled={!onAction || actionUsed || !!actionDisabledReason}
-              onClick={onAction}
-              aria-label={`Action gratuite de ${agency.name}`}
-            >
-              <span className="seti-agency-action-badge">{actionUsed ? '✓' : '1×'}</span>
-              <span className="seti-agency-action-body">
-                <RichText techs text={agency.actionText} size={13} className={`seti-agency-text${sizeClass(agency.actionText)}`} />
-                {actionDisabledReason && !actionUsed && onAction && <span className="seti-agency-action-reason">{actionDisabledReason}</span>}
-              </span>
-            </button>
-          )}
+          {agency.action && (() => {
+            const body = (
+              <>
+                <span className="seti-agency-action-badge">{actionUsed ? '✓' : '1×'}</span>
+                <span className="seti-agency-action-body">
+                  <RichText techs text={agency.actionText} size={13} className={`seti-agency-text${sizeClass(agency.actionText)}`} />
+                  {actionDisabledReason && !actionUsed && onAction && <span className="seti-agency-action-reason">{actionDisabledReason}</span>}
+                </span>
+              </>
+            );
+            // Face seule (glossaire, mise en place) : information, pas un bouton
+            return onAction ? (
+              <button type="button" className={`seti-agency-action clickable ${actionUsed ? 'used' : ''}`}
+                disabled={actionUsed || !!actionDisabledReason} onClick={onAction} aria-label={`Action gratuite de ${agency.name}`}>
+                {body}
+              </button>
+            ) : <div className={`seti-agency-action ${actionUsed ? 'used' : ''}`} aria-label={`Action gratuite de ${agency.name}`}>{body}</div>;
+          })()}
         </div>
         <div className="seti-agency-revenues" aria-label="Revenus">
           {revenues.map(({ key, kind, color, name }) => (

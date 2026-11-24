@@ -79,6 +79,14 @@ describe('Agences (extension)', () => {
     expect(player.revenueEnergy).toBeGreaterThanOrEqual(agency.revenue.energy!);
   });
 
+  test("limite de sondes : 1 sonde, +1 avec Orbital Dynamics (part de l'agence rendue à part), sans modifier la partie", async () => {
+    const orbital = await agencyGame(1);
+    const before = cloneGame(orbital);
+    expect(ProbeSystem.maxProbesInSystem(orbital, P1)).toEqual({ max: 2, agency: 1 });
+    expect(orbital).toEqual(before);
+    expect(ProbeSystem.maxProbesInSystem(await agencyGame(2), P1)).toEqual({ max: 1, agency: 0 });
+  });
+
   test('1 Orbital Dynamics : une sonde de plus, puis 2 sondes avancent d\'une case chacune', async () => {
     const game = await agencyGame(1);
     const player = getPlayer(game, P1);
@@ -181,7 +189,7 @@ describe('Agences (extension)', () => {
     getPlayer(game, P1).credits = 10;
     getPlayer(game, P1).probes = [];
     const launched = GameSession.dispatch(game, P1, { type: 'LAUNCH_PROBE' });
-    expect(launched.entries.some(e => e.message.includes('marque un signal'))).toBe(true);
+    expect(launched.entries.some(e => e.message.includes('marque un signal') && e.message.includes('(Sentinel Probe Network)'))).toBe(true);
     expect(AgencySystem.canUseAction(game, P1).reason).toBe("Jouez d'abord une carte non extraterrestre en action principale ce tour");
     const card = getPlayer(game, P1).cards.find(c => c.cost <= 10)!;
     const played = GameSession.dispatch(game, P1, { type: 'PLAY_CARD', cardId: card.id });

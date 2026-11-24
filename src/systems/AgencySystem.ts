@@ -586,7 +586,7 @@ export class AgencySystem {
     const relay = agencyPassive(game, player, 'ON_PLAY_MISSION_MEDIA');
     if (relay && (card.type === CardType.TRIGGERED_MISSION || card.type === CardType.CONDITIONAL_MISSION)) {
       ResourceSystem.accumulateBonus({ media: Number(relay.params[0]) }, bonus);
-      texts.push('carte Mission');
+      texts.push(`${this.agencyOf(game, player)!.name}, carte Mission`);
     }
     if (this.agencyOf(game, player)?.action?.type === 'REPLAY_FREE_ACTION' && !card.id.startsWith('ET.')) {
       player.agency = { ...player.agency, playedThisTurn: card.freeAction };

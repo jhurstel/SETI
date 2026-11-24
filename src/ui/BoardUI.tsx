@@ -983,7 +983,8 @@ export const BoardUI: React.FC = () => {
       {game.phase === GamePhase.SETUP && (() => {
         const chooser = game.players.find(p => p.type === 'human' && p.setupOffer && !p.setupOffer.chosen);
         return chooser && (
-          <SetupChoiceModal game={game} player={chooser} onConfirm={(agencyId, quickStartIds) => run({ type: 'SETUP_CHOICE', agencyId, quickStartIds })} />
+          // Au nom du joueur qui choisit, même quand un robot a la main (premier joueur) : tous choisissent en même temps
+          <SetupChoiceModal game={game} player={chooser} onConfirm={(agencyId, quickStartIds) => run({ type: 'SETUP_CHOICE', agencyId, quickStartIds }, chooser.id)} />
         );
       })()}
 

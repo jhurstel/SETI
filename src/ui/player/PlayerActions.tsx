@@ -1,12 +1,13 @@
 import React, { useMemo } from 'react';
-import { hasTechAbility } from '../../core/agencyRules';
+import { actionCost, agencyPassive, hasTechAbility } from '../../core/agencyRules';
+import { AgencySystem } from '../../systems/AgencySystem';
 import { Game, ActionType, GAME_CONSTANTS, InteractionState } from '../../core/types';
 import { ProbeSystem } from '../../systems/ProbeSystem';
 import { TurnManager } from '../../engine/TurnManager';
 import { ActionValidator, MainActionType } from '../../engine/ActionValidator';
 import { requirePlayer } from '../../core/players';
 import { ActionHexIcon, ActionIconKind, EndTurnIcon } from '../components/GameIcons';
-import { ActionTooltip, ResourceSymbols, PieceSymbol, ScanSymbol, BlueTraceSymbol, CardCostSymbol, TechSymbol } from '../components/BoardTooltips';
+import { ActionTooltip, AmountSymbol, ResourceSymbols, PieceSymbol, ScanSymbol, BlueTraceSymbol, CardCostSymbol, TechSymbol } from '../components/BoardTooltips';
 import { TrackSlot } from './PlayerTracks';
 import type { TutorialAction } from '../../tutorial/types';
 
@@ -46,12 +47,17 @@ export const PlayerActions: React.FC<{
     let action = '';
     let bonusLabel = 'Bonus';
 
+    // Agence (extension) : nom rappelé à côté d'un coût ou d'une limite qu'elle modifie
+    const agencyName = AgencySystem.agencyOf(game, currentPlayer)?.name;
     switch (actionType) {
-      case ActionType.LAUNCH_PROBE:
-        cost = <ResourceSymbols bonus={{ credits: GAME_CONSTANTS.PROBE_LAUNCH_COST }} />;
-        bonus = <PieceSymbol kind="probe" label="Sonde" />;
+      case ActionType.LAUNCH_PROBE: {
+        cost = <ResourceSymbols bonus={{ credits: actionCost(game, currentPlayer, 'launch').credits }} />;
+        // Limite de sondes du joueur, avec la sonde de plus de son agence (Orbital Dynamics)
+        const limit = ProbeSystem.maxProbesInSystem(game, currentPlayer.id);
+        bonus = <PieceSymbol kind="probe" label="Sonde" note={limit.agency > 0 ? `limite ${limit.max} sondes, dont +${limit.agency} ${agencyName}` : undefined} />;
         action = 'Cliquez pour lancer une sonde depuis la Terre';
         break;
+      }
 
       case ActionType.ORBIT:
         cost = <ResourceSymbols bonus={{ credits: GAME_CONSTANTS.ORBIT_COST_CREDITS, energy: GAME_CONSTANTS.ORBIT_COST_ENERGY }} />;
@@ -77,13 +83,18 @@ export const PlayerActions: React.FC<{
         break;
 
       case ActionType.ANALYZE_DATA:
-        cost = <ResourceSymbols bonus={{ energy: GAME_CONSTANTS.ANALYZE_COST_ENERGY }} />;
+        // Deep Sky Survey : analyse sans énergie (coût du moteur, 0 affiché)
+        cost = agencyPassive(game, currentPlayer, 'ANALYZE_NO_ENERGY')
+          ? <><AmountSymbol kind="energy" amount={actionCost(game, currentPlayer, 'analyze').energy} label="Énergie" /> <span className="tooltip-caption">({agencyName})</span></>
+          : <ResourceSymbols bonus={{ energy: actionCost(game, currentPlayer, 'analyze').energy }} />;
         bonus = <BlueTraceSymbol />;
         action = 'Cliquez pour analyser les données';
         break;
 
       case ActionType.RESEARCH_TECH:
-        cost = <ResourceSymbols bonus={{ media: GAME_CONSTANTS.TECH_RESEARCH_COST_MEDIA }} />;
+        // Fenwick Research Center : 5 Médias au lieu de 6 (coût du moteur)
+        cost = <ResourceSymbols bonus={{ media: actionCost(game, currentPlayer, 'research').media }}
+          note={agencyPassive(game, currentPlayer, 'RESEARCH_MEDIA_COST') ? agencyName : undefined} />;
         // Le Système solaire tourne avant de prendre la technologie
         bonus = <><ResourceSymbols bonus={{ rotation: 1 }} /><TechSymbol /></>;
         action = 'Cliquez pour rechercher une technologie';

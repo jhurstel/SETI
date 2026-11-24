@@ -195,11 +195,7 @@ export class ProbeSystem {
       p => p.state === ProbeState.IN_SOLAR_SYSTEM
     );
 
-    // Vérifier les technologies qui permettent plusieurs sondes
-    const hasExploration1 = hasTechAbility(player, 'exploration-1');
-    const maxProbes = (hasExploration1
-      ? GAME_CONSTANTS.MAX_PROBES_PER_SYSTEM_WITH_TECHNOLOGY
-      : GAME_CONSTANTS.MAX_PROBES_PER_SYSTEM) + probeLimitBonus(game, player);
+    const maxProbes = this.maxProbesInSystem(game, playerId).max;
 
     if (!ignoreLimit && probesInSystem.length >= maxProbes) {
       return {
@@ -241,8 +237,7 @@ export class ProbeSystem {
     // Vérifier la limite de sondes (même pour un lancement gratuit)
     if (!ignoreLimit) {
       const probesInSystem = player.probes.filter(p => p.state === ProbeState.IN_SOLAR_SYSTEM);
-      const hasExploration1 = hasTechAbility(player, 'exploration-1');
-      const maxProbes = (hasExploration1 ? GAME_CONSTANTS.MAX_PROBES_PER_SYSTEM_WITH_TECHNOLOGY : GAME_CONSTANTS.MAX_PROBES_PER_SYSTEM) + probeLimitBonus(updatedGame, player);
+      const maxProbes = this.maxProbesInSystem(updatedGame, player.id).max;
 
       if (probesInSystem.length >= maxProbes) {
         const message = `Limite de sondes atteinte (max ${maxProbes}) dans le système solaire)`;
@@ -292,7 +287,7 @@ export class ProbeSystem {
       return {
         updatedGame: signal.updatedGame,
         probeId: probe.id,
-        historyEntries: [...historyEntries, ...signal.historyEntries],
+        historyEntries: [...historyEntries, ...signal.historyEntries.map((entry, i) => (i === 0 ? { ...entry, message: `${entry.message} (${AgencySystem.agencyOf(updatedGame, player)!.name})` } : entry))],
         newPendingInteractions: [...newPendingInteractions, ...signal.newPendingInteractions],
       };
     }
@@ -1304,6 +1299,17 @@ export class ProbeSystem {
   /**
    * Vérifie si un joueur a une présence (orbiteur ou atterrisseur) sur une planète ou ses lunes
    */
+  /**
+   * Nombre de sondes que le joueur peut avoir dans le système solaire : 1, 2 avec Exploration I, plus la sonde de son
+   * agence (Orbital Dynamics : `agency`)
+   */
+  static maxProbesInSystem(game: Game, playerId: string): { max: number; agency: number } {
+    const player = requirePlayer(game, playerId);
+    const agency = probeLimitBonus(game, player);
+    const base = hasTechAbility(player, 'exploration-1') ? GAME_CONSTANTS.MAX_PROBES_PER_SYSTEM_WITH_TECHNOLOGY : GAME_CONSTANTS.MAX_PROBES_PER_SYSTEM;
+    return { max: base + agency, agency };
+  }
+
   /**
    * Orbiteur de départ (cartes Démarrage rapide, extension) : posé autour de la planète sans payer ni gagner sa
    * récompense, à la place du prochain orbiteur. `ownerId` : un joueur (sa sonde, en orbite) ou le neutre (sur la planète
