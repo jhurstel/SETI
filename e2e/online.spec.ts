@@ -97,11 +97,11 @@ test("partie en ligne à deux avec l'extension : choix d'agence simultanés, ré
 
   // Les deux choisissent en même temps : la fenêtre de Bob reste ouverte après le choix d'Alice
   for (const page of [alice, bob]) {
-    const setup = page.locator('.seti-choice-modal', { hasText: 'Mise en place : votre agence' });
+    const setup = page.locator('.seti-choice-modal', { hasText: 'Gardez 1 agence et 2 cartes Démarrage rapide' });
     await expect(setup).toBeVisible({ timeout: 30_000 });
   }
   for (const page of [alice, bob]) {
-    const setup = page.locator('.seti-choice-modal', { hasText: 'Mise en place : votre agence' });
+    const setup = page.locator('.seti-choice-modal', { hasText: 'Gardez 1 agence et 2 cartes Démarrage rapide' });
     await setup.locator('.seti-setup-agency').first().click();
     await setup.locator('.seti-quickstart-face').nth(0).click();
     await setup.locator('.seti-quickstart-face').nth(1).click();

@@ -28,7 +28,7 @@ export const SetupChoiceModal: React.FC<{
   return (
     <ChoiceModal
       wide
-      title="Mise en place : votre agence"
+      title="Mise en place"
       subtitle="Gardez 1 agence et 2 cartes Démarrage rapide. Votre choix reste secret jusqu'à ce que tous aient choisi."
       status={`Agence : ${agencyId ? AgencySystem.agency(game, agencyId)?.name : 'à choisir'} · Démarrage rapide : ${quickStartIds.length} / ${EXPANSION_SETUP.QUICK_STARTS_KEPT}`}
       footer={<ChoiceFooterButton onClick={() => complete && onConfirm(agencyId!, quickStartIds)} disabled={!complete}>Valider</ChoiceFooterButton>}
