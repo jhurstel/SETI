@@ -75,11 +75,12 @@ const StartIcons: React.FC<{ agency: Agency; size: number }> = ({ agency, size }
   if (agency.passive.some(effect => effect.type === 'FUTURESPAN_TOKEN')) items.push(<FuturespanTokenIcon key="futurespan" size={size} />);
   RESOURCE_ORDER.forEach(({ key, kind }) => {
     const amount = agency.start[key] as number | undefined;
-    if (amount) items.push(<ResourceIcon key={key} kind={kind} amount={amount} size={size} />);
+    // Pastille dessinée plus petite que son cadre : agrandie pour avoir la même taille visible que les autres symboles
+    if (amount) items.push(<ResourceIcon key={key} kind={kind} amount={amount} size={size + 5} />);
   });
   for (let i = 0; i < (agency.start.probe ?? 0); i++) items.push(<ActionHexIcon key={`probe-${i}`} kind="launch" size={size} />);
-  for (let i = 0; i < agency.reservations; i++) items.push(<ReservationIcon key={`reservation-${i}`} size={size} />);
-  return <span className="seti-agency-start" aria-label="Ressources de départ">{items}</span>;
+  for (let i = 0; i < agency.reservations; i++) items.push(<ReservationIcon key={`reservation-${i}`} size={size - 1} />);
+  return <span className="seti-agency-start" aria-label="Ressources de départ">{items.map((item, i) => <span key={i} className="seti-agency-start-slot">{item}</span>)}</span>;
 };
 
 /**
@@ -115,7 +116,7 @@ export const AgencyFace: React.FC<{
             <span className="seti-agency-name">{agency.name}</span>
             <span className="seti-agency-flavor">{agency.flavor}</span>
           </span>
-          <StartIcons agency={agency} size={17} />
+          <StartIcons agency={agency} size={16} />
         </div>
         <div className="seti-agency-main">
           <div className="seti-agency-passive">
