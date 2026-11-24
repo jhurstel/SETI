@@ -419,18 +419,23 @@ const SIGNAL_WORD_COLORS: Partial<Record<string, FaceColor>> = { rouge: 'red', j
 
 /**
  * Texte écrit avec ses symboles : les ressources chiffrées (« 4 PVs », « 1 Donnée »), les traces de vie, orbiteurs,
- * atterrisseurs et jetons Mascamites deviennent les symboles du glossaire ; le reste reste en mots
+ * atterrisseurs et jetons Mascamites deviennent les symboles du glossaire ; le reste reste en mots. `techs` (faces des agences) :
+ * les catégories de technologie (« Exploration », « d'observation », « informatique ») deviennent aussi leur symbole.
  */
-export function richText(value: string): ConditionSymbol[] {
-  const pattern = /\n|\b(\d+|une?|chaque)\s+Signa(?:l|ux)\b(?:\s+dans un secteur (Rouge|Jaune|Bleu|Noir)\b)?|(\d+)\s*(PVs?|Jetons? signal|Données?|Médias?|Crédits?|[EÉ]nergies?|Cartes?|Pioches?|Déplacements?|Atterrissages?|Tokens?)\b|(?:(\d+|une?)\s+)?Traces? de Vie(?:\s+(Rouges?|Jaunes?|Bleue?s?))?|\b(orbiteurs?|atterrisseurs?)\b|(?:jetons|spécimen|specimen)s? Mascamites?/gi;
+export function richText(value: string, options: { techs?: boolean } = {}): ConditionSymbol[] {
+  const base = /\n|\b(\d+|une?|chaque)\s+Signa(?:l|ux)\b(?:\s+dans un secteur (Rouge|Jaune|Bleu|Noir)\b)?|(\d+)\s*(PVs?|Jetons? signal|Données?|Médias?|Crédits?|[EÉ]nergies?|Cartes?|Pioches?|Déplacements?|Atterrissages?|Tokens?)\b|(?:(\d+|une?)\s+)?Traces? de Vie(?:\s+(Rouges?|Jaunes?|Bleue?s?))?|\b(orbiteurs?|atterrisseurs?)\b|(?:jetons|spécimen|specimen)s? Mascamites?/gi;
+  const pattern = options.techs ? new RegExp(`${base.source}|(?:d')?\\b(exploration|observation|informatique)\\b`, 'gi') : base;
   const symbols: ConditionSymbol[] = [];
   let last = 0;
   for (const match of value.matchAll(pattern)) {
     const before = value.slice(last, match.index).trim();
     if (before) symbols.push(words(before));
     last = match.index! + match[0].length;
-    const [whole, signalCount, signalColor, amount, resource, traceCount, traceColor, piece] = match;
-    if (whole === '\n') {
+    const [whole, signalCount, signalColor, amount, resource, traceCount, traceColor, piece, techWord] = match;
+    if (techWord) {
+      const word = techWord.toLowerCase();
+      symbols.push({ kind: 'tech', category: word === 'exploration' ? TechnologyCategory.EXPLORATION : word === 'observation' ? TechnologyCategory.OBSERVATION : TechnologyCategory.COMPUTING });
+    } else if (whole === '\n') {
       symbols.push({ kind: 'break' });
     } else if (signalCount) {
       // Signal dans la phrase : quelconque, ou de la couleur du secteur (« un Signal dans un secteur Rouge » : 52-54)

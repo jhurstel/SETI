@@ -17,8 +17,8 @@
 .seti-agency-card {
   position: relative;
   display: grid;
-  grid-template-columns: 64% 1fr 46px;
-  grid-template-rows: 48px 1fr;
+  grid-template-columns: 64% 1fr 52px;
+  grid-template-rows: 38px 1fr;
   height: 240px;
   box-sizing: border-box;
   /* Fond d'illustration, comme le haut des cartes (CardFace.css, .card-face-art) */
@@ -32,17 +32,20 @@
 }
 .seti-agency-header {
   grid-column: 1 / -1;
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
+  column-gap: 8px;
   align-items: center;
-  gap: 8px;
-  padding: 0 8px;
+  padding: 2px 8px;
   background: var(--agency-color);
   min-width: 0;
 }
-.seti-agency-title { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
-.seti-agency-name { font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; font-size: 0.76rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.seti-agency-flavor { font-style: italic; opacity: 0.85; font-size: 0.6rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.seti-agency-title { display: contents; }
+.seti-agency-header .seti-agency-flavor { grid-column: 1 / -1; line-height: 1.1; }
+.seti-agency-name { font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; font-size: 0.72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seti-agency-flavor { font-style: italic; opacity: 0.85; font-size: 0.58rem; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.seti-agency-header .seti-agency-name { line-height: 1.2; }
 /* Ressources de départ : toutes à la même taille, espacement serré et régulier */
 .seti-agency-start { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 3px; flex-shrink: 0; padding: 2px 4px; border-radius: 6px; background: rgba(0, 0, 0, 0.3); }
 .seti-agency-start > * { flex-shrink: 0; }
@@ -81,7 +84,7 @@
   align-items: center;
   gap: 6px;
   padding: 4px 6px;
-  border: 1px solid var(--agency-color);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 6px;
   background: rgba(0, 0, 0, 0.25);
   color: inherit;
@@ -91,7 +94,7 @@
   min-height: 0;
 }
 .seti-agency-action-body { display: flex; flex-direction: column; min-width: 0; }
-.seti-agency-action.clickable:not(:disabled) { cursor: pointer; box-shadow: 0 0 6px var(--agency-color); }
+.seti-agency-action.clickable:not(:disabled) { cursor: pointer; }
 .seti-agency-action.clickable:not(:disabled):hover { background: rgba(255, 255, 255, 0.08); }
 .seti-agency-action.clickable:disabled { opacity: 0.6; }
 .seti-agency-action.used { opacity: 0.45; }
@@ -108,12 +111,13 @@
 }
 .seti-agency-action-reason { display: block; margin-top: 2px; font-style: italic; color: #ffb4b4; font-size: 0.62rem; }
 /* Revenus : bandes empilées en bas à droite, comme sur la carte */
-.seti-agency-revenues { grid-column: 3; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; padding: 0 0 18px; }
+.seti-agency-tooltip { font-size: 0.8rem; }
+.seti-agency-revenues { grid-column: 3; display: flex; flex-direction: column; justify-content: flex-start; gap: 3px; padding: 6px 0 0; }
 .seti-agency-revenue {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 28px;
+  height: 34px;
   background: var(--revenue-color);
   clip-path: polygon(8px 0, 100% 0, 100% 100%, 0 100%);
 }
@@ -167,14 +171,11 @@
 .seti-quickstart-space::after {
   content: '';
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 30%;
-  /* Fondu en biais vers le blanc du bas : plus bas à gauche, plus haut à droite */
+  inset: 0;
+  /* Fondu en biais vers le blanc du bas (plus bas à gauche, plus haut à droite), sur tout le ciel : aucun bord visible */
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0) 55%, #fff 100%),
-    linear-gradient(168deg, rgba(255, 255, 255, 0) 45%, rgba(255, 255, 255, 0.9) 85%, #fff 100%);
+    linear-gradient(180deg, rgba(255, 255, 255, 0) 86%, #fff 100%),
+    linear-gradient(170deg, rgba(255, 255, 255, 0) 68%, rgba(255, 255, 255, 0.9) 92%, #fff 100%);
   pointer-events: none;
 }
 .seti-quickstart-top {
@@ -186,7 +187,7 @@
   justify-content: flex-start;
   gap: 6px;
   width: 100%;
-  padding-top: 24px;
+  padding-top: 36px;
 }
 .seti-quickstart-symbols { display: inline-flex; align-items: center; justify-content: center; gap: 6px; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6)); }
 .seti-quickstart-place {
@@ -209,10 +210,16 @@
   gap: 8px;
   padding: 4px 12px 16px;
   background: #fff;
+  /* Recouvre la jointure avec le ciel (hauteur fractionnaire : sinon un trait) */
+  position: relative;
+  z-index: 1;
+  margin-top: -2px;
 }
 .seti-quickstart-sentence { font-size: 12px; line-height: 1.6; text-align: center; color: #1f2633; }
 .seti-quickstart-sentence .icon-block, .seti-quickstart-sentence svg, .seti-quickstart-sentence .bonus-icons { display: inline-flex; vertical-align: middle; }
 .seti-quickstart-bottom .bonus-icons { justify-content: center; }
+.seti-quickstart-face .card-face-footer { position: relative; z-index: 2; }
+.seti-quickstart-face .card-face-revenue { z-index: 2; }
 .seti-quickstart-number { position: absolute; right: 7px; bottom: 6px; z-index: 2; font-size: 8px; font-weight: 600; color: #4a5263; }
 /* Carte à revenu glissé : le numéro à gauche du coin du revenu */
 .seti-quickstart-face[class*='revenue-'] .seti-quickstart-number { right: 54px; bottom: 9px; }
@@ -233,6 +240,11 @@
 .seti-setup-layout { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; justify-content: center; }
 .seti-setup-column { display: flex; flex-direction: column; gap: 8px; }
 .seti-setup-agency.seti-setup-agency { padding: 3px; border: 2px solid transparent; border-radius: 10px; background: transparent; cursor: pointer; }
+.seti-setup-agency.seti-setup-agency, .seti-quickstart-compact { transition: translate 0.15s, box-shadow 0.15s; }
+/* Mise en place : l'agence et la carte survolées ressortent, comme les cartes des fenêtres de choix */
+.seti-setup-agency.seti-setup-agency:hover { border-color: #ffd700; box-shadow: 0 0 12px rgba(255, 215, 0, 0.75); translate: 0 -3px; }
+.seti-quickstart-compact:hover { translate: 0 -3px; }
+.seti-quickstart-compact:hover > .card-face.large.seti-quickstart-face:not(.selected) { border-color: #ffd700; box-shadow: 0 0 0 2px #ffd700, 0 0 12px rgba(255, 215, 0, 0.75); }
 .seti-setup-agency.seti-setup-agency.selected { border-color: #ffd700; box-shadow: 0 0 10px rgba(255, 215, 0, 0.6); }
 
 /* Agence sur le plateau du joueur */
@@ -256,3 +268,8 @@
 .seti-agency-tile:disabled { cursor: default; }
 .seti-agency-tile-note { font-style: italic; }
 .seti-agency-futurespan { display: flex; flex-direction: column; gap: 4px; padding: 0 8px; }
+/* Symboles avec infobulle de la face d'une agence */
+.seti-agency-face .symbol-help { display: inline-flex; }
+.seti-agency-header .seti-agency-name { grid-row: 1; grid-column: 1; }
+.seti-agency-header .seti-agency-start { grid-row: 1; grid-column: 2; padding: 1px 4px; }
+.seti-agency-header .seti-agency-flavor { grid-row: 2; }

@@ -79,8 +79,8 @@ export const ResolvedSpecimenIcon: React.FC<{ size?: number }> = ({ size = 22 })
 );
 
 /** Texte écrit avec ses symboles (ressources chiffrées, traces de vie, orbiteurs, jetons Mascamites : `richText`) */
-export const RichText: React.FC<{ text: string; size: number; className?: string; style?: React.CSSProperties }> = ({ text, size, className = '', style }) => (
-  <span className={`card-face-rich ${className}`} style={style}>{richText(text).map((symbol, i) => <ConditionIcon key={i} symbol={symbol} size={size} />)}</span>
+export const RichText: React.FC<{ text: string; size: number; className?: string; style?: React.CSSProperties; techs?: boolean }> = ({ text, size, className = '', style, techs = false }) => (
+  <span className={`card-face-rich ${className}`} style={style}>{richText(text, { techs }).map((symbol, i) => <ConditionIcon key={i} symbol={symbol} size={size} />)}</span>
 );
 
 /** Longueur d'un texte de panneau : sa police s'y ajuste pour tenir sur deux lignes tant que possible (CardFace.css) */

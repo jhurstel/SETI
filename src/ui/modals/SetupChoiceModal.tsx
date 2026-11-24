@@ -54,7 +54,13 @@ export const SetupChoiceModal: React.FC<{
             <div className="seti-setup-row">
               {offer.quickStartIds.map(id => {
                 const card = AgencySystem.quickStart(game, id);
-                return card && <QuickStartFace key={id} card={card} compact selected={quickStartIds.includes(id)} onClick={() => toggleQuickStart(id)} />;
+                // Survol : la carte en grand dans l'infobulle
+                return card && (
+                  <span key={id} onMouseEnter={e => setActiveTooltip({ content: <QuickStartFace card={card} />, rect: e.currentTarget.getBoundingClientRect() })}
+                    onMouseLeave={() => setActiveTooltip(null)}>
+                    <QuickStartFace card={card} compact selected={quickStartIds.includes(id)} onClick={() => toggleQuickStart(id)} />
+                  </span>
+                );
               })}
             </div>
           </div>
