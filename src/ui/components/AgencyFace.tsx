@@ -6,7 +6,6 @@ import { agencyMissionPanel } from './agencyFaceModel';
 import { revenueBonus } from './cardBonus';
 import { ActionHexIcon, LifeTraceIcon, MissionCompleteIcon, ResourceIcon, SignalGainIcon } from './GameIcons';
 import { OrbiterIcon, ProbeLimitIcon, TechCategoryIcon } from './ObjectiveSymbol';
-import { PlanetGlobe } from './CelestialBodies';
 import { LIFE_TRACE_COLORS } from '../styles/lifeTraceColors';
 import './CardFace.css';
 import './AgencyFace.css';
@@ -140,8 +139,8 @@ export const AgencyFace: React.FC<{
 const STAR_SIGNALS: Partial<Record<SectorType, { color: string; name: string }>> = {
   [SectorType.KEPLER]: { color: LIFE_TRACE_COLORS.yellow, name: 'Kepler-22' },
   [SectorType.VIRGINIS]: { color: LIFE_TRACE_COLORS.yellow, name: '61 Virginis' },
-  [SectorType.PROXIMA]: { color: LIFE_TRACE_COLORS.red, name: 'Proxima' },
-  [SectorType.BARNARD]: { color: LIFE_TRACE_COLORS.red, name: 'Barnard' },
+  [SectorType.PROXIMA]: { color: LIFE_TRACE_COLORS.red, name: 'Proxima du Centaure' },
+  [SectorType.BARNARD]: { color: LIFE_TRACE_COLORS.red, name: 'Étoile de Barnard' },
   [SectorType.SIRIUS]: { color: LIFE_TRACE_COLORS.blue, name: 'Sirius A' },
   [SectorType.PROCYON]: { color: LIFE_TRACE_COLORS.blue, name: 'Procyon' },
   [SectorType.VEGA]: { color: '#2b2b2b', name: 'Véga' },
@@ -153,16 +152,23 @@ const REVENUE_CLASS: Partial<Record<RevenueType, string>> = {
   [RevenueType.CREDIT]: 'credit', [RevenueType.ENERGY]: 'energy', [RevenueType.CARD]: 'card', [RevenueType.DATA]: 'data', [RevenueType.MEDIA]: 'media',
 };
 
+/** Nom des planètes des orbiteurs de départ */
+const PLANET_NAMES: Record<string, string> = {
+  mercury: 'Mercure', venus: 'Vénus', mars: 'Mars', jupiter: 'Jupiter', saturn: 'Saturne', uranus: 'Uranus', neptune: 'Neptune',
+};
+
 /**
- * Carte Démarrage rapide, de la taille d'une carte : moitié haute sur fond spatial avec la Terre vue de l'espace (signaux,
- * orbiteur ou trace posés sans récompense), moitié basse blanche (gains, centrés), séparées par un pointillé ; le revenu glissé
- * sous les revenus est dans le coin inférieur droit, avec le liseré de sa couleur, comme sur une carte.
+ * Carte Démarrage rapide, au format d'une carte (coins arrondis) : moitié haute sur fond spatial avec la Terre vue de l'espace
+ * (signaux, orbiteur ou trace posés sans récompense, et leur lieu écrit sur fond noir ; numéro en bas à droite), qui se fond
+ * vers le bas dans la moitié blanche (gains, centrés) ; le revenu glissé sous les revenus est dans le coin inférieur droit, avec
+ * le liseré de sa couleur, comme sur une carte. `compact` : taille d'une carte de la main dans une fenêtre (140 × 200).
  */
-export const QuickStartFace: React.FC<{ card: QuickStartCard; selected?: boolean; onClick?: () => void }> = ({ card, selected = false, onClick }) => {
+export const QuickStartFace: React.FC<{ card: QuickStartCard; selected?: boolean; compact?: boolean; onClick?: () => void }> = ({ card, selected = false, compact = false, onClick }) => {
   const top = card.top;
   const star = top.signals ? STAR_SIGNALS[top.signals.sector as SectorType] : undefined;
   const revenueClass = card.revenueTuck ? REVENUE_CLASS[card.revenueTuck] : undefined;
-  return (
+  const revenue = card.revenueTuck ? revenueBonus(card.revenueTuck) : null;
+  const face = (
     <button type="button" className={`card-face large seti-quickstart-face${revenueClass ? ` revenue-${revenueClass}` : ''}${selected ? ' selected' : ''}`}
       onClick={onClick} disabled={!onClick} aria-pressed={selected} aria-label={`Carte Démarrage rapide ${card.id}`} data-card-id={card.id}>
       <span className="seti-quickstart-space">
@@ -177,26 +183,35 @@ export const QuickStartFace: React.FC<{ card: QuickStartCard; selected?: boolean
             </>
           )}
           {top.orbiter && (
-            <span className="seti-quickstart-symbols"><OrbiterIcon size={44} /><PlanetGlobe id={top.orbiter} size={40} /></span>
+            <>
+              <span className="seti-quickstart-symbols"><OrbiterIcon size={44} /></span>
+              <span className="seti-quickstart-place">{PLANET_NAMES[top.orbiter] ?? top.orbiter}</span>
+            </>
           )}
           {top.lifeTrace && (
-            <span className="seti-quickstart-symbols">
-              <LifeTraceIcon color={top.lifeTrace === LifeTraceType.RED ? 'red' : top.lifeTrace === LifeTraceType.YELLOW ? 'yellow' : 'blue'} size={44} />
-            </span>
+            <>
+              <span className="seti-quickstart-symbols">
+                <LifeTraceIcon color={top.lifeTrace === LifeTraceType.RED ? 'red' : top.lifeTrace === LifeTraceType.YELLOW ? 'yellow' : 'blue'} size={44} />
+              </span>
+              <span className="seti-quickstart-place">Emplacement Découverte de l'espèce de droite</span>
+            </>
           )}
         </span>
+        <span className="seti-quickstart-number">{card.id}</span>
       </span>
       <span className="seti-quickstart-bottom">
-        {card.revenueTuck && <ResourceIcon kind="revenue" size={34} />}
-        <BonusIcons bonus={card.bottom} size={30} empty={null} />
-        {card.revenueTuck && <BonusIcons bonus={revenueBonus(card.revenueTuck)} size={30} empty={null} />}
+        {revenue ? (
+          <span className="seti-quickstart-sentence">
+            Augmentez vos <ResourceIcon kind="revenue" size={20} /> avec cette carte (et gagnez immédiatement <BonusIcons bonus={revenue} size={20} empty={null} />).
+          </span>
+        ) : <BonusIcons bonus={card.bottom} size={30} empty={null} />}
       </span>
-      <span className="seti-quickstart-number">{card.id}</span>
-      {card.revenueTuck && (
+      {revenue && (
         <span className="card-face-footer" aria-label={`Revenu : ${card.revenueTuck}`}>
-          <span className="card-face-revenue"><BonusIcons bonus={revenueBonus(card.revenueTuck)} size={22} empty={null} /></span>
+          <span className="card-face-revenue"><BonusIcons bonus={revenue} size={22} empty={null} /></span>
         </span>
       )}
     </button>
   );
+  return compact ? <span className="seti-quickstart-compact">{face}</span> : face;
 };

@@ -335,16 +335,24 @@ Ce chapitre franchit un palier de score, pose un marqueur sur une tuile objectif
 - **R5** À la fin de la 5ᵉ manche, le décompte final ajoute les points des tuiles objectif et des cartes Fin de partie.
 - **R6** L'écran de fin montre le détail des scores de chaque joueur par catégorie, le ou les vainqueurs, le résumé de la partie (action principale de chaque tour) et l'historique complet (voir 1.4).
 
-### 2.10 Extension Agences spatiales
+### 2.10 Extension : Agences spatiales
 
 Option de la partie (Nouvelle partie, Partie en ligne) ; sans elle, rien de ce qui suit ne s'applique.
 
 - **R1** **4 manches** : on joue les manches 2 à 5 ; piles de fin de manche pour les manches 2, 3 et 4. Tous commencent avec une couverture médiatique de 0, les PV de départ suivant l'ordre du tour.
 - **R2** **Mise en place** : chacun reçoit 2 agences, 3 cartes Démarrage rapide et 4 cartes du paquet, et garde 1 agence et 2 cartes Démarrage rapide ; les choix restent secrets jusqu'à ce que tous aient choisi (les robots choisissent aussitôt).
-- **R3** Puis, dans l'ordre du tour : les **cartes Démarrage rapide** (moitié haute : orbiteur ou signaux posés sans récompense, trace de vie sur l'emplacement Découverte de sa couleur du plateau Alien de droite, avec son bonus ; moitié basse : ressources, PV, revenu glissé), les **ressources de départ de l'agence**, puis ses **réservations** (chacune donne aussitôt la ressource de la carte réservée).
+- **R3** Puis, dans l'ordre du tour : les **cartes Démarrage rapide** (moitié haute : orbiteur ou signaux posés sans récompense, trace de vie sur l'emplacement Découverte de sa couleur du plateau Alien de droite, avec son bonus ; moitié basse : ressources, PV, revenu glissé sous vos revenus, dont la ressource est gagnée aussitôt), les **ressources de départ de l'agence**, puis ses **réservations** (chacune donne aussitôt la ressource de la carte réservée).
 - **R4** L'**agence** remplace la carte Revenus de départ : ses revenus s'ajoutent à ceux des cartes réservées au début des manches 3, 4 et 5. Sa capacité passive s'applique toute la partie ; son **action gratuite** se joue une fois par manche, pendant votre tour, et redevient disponible avec les revenus.
 - **R5** **À 2 joueurs**, 4 cartes Démarrage rapide sont révélées avant les choix : leurs orbiteurs, signaux et traces sont posés en **couleur neutre** (gris), leur moitié basse est ignorée. Un signal neutre compte comme celui d'un autre joueur pour la majorité, mais le neutre ne couvre jamais un secteur ; s'il est 2ᵉ, un marqueur neutre reste en 1ʳᵉ position. Au plus 2 marqueurs neutres par secteur. Un orbiteur neutre prend la place du premier orbiteur.
 - **R6** **Jeton Signal** : pendant une action Scanner (ou un effet « Scan » de carte), défaussez-en au plus 2 : chacun défausse une carte de plus de la rangée et marque un signal dans le secteur de sa couleur. La rangée n'est réapprovisionnée qu'à la fin de l'action.
+- **R7** **Orbital Dynamics** : son action fait avancer jusqu'à 2 sondes différentes d'une case chacune.
+- **R8** **Fenwick Research Center** : 1 Média pour une carte (rangée ou pioche) dont l'action gratuite s'applique aussitôt.
+- **R9** **Turing Systems** : l'amélioration empruntée vaut jusqu'à la fin du tour, sans la récompense de la technologie.
+- **R10** **Cosmos Strategy Group** et **Helion Assembly** : leurs emplacements Récompense sont des missions déclenchables, dessinées comme celles des cartes. Le déclencheur (couleur du signal de la carte jouée en action principale, ou catégorie de la technologie recherchée) rend l'emplacement réalisable : son cercle s'entoure de vert, cliquez dessus pour le recouvrir et gagner sa récompense (action gratuite). Une carte au signal noir déclenche les trois emplacements, mais vous n'en recouvrez qu'un. Passer ou finir son tour avec un emplacement réalisable demande confirmation. L'action de l'agence libère les emplacements recouverts.
+- **R11** **Helion Assembly** : la technologie posée à côté du plateau compte toujours comme acquise, sans sa capacité ; vous réservez une carte de votre main.
+- **R12** **Mission Relay** : un marqueur occupe d'office le dernier emplacement de la tuile objectif Missions.
+- **R13** **Xenolab** : pas d'action gratuite par manche ; chaque tuile active rend une action principale moins chère (lancer : 1 Crédit, scanner : 2 Énergies, rechercher : 4 Médias), puis passe sur sa face inactive jusqu'à votre prochaine trace de vie bleue, jaune ou rouge.
+- **R14** **Futurespan Institute** : une seule carte préparée à la fois, hors de votre main ; le jeton avance de 15, 25, 35 ou 45 cases selon son coût et apparaît sur la piste de score. La carte se joue gratuitement en action principale quand votre score atteint le jeton.
 
 ## 3. Glossaire
 
@@ -447,23 +455,10 @@ Espèce de l'extension Agences spatiales : elle n'est tirée que dans une partie
 
 {{cartes-espece:Glyphides}}
 
-### 3.6 Agences
-
-Extension Agences spatiales : les 11 agences (numéro en haut à droite). Le symbole à gauche de la capacité passive la résume. Précisions :
-
-- **Orbital Dynamics** : son action fait avancer jusqu'à 2 sondes différentes d'une case chacune.
-- **Fenwick Research Center** : 1 Média pour une carte (rangée ou pioche) dont l'action gratuite s'applique aussitôt.
-- **Turing Systems** : l'amélioration empruntée vaut jusqu'à la fin du tour, sans la récompense de la technologie.
-- **Cosmos Strategy Group** et **Helion Assembly** : leurs emplacements Récompense sont des missions déclenchables, dessinées comme celles des cartes. Le déclencheur (couleur du signal de la carte jouée en action principale, ou catégorie de la technologie recherchée) rend l'emplacement réalisable : son cercle s'entoure de vert, cliquez dessus pour le recouvrir et gagner sa récompense (action gratuite). Une carte au signal noir déclenche les trois emplacements, mais vous n'en recouvrez qu'un. Passer ou finir son tour avec un emplacement réalisable demande confirmation. L'action de l'agence libère les emplacements recouverts.
-- **Helion Assembly** : la technologie posée à côté du plateau compte toujours comme acquise, sans sa capacité ; vous réservez une carte de votre main.
-- **Mission Relay** : un marqueur occupe d'office le dernier emplacement de la tuile objectif Missions.
-- **Xenolab** : pas d'action gratuite par manche ; chaque tuile active rend une action principale moins chère (lancer : 1 Crédit, scanner : 2 Énergies, rechercher : 4 Médias), puis passe sur sa face inactive jusqu'à votre prochaine trace de vie bleue, jaune ou rouge.
-- **Futurespan Institute** : une seule carte préparée à la fois, hors de votre main ; le jeton avance de 15, 25, 35 ou 45 cases selon son coût et apparaît sur la piste de score. La carte se joue gratuitement en action principale quand votre score atteint le jeton.
+### 3.6 Extension : Agences
 
 {{agences}}
 
-### 3.7 Cartes Démarrage Rapide
-
-Extension Agences spatiales : les 21 cartes. En haut, sur la Terre vue de l'espace, ce qui est posé sans récompense (signaux dans le secteur de l'étoile, orbiteur sur la planète, trace de vie) ; en bas, ce qui est gagné. Q.20 et Q.21 se glissent sous vos revenus (coin inférieur droit) et donnent aussitôt leur ressource.
+### 3.7 Extension : Démarrage rapide
 
 {{demarrage-rapide}}

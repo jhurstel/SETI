@@ -108,13 +108,18 @@
   font: inherit;
   color: #1f2633;
   border: 1px solid #c9cfd8;
+  border-radius: 10px;
+  overflow: hidden;
 }
 .seti-quickstart-face:not(:disabled) { cursor: pointer; }
-.card-face.large.seti-quickstart-face.selected { border-color: #ffd700; box-shadow: 0 0 0 2px #ffd700, 0 0 10px rgba(255, 215, 0, 0.7); }
+.card-face.large.seti-quickstart-face.selected { border-color: #4a9eff; box-shadow: 0 0 0 2px #4a9eff, 0 0 10px rgba(74, 158, 255, 0.7); }
+/* Fenêtre de mise en place : taille d'une carte de la main (140 × 200), la carte entière réduite */
+.seti-quickstart-compact { display: inline-block; width: 140px; height: 200px; }
+.seti-quickstart-compact > .seti-quickstart-face { transform: scale(0.6667); transform-origin: top left; }
 .seti-quickstart-space {
   position: relative;
   display: flex;
-  flex: 0 0 56%;
+  flex: 0 0 58%;
   overflow: hidden;
   /* Étoiles et ciel profond */
   background:
@@ -141,6 +146,16 @@
     radial-gradient(ellipse at 50% 0%, #6fb4ee 0%, #2f78c4 18%, #1a4f96 40%, #0e2f63 70%);
   box-shadow: 0 -4px 14px 4px rgba(120, 190, 255, 0.85), 0 -1px 3px 1px #d9f0ff;
 }
+.seti-quickstart-space::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 34%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.75) 70%, #fff 100%);
+  pointer-events: none;
+}
 .seti-quickstart-top {
   position: relative;
   z-index: 1;
@@ -150,11 +165,14 @@
   justify-content: center;
   gap: 6px;
   width: 100%;
-  padding-bottom: 28px;
+  padding-bottom: 34px;
 }
 .seti-quickstart-symbols { display: inline-flex; align-items: center; justify-content: center; gap: 6px; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6)); }
 .seti-quickstart-place {
+  max-width: 85%;
   padding: 2px 8px;
+  text-align: center;
+  line-height: 1.2;
   border-radius: 6px;
   background: #1c1f26;
   color: #fff;
@@ -168,12 +186,13 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 10px 10px 16px;
+  padding: 4px 12px 16px;
   background: #fff;
-  border-top: 2px dashed #3a3f4a;
 }
+.seti-quickstart-sentence { font-size: 12px; line-height: 1.6; text-align: center; color: #1f2633; }
+.seti-quickstart-sentence .icon-block, .seti-quickstart-sentence svg, .seti-quickstart-sentence .bonus-icons { display: inline-flex; vertical-align: middle; }
 .seti-quickstart-bottom .bonus-icons { justify-content: center; }
-.seti-quickstart-number { position: absolute; left: 5px; bottom: 9px; font-size: 8px; color: #8a93a6; }
+.seti-quickstart-number { position: absolute; right: 6px; bottom: 4px; z-index: 2; font-size: 8px; font-weight: 600; color: #4a5263; }
 
 .seti-setup-section { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
 .seti-setup-section-title { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.75; }
