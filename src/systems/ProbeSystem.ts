@@ -284,10 +284,14 @@ export class ProbeSystem {
     if (AgencySystem.launchSignal(updatedGame, player)) {
       const sectorId = updatedGame.board.sectors[earthPos.absoluteSector - 1].id;
       const signal = ScanSystem.performSignalAndCover(updatedGame, playerId, sectorId, [], false, sequenceId);
+      // Une seule ligne : « lance 1 sonde depuis la Terre et marque un signal … (Sentinel Probe Network) »
+      const [signalEntry, ...signalRest] = signal.historyEntries;
+      const [launchEntry, ...launchRest] = historyEntries;
+      const merged = { ...launchEntry, message: `${launchEntry.message} et ${signalEntry.message} (${AgencySystem.agencyOf(updatedGame, player)!.name})` };
       return {
         updatedGame: signal.updatedGame,
         probeId: probe.id,
-        historyEntries: [...historyEntries, ...signal.historyEntries.map((entry, i) => (i === 0 ? { ...entry, message: `${entry.message} (${AgencySystem.agencyOf(updatedGame, player)!.name})` } : entry))],
+        historyEntries: [merged, ...launchRest, ...signalRest],
         newPendingInteractions: [...newPendingInteractions, ...signal.newPendingInteractions],
       };
     }

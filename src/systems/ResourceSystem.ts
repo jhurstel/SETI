@@ -405,8 +405,8 @@ export class ResourceSystem {
         if (result.probeId) {
           updatedGame = result.updatedGame;
           launchedProbeIds.push(result.probeId);
-          logs.push(`lance 1 sonde depuis la Terre`);
-          // Conséquences du lancement (mission déclenchée, signal de Sentinel Probe Network) : le lancement lui-même est dans logs
+          // Message du lancement (avec le signal de Sentinel Probe Network), puis ses autres conséquences (mission déclenchée)
+          logs.push(result.historyEntries[0].message);
           historyEntries.push(...result.historyEntries.slice(1).map(entry => ({ ...entry, sequenceId })));
           newPendingInteractions.push(...result.newPendingInteractions);
         } else {

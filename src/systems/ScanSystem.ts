@@ -805,8 +805,8 @@ export class ScanSystem {
     const launchRes = ProbeSystem.launchProbe(updatedGame, playerId, true, false);
     if (!launchRes.probeId) return { updatedGame, historyEntries, newPendingInteractions: [] };
     updatedGame = launchRes.updatedGame;
-    historyEntries.push({ message: 'lance 1 sonde depuis la Terre (Observation IV)', playerId, sequenceId });
-    // Conséquences du lancement (mission déclenchée, signal de Sentinel Probe Network)
+    // Message du lancement (avec le signal de Sentinel Probe Network), puis ses autres conséquences (mission déclenchée)
+    historyEntries.push({ message: `${launchRes.historyEntries[0].message} (Observation IV)`, playerId, sequenceId });
     historyEntries.push(...launchRes.historyEntries.slice(1).map(entry => ({ ...entry, sequenceId })));
     return { updatedGame, historyEntries, newPendingInteractions: launchRes.newPendingInteractions };
   }

@@ -88,8 +88,22 @@ describe('Agences (extension)', () => {
     const signals = (g: Game) => g.board.sectors.reduce((n, sector) => n + sector.signals.filter(sig => sig.markedBy === P1).length, 0);
     const res = ResourceSystem.processBonuses({ probe: 1 }, game, P1, 'card', 'seq-card');
     expect(signals(res.updatedGame)).toBe(signals(game) + 1);
-    expect(res.historyEntries.some(e => e.message.includes('(Sentinel Probe Network)') && e.sequenceId === 'seq-card')).toBe(true);
+    // Une seule ligne, dans celle de la carte : le lancement et le signal de l'agence
+    expect(res.logs.some(log => /^lance 1 sonde depuis la Terre et marque un signal .*\(Sentinel Probe Network\)$/.test(log))).toBe(true);
     expect(game).toEqual(before);
+  });
+
+  test("sonde lancée par une carte ou Observation IV : la mission « au lancement » déclenchée est annoncée sous l'action", async () => {
+    const game = await agencyGame(7);
+    getPlayer(game, P1).probes = [];
+    getPlayer(game, P1).credits = 10;
+    getPlayer(game, P1).energy = 3;
+    giveCard(game, P1, '79');
+    const withMission = CardSystem.playCard(game, P1, '79').updatedGame;
+    const bonus = ResourceSystem.processBonuses({ probe: 1 }, withMission, P1, 'card', 'seq-card');
+    expect(bonus.historyEntries.some(e => e.message === 'déclenche une mission à recouvrir' && e.sequenceId === 'seq-card')).toBe(true);
+    const obs4 = ScanSystem.applyObservation4(withMission, P1, 'PROBE', 'seq-obs4');
+    expect(obs4.historyEntries.some(e => e.message === 'déclenche une mission à recouvrir' && e.sequenceId === 'seq-obs4')).toBe(true);
   });
 
   test("7 Sentinel Probe Network : sonde lancée par Observation IV, avec son signal ; à la limite de sondes, l'énergie seule est payée", async () => {
@@ -97,7 +111,7 @@ describe('Agences (extension)', () => {
     getPlayer(game, P1).probes = [];
     getPlayer(game, P1).energy = 3;
     const res = ScanSystem.applyObservation4(game, P1, 'PROBE', 'seq-obs4');
-    expect(res.historyEntries.some(e => e.message.includes('(Sentinel Probe Network)') && e.sequenceId === 'seq-obs4')).toBe(true);
+    expect(res.historyEntries.some(e => /lance 1 sonde depuis la Terre et marque un signal .*\(Sentinel Probe Network\) \(Observation IV\)/.test(e.message) && e.sequenceId === 'seq-obs4')).toBe(true);
     // Limite atteinte : pas de sonde, l'énergie est payée
     const full = cloneGame(res.updatedGame);
     const blocked = ScanSystem.applyObservation4(full, P1, 'PROBE', 'seq-obs4b');
@@ -215,7 +229,7 @@ describe('Agences (extension)', () => {
     getPlayer(game, P1).credits = 10;
     getPlayer(game, P1).probes = [];
     const launched = GameSession.dispatch(game, P1, { type: 'LAUNCH_PROBE' });
-    expect(launched.entries.some(e => e.message.includes('marque un signal') && e.message.includes('(Sentinel Probe Network)'))).toBe(true);
+    expect(launched.entries.some(e => /^paye .* pour <strong>Lancer une sonde<\/strong> depuis la Terre et marque un signal .*\(Sentinel Probe Network\)$/.test(e.message))).toBe(true);
     expect(AgencySystem.canUseAction(game, P1).reason).toBe("Jouez d'abord une carte non extraterrestre en action principale ce tour");
     const card = getPlayer(game, P1).cards.find(c => c.cost <= 10)!;
     const played = GameSession.dispatch(game, P1, { type: 'PLAY_CARD', cardId: card.id });
