@@ -803,10 +803,11 @@ export class ScanSystem {
 
     // Lancement gratuit en crédits : l'énergie payée en tient lieu
     const launchRes = ProbeSystem.launchProbe(updatedGame, playerId, true, false);
-    if (launchRes.probeId) {
-      updatedGame = launchRes.updatedGame;
-      historyEntries.push({ message: 'lance 1 sonde depuis la Terre (Observation IV)', playerId, sequenceId });
-    }
-    return { updatedGame, historyEntries, newPendingInteractions: [] };
+    if (!launchRes.probeId) return { updatedGame, historyEntries, newPendingInteractions: [] };
+    updatedGame = launchRes.updatedGame;
+    historyEntries.push({ message: 'lance 1 sonde depuis la Terre (Observation IV)', playerId, sequenceId });
+    // Conséquences du lancement (mission déclenchée, signal de Sentinel Probe Network)
+    historyEntries.push(...launchRes.historyEntries.slice(1).map(entry => ({ ...entry, sequenceId })));
+    return { updatedGame, historyEntries, newPendingInteractions: launchRes.newPendingInteractions };
   }
 }

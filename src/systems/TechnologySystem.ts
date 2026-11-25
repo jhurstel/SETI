@@ -130,6 +130,7 @@ export class TechnologySystem {
           player = updatedGame.players.find(p => p.id === playerId)!;
           // Le lancement suit le message de la technologie (il en est une conséquence)
           subEntries.push(...result.historyEntries.map(e => ({ ...e, sequenceId: '' })));
+          newPendingInteractions.push(...result.newPendingInteractions);
           gains.push(`1 Sonde`);
         } else {
           gains.push(`1 Sonde (Perdue: Limite atteinte)`);

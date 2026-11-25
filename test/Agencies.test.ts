@@ -5,6 +5,8 @@ import { GameSession } from '../src/session/GameSession';
 import { AgencySystem } from '../src/systems/AgencySystem';
 import { ProbeSystem } from '../src/systems/ProbeSystem';
 import { TechnologySystem } from '../src/systems/TechnologySystem';
+import { ResourceSystem } from '../src/systems/ResourceSystem';
+import { ScanSystem } from '../src/systems/ScanSystem';
 import { CardSystem } from '../src/systems/CardSystem';
 import { ComputerSystem } from '../src/systems/ComputerSystem';
 import { SpeciesSystem } from '../src/systems/SpeciesSystem';
@@ -77,6 +79,30 @@ describe('Agences (extension)', () => {
     const player = getPlayer(game, P1);
     expect(player.revenueCredits).toBeGreaterThanOrEqual(agency.revenue.credits!);
     expect(player.revenueEnergy).toBeGreaterThanOrEqual(agency.revenue.energy!);
+  });
+
+  test("7 Sentinel Probe Network : une sonde lancée par une carte (bonus) marque aussi son signal, écrit dans l'historique", async () => {
+    const game = await agencyGame(7);
+    getPlayer(game, P1).probes = [];
+    const before = cloneGame(game);
+    const signals = (g: Game) => g.board.sectors.reduce((n, sector) => n + sector.signals.filter(sig => sig.markedBy === P1).length, 0);
+    const res = ResourceSystem.processBonuses({ probe: 1 }, game, P1, 'card', 'seq-card');
+    expect(signals(res.updatedGame)).toBe(signals(game) + 1);
+    expect(res.historyEntries.some(e => e.message.includes('(Sentinel Probe Network)') && e.sequenceId === 'seq-card')).toBe(true);
+    expect(game).toEqual(before);
+  });
+
+  test("7 Sentinel Probe Network : sonde lancée par Observation IV, avec son signal ; à la limite de sondes, l'énergie seule est payée", async () => {
+    const game = await agencyGame(7);
+    getPlayer(game, P1).probes = [];
+    getPlayer(game, P1).energy = 3;
+    const res = ScanSystem.applyObservation4(game, P1, 'PROBE', 'seq-obs4');
+    expect(res.historyEntries.some(e => e.message.includes('(Sentinel Probe Network)') && e.sequenceId === 'seq-obs4')).toBe(true);
+    // Limite atteinte : pas de sonde, l'énergie est payée
+    const full = cloneGame(res.updatedGame);
+    const blocked = ScanSystem.applyObservation4(full, P1, 'PROBE', 'seq-obs4b');
+    expect(getPlayer(blocked.updatedGame, P1).probes).toHaveLength(getPlayer(full, P1).probes.length);
+    expect(blocked.newPendingInteractions).toEqual([]);
   });
 
   test("limite de sondes : 1 sonde, +1 avec Orbital Dynamics (part de l'agence rendue à part), sans modifier la partie", async () => {
