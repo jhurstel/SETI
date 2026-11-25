@@ -6,9 +6,8 @@ import { CardSystem } from '../../systems/CardSystem';
 import { ProbeSystem } from '../../systems/ProbeSystem';
 import { ScanSystem } from '../../systems/ScanSystem';
 import { TechnologySystem } from '../../systems/TechnologySystem';
-import { actionCost, rewardSlotsOf, XENOLAB_TILES } from '../../core/agencyRules';
-import { AgencyFace } from '../components/AgencyFace';
-import { BonusIcons } from '../components/BonusIcons';
+import { rewardSlotsOf, XENOLAB_TILES } from '../../core/agencyRules';
+import { AgencyFace, XenolabTileState } from '../components/AgencyFace';
 import { ChoiceModal, ChoiceOption } from '../modals/ChoiceModal';
 import { ChoiceCardTile } from '../modals/CardPickModal';
 import { setActiveTooltip } from '../tooltipStore';
@@ -65,13 +64,21 @@ export const PlayerAgency: React.FC<{
       onClick: fulfillable ? () => onCommand({ type: 'CLAIM_AGENCY_SLOT', slot: slot.key }) : undefined,
     };
   });
-  const xenolabCheck = (tile: XenolabTile) => {
+  // Tuiles Xenolab : jouables depuis la face (action principale au coût réduit), refus du moteur sinon
+  const xenolabReason = (tile: XenolabTile): string | undefined => {
     switch (XENOLAB_TILES[tile].action) {
-      case 'launch': return ProbeSystem.canLaunchProbe(game, player.id, true, false, true).canLaunch;
-      case 'scan': return ScanSystem.canScanSector(game, player.id, true, true).canScan;
-      default: return TechnologySystem.canResearchTech(game, player.id, true).canResearch;
+      case 'launch': return ProbeSystem.canLaunchProbe(game, player.id, true, false, true).reason;
+      case 'scan': return ScanSystem.canScanSector(game, player.id, true, true).reason;
+      default: return TechnologySystem.canResearchTech(game, player.id, true).reason;
     }
   };
+  const xenolabTiles = state.xenolabActive && canAct
+    ? Object.fromEntries((Object.keys(XENOLAB_TILES) as XenolabTile[]).map((tile): [XenolabTile, XenolabTileState] => {
+      if (!state.xenolabActive!.includes(tile)) return [tile, { state: 'inactive', reason: `Trace ${XENOLAB_LABELS[tile].trace} pour la réactiver` }];
+      const reason = mainDone ? 'Action principale déjà effectuée' : xenolabReason(tile);
+      return [tile, reason ? { state: 'unavailable', reason } : { state: 'available', onClick: () => onCommand(XENOLAB_COMMANDS[tile]) }];
+    }))
+    : undefined;
 
   return (
     <div className="seti-player-section seti-agency-section" data-tutorial="agency">
@@ -79,27 +86,7 @@ export const PlayerAgency: React.FC<{
       <AgencyFace agency={agency} compact actionUsed={state.actionUsed}
         onAction={canAct ? startAction : undefined}
         actionDisabledReason={canAct && !actionCheck.canUse && !state.actionUsed ? actionCheck.reason : undefined}
-        slotStates={slotStates}>
-        {state.xenolabActive && (
-          <div className="seti-agency-tiles">
-            {(Object.keys(XENOLAB_TILES) as XenolabTile[]).map(tile => {
-              const active = state.xenolabActive!.includes(tile);
-              // Coût réduit de la tuile, tel que le moteur le fait payer
-              const cost = actionCost(game, player, XENOLAB_TILES[tile].action, true);
-              return (
-                <button key={tile} type="button" className={`seti-agency-tile ${active ? 'active' : 'inactive'}`}
-                  disabled={!canAct || !active || mainDone || !xenolabCheck(tile)}
-                  onClick={() => onCommand(XENOLAB_COMMANDS[tile])}
-                  aria-label={`${XENOLAB_LABELS[tile].action} (tuile Xenolab)`}>
-                  <span className="seti-agency-tile-name">{XENOLAB_LABELS[tile].action}</span>
-                  {active
-                    ? <BonusIcons bonus={{ credits: cost.credits || undefined, energy: cost.energy || undefined, media: cost.media || undefined }} size={14} empty={null} />
-                    : <span className="seti-agency-tile-note">Trace {XENOLAB_LABELS[tile].trace} pour la réactiver</span>}
-                </button>
-              );
-            })}
-          </div>
-        )}
+        slotStates={slotStates} xenolabTiles={xenolabTiles}>
         {state.futurespan && (
           <div className="seti-agency-futurespan">
             {state.futurespan.card ? (

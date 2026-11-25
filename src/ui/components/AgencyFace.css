@@ -291,3 +291,9 @@
 .seti-agency-action-slot.available { cursor: pointer; box-shadow: 0 0 0 2px #4caf50, 0 0 8px rgba(76, 175, 80, 0.8); }
 .seti-agency-action-slot.unavailable, .seti-agency-action-slot.used { opacity: 0.45; cursor: help; }
 .seti-agency-action-slot.used .seti-agency-action-badge { background: #4a9eff; }
+/* Tuile Xenolab : fond de la couleur de la trace qui la réactive ; emplacement jouable sur le plateau du joueur */
+.seti-agency-tile-symbol { display: inline-flex; align-items: center; justify-content: center; padding: 3px 6px 2px; border-radius: 8px; background: var(--trace-color); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35); }
+.seti-agency-tile-slot { display: inline-flex; border-radius: 8px; }
+.seti-agency-tile-slot.available { cursor: pointer; box-shadow: 0 0 0 2px #4caf50, 0 0 8px rgba(76, 175, 80, 0.8); }
+.seti-agency-tile-slot.unavailable, .seti-agency-tile-slot.inactive { opacity: 0.45; cursor: help; }
+.seti-agency-tile-slot.inactive .seti-agency-tile-symbol { filter: grayscale(0.8); }

@@ -38,7 +38,11 @@ describe("PlayerAgency (agence sur le plateau du joueur)", () => {
     render(<PlayerAgency game={game} player={player} canAct onCommand={onCommand} />);
     fireEvent.click(screen.getByLabelText('Lancer une sonde (tuile Xenolab)'));
     expect(onCommand).toHaveBeenCalledWith({ type: 'LAUNCH_PROBE', xenolab: true });
-    expect(screen.getByText('Trace jaune pour la réactiver')).toBeTruthy();
+    // Tuile inactive (Scanner) : estompée, sans effet au clic ; la façon de la réactiver est dans son infobulle
+    const scan = screen.getByLabelText('Scanner un secteur (tuile Xenolab)');
+    expect(scan.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(scan);
+    expect(onCommand).toHaveBeenCalledTimes(1);
   });
 
   test("Futurespan : préparer une carte de la main (fenêtre), puis jouer la carte préparée", async () => {

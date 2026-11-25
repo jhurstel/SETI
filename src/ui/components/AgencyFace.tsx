@@ -44,6 +44,62 @@ const PASSIVE_LABELS: Record<string, string> = {
   FUTURESPAN_TOKEN: 'Jeton Futurespan : préparer une carte de votre main',
 };
 
+/** État d'une tuile Xenolab sur le plateau du joueur : jouable (action principale au coût réduit), impossible, ou face inactive */
+export interface XenolabTileState {
+  state: 'available' | 'unavailable' | 'inactive';
+  /** Raison d'une tuile impossible ou inactive */
+  reason?: string;
+  onClick?: () => void;
+}
+
+/** Nom de l'action de chaque tuile Xenolab et couleur de sa trace (fond de la tuile) */
+const XENOLAB_NAMES: Record<XenolabTile, string> = { launch: 'Lancer une sonde', scan: 'Scanner un secteur', research: 'Rechercher une technologie' };
+const TRACE_BACKGROUNDS: Record<string, string> = {
+  [LifeTraceType.RED]: LIFE_TRACE_COLORS.red, [LifeTraceType.YELLOW]: LIFE_TRACE_COLORS.yellow, [LifeTraceType.BLUE]: LIFE_TRACE_COLORS.blue,
+};
+
+/**
+ * Les 3 tuiles Xenolab : l'action et son coût réduit dessous (comme Fenwick et Deep Sky), sur le fond de la couleur de la trace
+ * de vie qui la réactive. Avec `tiles` (plateau du joueur), chaque tuile est un emplacement : verte si jouable (clic = l'action
+ * principale avec la tuile), estompée sinon, avec son infobulle.
+ */
+const XenolabTiles: React.FC<{ size: number; tiles?: Partial<Record<XenolabTile, XenolabTileState>> }> = ({ size, tiles }) => (
+  <span className="seti-agency-tiles-symbols">
+    {(Object.keys(XENOLAB_TILES) as XenolabTile[]).map(tile => {
+      const { action, cost, trace } = XENOLAB_TILES[tile];
+      const [kind, amount] = cost.credits ? ['credit', cost.credits] as const : cost.energy ? ['energy', cost.energy] as const : ['media', cost.media] as const;
+      const symbol = (
+        <span className="seti-agency-tile-symbol" style={{ '--trace-color': TRACE_BACKGROUNDS[trace] } as React.CSSProperties}>
+          <span className="seti-agency-stack">
+            <ActionHexIcon kind={action === 'research' ? 'research' : action} size={size + 4} />
+            <ResourceIcon kind={kind} amount={amount} size={size - 4} />
+          </span>
+        </span>
+      );
+      const status = tiles?.[tile];
+      const traceName = trace.toLowerCase();
+      if (!status) return <Named key={tile} label={`${XENOLAB_NAMES[tile]} : ${amountLabel(cost)} ; réactivée par une trace ${traceName}`}>{symbol}</Named>;
+      const tooltip = status.state === 'available'
+        ? <SlotTooltip status="Disponible" statusColor={SLOT_COLORS.available} label="Coût" value={amountLabel(cost)} note={`Cliquez pour ${XENOLAB_NAMES[tile].toLowerCase()} avec la tuile`} />
+        : <SlotTooltip status={status.state === 'inactive' ? 'Face inactive' : 'Indisponible'} statusColor={SLOT_COLORS.unavailable} label="Coût" value={amountLabel(cost)} note={status.reason} />;
+      return (
+        <HoverTooltip key={tile} content={tooltip} className={`seti-agency-tile-slot ${status.state}`}>
+          <span role="button" tabIndex={status.state === 'available' ? 0 : -1} aria-disabled={status.state !== 'available'}
+            aria-label={`${XENOLAB_NAMES[tile]} (tuile Xenolab)`}
+            onClick={status.state === 'available' ? status.onClick : undefined}
+            onKeyDown={e => { if (status.state === 'available' && (e.key === 'Enter' || e.key === ' ')) status.onClick?.(); }}>
+            {symbol}
+          </span>
+        </HoverTooltip>
+      );
+    })}
+  </span>
+);
+
+/** Coût d'une tuile en toutes lettres (« 2 Énergies ») */
+const amountLabel = (cost: { credits: number; energy: number; media: number }) =>
+  cost.credits ? `${cost.credits} Crédit${cost.credits > 1 ? 's' : ''}` : cost.energy ? `${cost.energy} Énergie${cost.energy > 1 ? 's' : ''}` : `${cost.media} Média${cost.media > 1 ? 's' : ''}`;
+
 /** Symbole d'une capacité passive, à gauche de son texte (null : la capacité n'a pas de symbole à part) */
 const PassiveSymbol: React.FC<{ effect: AgencyEffect }> = ({ effect }) => {
   const size = 22;
@@ -66,25 +122,7 @@ const PassiveSymbol: React.FC<{ effect: AgencyEffect }> = ({ effect }) => {
       // Jouer une carte (hexagone) Mission (carte au panneau gris) : 1 Média
       return <><ActionHexIcon kind="card" size={size} /><MissionCardIcon size={size - 2} /><Sep text=":" /><ResourceIcon kind="media" amount={Number(effect.params[0])} size={size} /></>;
     case 'XENOLAB_TILES':
-      // Les 3 tuiles : chaque action principale avec son coût réduit dessous, comme Fenwick et Deep Sky
-      return (
-        <span className="seti-agency-tiles-symbols">
-          {(Object.keys(XENOLAB_TILES) as XenolabTile[]).map(tile => {
-            const { action, cost, trace } = XENOLAB_TILES[tile];
-            const [kind, amount] = cost.credits ? ['credit', cost.credits] as const : cost.energy ? ['energy', cost.energy] as const : ['media', cost.media] as const;
-            // Tuile : l'action et son coût réduit, puis la couleur de trace de vie qui la réactive
-            return (
-              <span key={tile} className="seti-agency-tile-symbol">
-                <span className="seti-agency-stack">
-                  <ActionHexIcon kind={action === 'research' ? 'research' : action} size={size + 4} />
-                  <ResourceIcon kind={kind} amount={amount} size={size - 4} />
-                </span>
-                <LifeTraceIcon color={trace === LifeTraceType.RED ? 'red' : trace === LifeTraceType.YELLOW ? 'yellow' : 'blue'} size={size - 4} />
-              </span>
-            );
-          })}
-        </span>
-      );
+      return <XenolabTiles size={size} />;
     case 'FUTURESPAN_TOKEN':
       return <FuturespanTokenIcon size={size} />;
     case 'START_MISSION_OBJECTIVE':
@@ -152,10 +190,15 @@ export const AgencyFace: React.FC<{
   actionDisabledReason?: string;
   /** État des emplacements Récompense (mission de l'agence), dans l'ordre de la face */
   slotStates?: MissionCircleState[];
+  /** Tuiles Xenolab jouables depuis la face (plateau du joueur) */
+  xenolabTiles?: Partial<Record<XenolabTile, XenolabTileState>>;
   children?: React.ReactNode;
-}> = ({ agency, compact = false, actionUsed = false, onAction, actionDisabledReason, slotStates, children }) => {
+}> = ({ agency, compact = false, actionUsed = false, onAction, actionDisabledReason, slotStates, xenolabTiles, children }) => {
   const mission = agencyMissionPanel(agency);
-  const symbolOf = (effects: AgencyEffect[]) => effects.map((effect, i) => <Named key={i} label={PASSIVE_LABELS[effect.type] ?? effect.type}><PassiveSymbol effect={effect} /></Named>);
+  // Les tuiles Xenolab ont chacune leur infobulle (et sont jouables sur le plateau du joueur)
+  const symbolOf = (effects: AgencyEffect[]) => effects.map((effect, i) => (effect.type === 'XENOLAB_TILES'
+    ? <XenolabTiles key={i} size={22} tiles={xenolabTiles} />
+    : <Named key={i} label={PASSIVE_LABELS[effect.type] ?? effect.type}><PassiveSymbol effect={effect} /></Named>));
   // Deux capacités passives différentes (Mission Relay) : deux cases superposées, chacune avec son symbole et sa phrase
   const startSentence = agency.passive.length > 1 ? agency.passiveText.split(/(?<=\.)\s+/).find(sentence => /^Commencez la partie/i.test(sentence)) : undefined;
   const passiveBlocks = startSentence
