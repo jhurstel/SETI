@@ -6,7 +6,7 @@ import { CardSystem } from '../../systems/CardSystem';
 import { ProbeSystem } from '../../systems/ProbeSystem';
 import { ScanSystem } from '../../systems/ScanSystem';
 import { TechnologySystem } from '../../systems/TechnologySystem';
-import { rewardSlotsOf, XENOLAB_TILES } from '../../core/agencyRules';
+import { actionCost, rewardSlotsOf, XENOLAB_TILES } from '../../core/agencyRules';
 import { AgencyFace } from '../components/AgencyFace';
 import { BonusIcons } from '../components/BonusIcons';
 import { ChoiceModal, ChoiceOption } from '../modals/ChoiceModal';
@@ -84,7 +84,8 @@ export const PlayerAgency: React.FC<{
           <div className="seti-agency-tiles">
             {(Object.keys(XENOLAB_TILES) as XenolabTile[]).map(tile => {
               const active = state.xenolabActive!.includes(tile);
-              const cost = XENOLAB_TILES[tile].cost;
+              // Coût réduit de la tuile, tel que le moteur le fait payer
+              const cost = actionCost(game, player, XENOLAB_TILES[tile].action, true);
               return (
                 <button key={tile} type="button" className={`seti-agency-tile ${active ? 'active' : 'inactive'}`}
                   disabled={!canAct || !active || mainDone || !xenolabCheck(tile)}

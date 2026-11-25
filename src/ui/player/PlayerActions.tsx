@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
-import { actionCost, agencyPassive, hasTechAbility } from '../../core/agencyRules';
+import { actionCost, agencyPassive, CostedAction, hasTechAbility, xenolabTileActive, xenolabTileOf } from '../../core/agencyRules';
+import { ResourceSystem } from '../../systems/ResourceSystem';
 import { AgencySystem } from '../../systems/AgencySystem';
 import { Game, ActionType, GAME_CONSTANTS, InteractionState } from '../../core/types';
 import { ProbeSystem } from '../../systems/ProbeSystem';
@@ -49,9 +50,16 @@ export const PlayerActions: React.FC<{
 
     // Agence (extension) : nom rappelé à côté d'un coût ou d'une limite qu'elle modifie
     const agencyName = AgencySystem.agencyOf(game, currentPlayer)?.name;
+    // Xenolab : coût réduit de la tuile active de cette action (moteur : actionCost avec la tuile), rappelé à côté du coût
+    const xenolabNote = (costed: CostedAction): string | undefined => {
+      const tile = xenolabTileOf(costed);
+      if (!tile || !xenolabTileActive(currentPlayer, tile)) return undefined;
+      const reduced = actionCost(game, currentPlayer, costed, true);
+      return `ou ${ResourceSystem.formatBonus({ credits: reduced.credits || undefined, energy: reduced.energy || undefined, media: reduced.media || undefined }).join(', ')} avec la tuile Xenolab`;
+    };
     switch (actionType) {
       case ActionType.LAUNCH_PROBE: {
-        cost = <ResourceSymbols bonus={{ credits: actionCost(game, currentPlayer, 'launch').credits }} />;
+        cost = <ResourceSymbols bonus={{ credits: actionCost(game, currentPlayer, 'launch').credits }} note={xenolabNote('launch')} />;
         // Limite de sondes du joueur, avec la sonde de plus de son agence (Orbital Dynamics)
         const limit = ProbeSystem.maxProbesInSystem(game, currentPlayer.id);
         bonus = <PieceSymbol kind="probe" label="Sonde" note={limit.agency > 0 ? `limite ${limit.max} sondes, dont +${limit.agency} ${agencyName}` : undefined} />;
@@ -77,7 +85,7 @@ export const PlayerActions: React.FC<{
       }
 
       case ActionType.SCAN_SECTOR:
-        cost = <ResourceSymbols bonus={{ credits: GAME_CONSTANTS.SCAN_COST_CREDITS, energy: GAME_CONSTANTS.SCAN_COST_ENERGY }} />;
+        cost = <ResourceSymbols bonus={{ credits: actionCost(game, currentPlayer, 'scan').credits, energy: actionCost(game, currentPlayer, 'scan').energy }} note={xenolabNote('scan')} />;
         bonus = <ScanSymbol />;
         action = 'Cliquez pour scanner';
         break;
@@ -94,7 +102,7 @@ export const PlayerActions: React.FC<{
       case ActionType.RESEARCH_TECH:
         // Fenwick Research Center : 5 Médias au lieu de 6 (coût du moteur)
         cost = <ResourceSymbols bonus={{ media: actionCost(game, currentPlayer, 'research').media }}
-          note={agencyPassive(game, currentPlayer, 'RESEARCH_MEDIA_COST') ? agencyName : undefined} />;
+          note={agencyPassive(game, currentPlayer, 'RESEARCH_MEDIA_COST') ? agencyName : xenolabNote('research')} />;
         // Le Système solaire tourne avant de prendre la technologie
         bonus = <><ResourceSymbols bonus={{ rotation: 1 }} /><TechSymbol /></>;
         action = 'Cliquez pour rechercher une technologie';

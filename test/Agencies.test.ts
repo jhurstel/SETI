@@ -284,6 +284,15 @@ describe('Agences (extension)', () => {
     expect(AgencySystem.canUseAction(game, P1).reason).toBe('Aucune technologie Exploration ou Observation à poser');
   });
 
+  test('Xenolab : coûts réduits des 3 tuiles (actionCost), différents des coûts du jeu de base', async () => {
+    const game = await agencyGame(9);
+    const player = getPlayer(game, P1);
+    expect(actionCost(game, player, 'launch', true)).toEqual({ credits: 1, energy: 0, media: 0 });
+    expect(actionCost(game, player, 'scan', true)).toEqual({ credits: 0, energy: 2, media: 0 });
+    expect(actionCost(game, player, 'research', true)).toEqual({ credits: 0, energy: 0, media: 4 });
+    expect(actionCost(game, player, 'research')).toEqual({ credits: 0, energy: 0, media: 6 });
+  });
+
   test('Xenolab : scan et recherche avec leur tuile ; tuile inactive refusée', async () => {
     const game = await agencyGame(9);
     const player = getPlayer(game, P1);
