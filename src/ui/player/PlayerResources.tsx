@@ -1,7 +1,8 @@
 import React from 'react';
 import { GlyphIcon } from '../components/GlyphIcon';
 import { GLYPH_SYMBOLS, glyphSetPoints } from '../../core/glyphs';
-import { Bonus, GAME_CONSTANTS, Player } from '../../core/types';
+import { Bonus, GAME_CONSTANTS, Player, QuickStartCard } from '../../core/types';
+import { QuickStartFace } from '../components/AgencyFace';
 import { ResourceIcon, VictoryPointsIcon } from '../components/GameIcons';
 import { ActionTooltip, ResourceSymbols } from '../components/BoardTooltips';
 import { ReservationIcon } from '../components/ObjectiveSymbol';
@@ -17,6 +18,13 @@ export const PlayerResources: React.FC<{
   player: Player;
   /** Partie avec l'extension : la tuile des jetons Signal est toujours affichée */
   expansion: boolean;
+  /**
+   * Revenus de départ du joueur : ceux du jeu de base, ou ceux de son agence avec l'extension (aucun avant la mise en place) ;
+   * le reste des revenus vient des cartes glissées sous le plateau (réservations)
+   */
+  startRevenue: Bonus;
+  /** Cartes Démarrage rapide glissées sous les revenus (Q.20, Q.21) : comptées avec les cartes réservées */
+  tuckedQuickStarts: QuickStartCard[];
   /** Cartes en main (sans les cartes Exertiens) */
   handCount: number;
   isRobot: boolean;
@@ -28,7 +36,7 @@ export const PlayerResources: React.FC<{
   setActiveTooltip: (tooltip: null) => void;
   showInteractiveTooltip: (e: React.MouseEvent, content: React.ReactNode) => void;
   scheduleTooltipClose: () => void;
-}> = ({ player: currentPlayer, expansion, handCount, isRobot, isCurrentTurn, isInteractiveMode, onDirectTradeAction, onTradeCardAction, onBuyCardAction, setActiveTooltip, showInteractiveTooltip, scheduleTooltipClose }) => {
+}> = ({ player: currentPlayer, expansion, startRevenue, tuckedQuickStarts, handCount, isRobot, isCurrentTurn, isInteractiveMode, onDirectTradeAction, onTradeCardAction, onBuyCardAction, setActiveTooltip, showInteractiveTooltip, scheduleTooltipClose }) => {
   const mediaFlash = useResourceFlash(currentPlayer.mediaCoverage, currentPlayer.id);
   const creditFlash = useResourceFlash(currentPlayer.credits, currentPlayer.id);
   const energyFlash = useResourceFlash(currentPlayer.energy, currentPlayer.id);
@@ -141,15 +149,18 @@ export const PlayerResources: React.FC<{
     {/* Revenus : bouton Réservation, revenus de chaque manche en miniature, détail en infobulle */}
     {(() => {
       const revenues = [
-        { kind: 'credit' as const, label: 'Crédits', total: currentPlayer.revenueCredits, base: GAME_CONSTANTS.INITIAL_REVENUE_CREDITS, flash: revenueCreditFlash },
-        { kind: 'energy' as const, label: 'Énergie', total: currentPlayer.revenueEnergy, base: GAME_CONSTANTS.INITIAL_REVENUE_ENERGY, flash: revenueEnergyFlash },
-        { kind: 'card' as const, label: 'Cartes', total: currentPlayer.revenueCards, base: GAME_CONSTANTS.INITIAL_REVENUE_CARDS, flash: revenueCardFlash },
-        // Revenus apportés par les espèces (cartes Centauriens, réservations de cartes à revenu Média ou Donnée)
-        { kind: 'media' as const, label: 'Médias', total: currentPlayer.revenueMedia || 0, base: 0, flash: null },
-        { kind: 'data' as const, label: 'Données', total: currentPlayer.revenueData || 0, base: 0, flash: null },
-        ...(currentPlayer.revenueSignalTokens ? [{ kind: 'signalToken' as const, label: 'Jetons Signal', total: currentPlayer.revenueSignalTokens, base: 0, flash: null }] : []),
+        { kind: 'credit' as const, label: 'Crédits', total: currentPlayer.revenueCredits, base: startRevenue.credits ?? 0, flash: revenueCreditFlash },
+        { kind: 'energy' as const, label: 'Énergie', total: currentPlayer.revenueEnergy, base: startRevenue.energy ?? 0, flash: revenueEnergyFlash },
+        { kind: 'card' as const, label: 'Cartes', total: currentPlayer.revenueCards, base: startRevenue.card ?? 0, flash: revenueCardFlash },
+        // Revenus apportés par l'agence, les espèces (cartes Centauriens) et les réservations de cartes à revenu Média ou Donnée
+        { kind: 'media' as const, label: 'Médias', total: currentPlayer.revenueMedia || 0, base: startRevenue.media ?? 0, flash: null },
+        { kind: 'data' as const, label: 'Données', total: currentPlayer.revenueData || 0, base: startRevenue.data ?? 0, flash: null },
+        ...(currentPlayer.revenueSignalTokens ? [{ kind: 'signalToken' as const, label: 'Jetons Signal', total: currentPlayer.revenueSignalTokens, base: startRevenue.signalToken ?? 0, flash: null }] : []),
       ];
+      const startLabel = expansion ? "de l'agence" : 'de départ';
       const reserved = currentPlayer.reservedCards || [];
+      // Cartes glissées sous les revenus : réservées, et cartes Démarrage rapide à revenu
+      const reservedCount = reserved.length + tuckedQuickStarts.length;
       const tooltip = (
         <div className="seti-revenue-tooltip">
           <div className="seti-revenue-tooltip-title">Revenus à chaque fin de manche</div>
@@ -158,18 +169,25 @@ export const PlayerResources: React.FC<{
               <ResourceIcon kind={r.kind} size={16} />
               <span>{r.label}</span>
               <strong>{r.total}</strong>
-              <span className="seti-revenue-tooltip-detail">{r.base > 0 ? `${r.base} de départ` : ''}{r.base > 0 && r.total > r.base ? ' + ' : ''}{r.total > r.base ? `${r.total - r.base} réservé${r.total - r.base > 1 ? 's' : ''}` : ''}</span>
+              <span className="seti-revenue-tooltip-detail">{r.base > 0 ? `${r.base} ${startLabel}` : ''}{r.base > 0 && r.total > r.base ? ' + ' : ''}{r.total > r.base ? `${r.total - r.base} réservé${r.total - r.base > 1 ? 's' : ''}` : ''}</span>
             </div>
           ))}
           {/* Cartes réservées : une par ligne, nom surligné comme dans l'historique, infobulle de la carte */}
           <div className="seti-revenue-tooltip-cards">
-            {reserved.length > 0 ? (
+            {reservedCount > 0 ? (
               <>
-                <div className="seti-revenue-tooltip-cards-title">Cartes réservées ({reserved.length})</div>
+                <div className="seti-revenue-tooltip-cards-title">Cartes réservées ({reservedCount})</div>
                 {reserved.map(c => (
                   <div key={c.id} className="seti-revenue-tooltip-card">
                     <HoverTooltip nested content={<CardTooltip card={c} />}>
                       <span className="seti-history-card-ref">"{c.name}"</span>
+                    </HoverTooltip>
+                  </div>
+                ))}
+                {tuckedQuickStarts.map(q => (
+                  <div key={q.id} className="seti-revenue-tooltip-card">
+                    <HoverTooltip nested content={<QuickStartFace card={q} />}>
+                      <span className="seti-history-card-ref">Démarrage rapide "{q.id}"</span>
                     </HoverTooltip>
                   </div>
                 ))}
@@ -189,7 +207,7 @@ export const PlayerResources: React.FC<{
         >
           <div className="seti-stat-main">
             <ReservationIcon size={26} />
-            <span className="seti-revenue-count">{reserved.length}</span>
+            <span className="seti-revenue-count">{reservedCount}</span>
           </div>
           <div className="seti-revenue-mini">
             {revenues.map(r => <span key={r.kind} className={r.total === 0 ? 'empty' : undefined}><ResourceIcon kind={r.kind} amount={r.total} size={12} /></span>)}

@@ -2,8 +2,8 @@ import type { TutorialAction } from '../tutorial/types';
 import { PlayerAgency } from './player/PlayerAgency';
 import type { Command } from '../session/commands';
 import { isExpansion } from '../core/expansion';
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Game, GamePhase, ActionType, GAME_CONSTANTS, Card, Mission, InteractionState, CardType } from '../core/types';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { Bonus, Game, GamePhase, QuickStartCard, ActionType, GAME_CONSTANTS, Card, Mission, InteractionState, CardType } from '../core/types';
 import { CardSystem } from '../systems/CardSystem';
 import { PlayerComputer } from './components/PlayerComputer';
 import { HandCard } from './components/HandCard';
@@ -18,9 +18,14 @@ import { HandModal } from './modals/HandModal';
 import { PlayerTabs } from './player/PlayerTabs';
 import { PlayerResources } from './player/PlayerResources';
 import { PlayerActions } from './player/PlayerActions';
+import { AgencySystem } from '../systems/AgencySystem';
 import { ExplorationTrack, ObservationTrack } from './player/PlayerTracks';
 import './PlayerBoardUI.css';
 import { useSpeciesMask } from './speciesMask';
+
+/** Revenus de départ du jeu de base (carte Revenus de départ) et revenus vides (extension, avant la mise en place) */
+const BASE_START_REVENUE: Bonus = { credits: GAME_CONSTANTS.INITIAL_REVENUE_CREDITS, energy: GAME_CONSTANTS.INITIAL_REVENUE_ENERGY, card: GAME_CONSTANTS.INITIAL_REVENUE_CARDS };
+const NO_REVENUE: Bonus = {};
 
 interface PlayerBoardUIProps {
   game: Game;
@@ -84,6 +89,13 @@ const PlayerBoardUIView: React.FC<PlayerBoardUIProps> = ({ game, playerId, inter
 
 
   const handCards = currentPlayer.cards.filter(c => c.type !== CardType.EXERTIEN);
+  // Revenus de départ : ceux de l'agence avec l'extension (données figées, référence stable), sinon ceux du jeu de base
+  const startRevenue = isExpansion(game) ? (AgencySystem.agencyOf(game, currentPlayer)?.revenue ?? NO_REVENUE) : BASE_START_REVENUE;
+  // Cartes Démarrage rapide choisies qui glissent un revenu (comptées avec les cartes réservées)
+  const chosenQuickStarts = currentPlayer.agency ? currentPlayer.setupOffer?.chosen?.quickStartIds : undefined;
+  const tuckedQuickStarts = useMemo(() => (chosenQuickStarts ?? [])
+    .map(id => AgencySystem.quickStart(game, id))
+    .filter((card): card is QuickStartCard => !!card?.revenueTuck), [game, chosenQuickStarts]);
   // Joueur de cet écran : le seul humain de la partie affichée (en ligne, les autres humains y sont des robots)
   const viewerId = game.players.find(p => p.type === 'human')?.id;
   const playableCardIds = highlightPlayableCards ? CardSystem.getPlayableCardIds(game, currentPlayer.id) : [];
@@ -262,7 +274,7 @@ const PlayerBoardUIView: React.FC<PlayerBoardUIProps> = ({ game, playerId, inter
         <div className="seti-player-layout-container seti-thin-scroll">
           {/* Sections Ressources (tuiles symbole + valeur, revenus) et Actions (actions principales, fin du tour) */}
           <div className="seti-stats-bar">
-            <PlayerResources player={currentPlayer} expansion={isExpansion(game)} handCount={handCards.length} isRobot={isRobot} isCurrentTurn={isCurrentTurn}
+            <PlayerResources player={currentPlayer} expansion={isExpansion(game)} startRevenue={startRevenue} tuckedQuickStarts={tuckedQuickStarts} handCount={handCards.length} isRobot={isRobot} isCurrentTurn={isCurrentTurn}
               isInteractiveMode={isInteractiveMode} onDirectTradeAction={onDirectTradeAction} onTradeCardAction={onTradeCardAction}
               onBuyCardAction={onBuyCardAction} setActiveTooltip={setActiveTooltip} showInteractiveTooltip={showInteractiveTooltip}
               scheduleTooltipClose={scheduleTooltipClose} />
