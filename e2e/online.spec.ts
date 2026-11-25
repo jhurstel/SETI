@@ -114,8 +114,8 @@ test("partie en ligne à deux avec l'extension : choix d'agence simultanés, ré
     for (const page of [alice, bob]) await reserveAll(page);
     return (await anyAvailableAction(alice).count()) + (await anyAvailableAction(bob).count());
   }, { timeout: 60_000, intervals: [500] }).toBeGreaterThan(0);
-  await expect(alice.locator('.seti-agency-section')).toBeVisible();
-  await expect(bob.locator('.seti-agency-section')).toBeVisible();
+  await expect(alice.locator('.seti-agency-frame')).toBeVisible();
+  await expect(bob.locator('.seti-agency-frame')).toBeVisible();
   await expect(history(alice)).toContainText('Manche 2 / 5');
 
   await alice.context().close();

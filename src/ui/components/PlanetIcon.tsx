@@ -307,7 +307,8 @@ export const PlanetIcon: React.FC<PlanetIconProps> = ({ id, size, planetData, ga
                   const player = probe ? game.players.find(p => p.id === probe.ownerId) : null;
 
                   const isRemoving = removingItem?.type === 'orbiter' && removingItem?.planetId === planetData.id && removingItem?.index === i;
-                  const isOccupied = !!player;
+                  // Orbiteur posé (joueur, ou neutre de la mise en place à 2 joueurs) : la case est prise, son bonus caché
+                  const isOccupied = !!probe;
                   // Pas de limite d'orbiteurs : quand toutes les cases sont prises, la dernière reste ouverte (bonus des suivants)
                   const isNextAvailable = i === Math.min(planetData.orbiters.length, orbitSlots.length - 1);
 
@@ -319,7 +320,7 @@ export const PlanetIcon: React.FC<PlanetIconProps> = ({ id, size, planetData, ga
                   }
 
                   const isFirst = i === 0;
-                  const showFullToken = isFirst || !!player;
+                  const showFullToken = isFirst || isOccupied;
 
                   return (
                     <g key={`orb-slot-${i}`} transform={`translate(${pos.x}, ${pos.y})`} className={slotClass(isClickable && !removingItem, isOccupied)}
@@ -347,7 +348,7 @@ export const PlanetIcon: React.FC<PlanetIconProps> = ({ id, size, planetData, ga
                             }}
                           />
                           {/* Dans la case : ce qui lui est propre ; à côté de la 1re case : ce que toutes les cases donnent */}
-                          {!player && <SvgSlotBonus bonus={orbitSplit.specific[i]} radius={orbiterCircleRadius} withoutExtras />}
+                          {!isOccupied && <SvgSlotBonus bonus={orbitSplit.specific[i]} radius={orbiterCircleRadius} withoutExtras />}
                         </>
                       ) : (
                         <circle

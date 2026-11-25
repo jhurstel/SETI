@@ -40,17 +40,15 @@ const board = (game: Game, playerId = P1, onPlayCard = jest.fn()) => (
     setActiveTooltip={jest.fn()} onSettingsClick={jest.fn()} onDocumentationClick={jest.fn()} onMissionClick={jest.fn()} onConfirmAction={jest.fn()} />
 );
 
-const sectionByTitle = (container: HTMLElement, title: string) =>
-  [...container.querySelectorAll('.seti-player-section')].find(s => s.querySelector('.seti-player-section-title')?.textContent?.trim().startsWith(title)) as HTMLElement;
-
 const modal = () => document.body.querySelector('.seti-hand-modal') as HTMLElement | null;
 const openButton = (getByRole: (role: string, options: { name: string }) => HTMLElement) => getByRole('button', { name: 'Voir la main en grand' });
 
 describe('Disposition du plateau joueur', () => {
   test('Exploration et Observation partagent une rangée, Informatique est seule sur toute la largeur', () => {
     const { container } = render(board(freshGame()));
-    const exploration = sectionByTitle(container, 'Exploration');
-    const observation = sectionByTitle(container, 'Observation');
+    // Les sections n'ont plus de titre : repérées par leur classe
+    const exploration = container.querySelector('.seti-exploration-section') as HTMLElement;
+    const observation = container.querySelector('.seti-observation-section') as HTMLElement;
     expect(exploration.parentElement).toBe(observation.parentElement);
     expect(exploration.parentElement!.classList.contains('seti-player-row')).toBe(true);
     const computer = container.querySelector('[data-tutorial="computer"]') as HTMLElement;

@@ -1,13 +1,12 @@
 import React, { useMemo } from 'react';
-import { actionCost, agencyPassive, CostedAction, hasTechAbility, xenolabTileActive, xenolabTileOf } from '../../core/agencyRules';
-import { ResourceSystem } from '../../systems/ResourceSystem';
+import { actionCost, agencyPassive, hasTechAbility } from '../../core/agencyRules';
 import { AgencySystem } from '../../systems/AgencySystem';
 import { Game, ActionType, GAME_CONSTANTS, InteractionState } from '../../core/types';
 import { ProbeSystem } from '../../systems/ProbeSystem';
 import { TurnManager } from '../../engine/TurnManager';
 import { ActionValidator, MainActionType } from '../../engine/ActionValidator';
 import { requirePlayer } from '../../core/players';
-import { ActionHexIcon, ActionIconKind, EndTurnIcon } from '../components/GameIcons';
+import { ActionHexIcon, ActionIconKind, EndTurnIcon, ResourceIcon } from '../components/GameIcons';
 import { ActionTooltip, AmountSymbol, ResourceSymbols, PieceSymbol, ScanSymbol, BlueTraceSymbol, CardCostSymbol, TechSymbol } from '../components/BoardTooltips';
 import { TrackSlot } from './PlayerTracks';
 import type { TutorialAction } from '../../tutorial/types';
@@ -50,16 +49,9 @@ export const PlayerActions: React.FC<{
 
     // Agence (extension) : nom rappelé à côté d'un coût ou d'une limite qu'elle modifie
     const agencyName = AgencySystem.agencyOf(game, currentPlayer)?.name;
-    // Xenolab : coût réduit de la tuile active de cette action (moteur : actionCost avec la tuile), rappelé à côté du coût
-    const xenolabNote = (costed: CostedAction): string | undefined => {
-      const tile = xenolabTileOf(costed);
-      if (!tile || !xenolabTileActive(currentPlayer, tile)) return undefined;
-      const reduced = actionCost(game, currentPlayer, costed, true);
-      return `ou ${ResourceSystem.formatBonus({ credits: reduced.credits || undefined, energy: reduced.energy || undefined, media: reduced.media || undefined }).join(', ')} avec la tuile Xenolab`;
-    };
     switch (actionType) {
       case ActionType.LAUNCH_PROBE: {
-        cost = <ResourceSymbols bonus={{ credits: actionCost(game, currentPlayer, 'launch').credits }} note={xenolabNote('launch')} />;
+        cost = <ResourceSymbols bonus={{ credits: actionCost(game, currentPlayer, 'launch').credits }} />;
         // Limite de sondes du joueur, avec la sonde de plus de son agence (Orbital Dynamics)
         const limit = ProbeSystem.maxProbesInSystem(game, currentPlayer.id);
         bonus = <PieceSymbol kind="probe" label="Sonde" note={limit.agency > 0 ? `limite ${limit.max} sondes, dont +${limit.agency} ${agencyName}` : undefined} />;
@@ -85,7 +77,7 @@ export const PlayerActions: React.FC<{
       }
 
       case ActionType.SCAN_SECTOR:
-        cost = <ResourceSymbols bonus={{ credits: actionCost(game, currentPlayer, 'scan').credits, energy: actionCost(game, currentPlayer, 'scan').energy }} note={xenolabNote('scan')} />;
+        cost = <ResourceSymbols bonus={{ credits: actionCost(game, currentPlayer, 'scan').credits, energy: actionCost(game, currentPlayer, 'scan').energy }} />;
         bonus = <ScanSymbol />;
         action = 'Cliquez pour scanner';
         break;
@@ -102,7 +94,7 @@ export const PlayerActions: React.FC<{
       case ActionType.RESEARCH_TECH:
         // Fenwick Research Center : 5 Médias au lieu de 6 (coût du moteur)
         cost = <ResourceSymbols bonus={{ media: actionCost(game, currentPlayer, 'research').media }}
-          note={agencyPassive(game, currentPlayer, 'RESEARCH_MEDIA_COST') ? agencyName : xenolabNote('research')} />;
+          note={agencyPassive(game, currentPlayer, 'RESEARCH_MEDIA_COST') ? agencyName : undefined} />;
         // Le Système solaire tourne avant de prendre la technologie
         bonus = <><ResourceSymbols bonus={{ rotation: 1 }} /><TechSymbol /></>;
         action = 'Cliquez pour rechercher une technologie';
@@ -130,7 +122,12 @@ export const PlayerActions: React.FC<{
         break;
     }
 
-    return <ActionTooltip title={actionType} cost={cost} bonus={bonus} bonusLabel={bonusLabel} available={!reason} hint={reason ?? action} />;
+    // Capacité de l'agence qui s'ajoute à l'action (Turing, Sentinel, Mission Relay)
+    let agencyLine: string | undefined;
+    if (actionType === ActionType.LAUNCH_PROBE && agencyPassive(game, currentPlayer, 'ON_LAUNCH_SIGNAL')) agencyLine = `${agencyName} : la sonde marque aussi un signal dans son secteur`;
+    if (actionType === ActionType.RESEARCH_TECH && agencyPassive(game, currentPlayer, 'ON_RESEARCH')) agencyLine = `${agencyName} : technologie Informatique recherchée, 1 Média`;
+    if (actionType === ActionType.PLAY_CARD && agencyPassive(game, currentPlayer, 'ON_PLAY_MISSION_MEDIA')) agencyLine = `${agencyName} : carte Mission jouée, 1 Média`;
+    return <ActionTooltip title={actionType} cost={cost} bonus={bonus} bonusLabel={bonusLabel} available={!reason} hint={reason ?? action} agency={agencyLine} />;
   };
 
   // Une interaction obligatoire en cours (ex : technologie à choisir) empêche de finir le tour ou de passer
@@ -148,23 +145,37 @@ export const PlayerActions: React.FC<{
     </ol>
   }
     available={canEndTurn} hint={canEndTurn ? 'Cliquez pour terminer votre tour' : endTurnReason} />;
+  // Agence : coût réduit dessiné sur l'hexagone (Fenwick : recherche, Deep Sky : analyse)
+  const costBadge = (actionType: MainActionType): React.ReactNode => {
+    if (actionType === ActionType.RESEARCH_TECH && agencyPassive(game, currentPlayer, 'RESEARCH_MEDIA_COST')) {
+      return <ResourceIcon kind="media" amount={actionCost(game, currentPlayer, 'research').media} size={18} />;
+    }
+    if (actionType === ActionType.ANALYZE_DATA && agencyPassive(game, currentPlayer, 'ANALYZE_NO_ENERGY')) {
+      return <ResourceIcon kind="energy" amount={actionCost(game, currentPlayer, 'analyze').energy} size={18} />;
+    }
+    return null;
+  };
   const mainActions: [ActionIconKind, MainActionType][] = [
     ['launch', ActionType.LAUNCH_PROBE], ['orbit', ActionType.ORBIT], ['land', ActionType.LAND], ['scan', ActionType.SCAN_SECTOR],
     ['analyze', ActionType.ANALYZE_DATA], ['card', ActionType.PLAY_CARD], ['research', ActionType.RESEARCH_TECH], ['pass', ActionType.PASS],
   ];
   return (
-    <div className="seti-player-section" data-tutorial="actions">
-      <div className="seti-player-section-title">Actions</div>
+    <div className="seti-player-section seti-actions-section" data-tutorial="actions">
       <div className="seti-main-actions-row">
       <div className="seti-main-actions">
       {mainActions.map(([kind, actionType]) => {
         // Passer attend aussi la fin d'une interaction obligatoire ; les autres actions, la fin d'un mode de sélection
         const reason = blockReason(actionType, actionType === ActionType.PASS ? interactionBlocks : isInteractiveMode);
         const available = !reason;
+        const badge = costBadge(actionType);
         return (
-          <TrackSlot key={actionType} icon={<ActionHexIcon kind={kind} size={42} />} hex label={actionType} tooltip={getActionTooltip(actionType, reason)}
-            clickable={available} flash={available} disabled={!available} onClick={() => onAction(actionType)}
-            onHover={handleTooltipHover} onLeave={handleTooltipLeave} />
+          <span key={actionType} className="seti-main-action-wrap">
+            <TrackSlot icon={<ActionHexIcon kind={kind} size={42} />} hex label={actionType} tooltip={getActionTooltip(actionType, reason)}
+              clickable={available} flash={available} disabled={!available} onClick={() => onAction(actionType)}
+              onHover={handleTooltipHover} onLeave={handleTooltipLeave} />
+            {/* Coût réduit par l'agence, sur l'hexagone */}
+            {badge && <span className="seti-action-cost-badge">{badge}</span>}
+          </span>
         );
       })}
       </div>

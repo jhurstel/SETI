@@ -273,28 +273,35 @@ const PlayerBoardUIView: React.FC<PlayerBoardUIProps> = ({ game, playerId, inter
       <div className="seti-player-panel" data-tutorial="player-board" style={{ '--board-color': currentPlayer.color } as React.CSSProperties}>
         <div className="seti-player-layout-container seti-thin-scroll">
           {/* Sections Ressources (tuiles symbole + valeur, revenus) et Actions (actions principales, fin du tour) */}
-          <div className="seti-stats-bar">
-            <PlayerResources player={currentPlayer} expansion={isExpansion(game)} startRevenue={startRevenue} tuckedQuickStarts={tuckedQuickStarts} handCount={handCards.length} isRobot={isRobot} isCurrentTurn={isCurrentTurn}
-              isInteractiveMode={isInteractiveMode} onDirectTradeAction={onDirectTradeAction} onTradeCardAction={onTradeCardAction}
-              onBuyCardAction={onBuyCardAction} setActiveTooltip={setActiveTooltip} showInteractiveTooltip={showInteractiveTooltip}
-              scheduleTooltipClose={scheduleTooltipClose} />
-            {/* Les 8 actions principales en hexagones, puis la fin du tour dans son propre cadre */}
-            {!isRobot && (
-              <PlayerActions game={game} playerId={currentPlayer.id} interactionState={interactionState} isInteractiveMode={isInteractiveMode}
-                onAction={onAction} onNextPlayer={onNextPlayer} handleTooltipHover={handleTooltipHover} handleTooltipLeave={handleTooltipLeave}
-                tutorialBlock={tutorialBlock} />
-            )}
-          </div>
-
-          {/* Agence (extension) : face, action gratuite de la manche, tuiles et jetons propres */}
-          {currentPlayer.agency && onAgencyCommand && (
-            <PlayerAgency game={game} player={currentPlayer} canAct={!isRobot && isCurrentTurn && interactionState.type === 'IDLE'} onCommand={onAgencyCommand} />
-          )}
+          {/* Ressources, puis les 8 actions principales en hexagones et la fin du tour dans son propre cadre ; avec
+              l'extension, dans le cadre de l'agence (son nom, sa face en infobulle), suivies de la ligne de ses missions et
+              actions gratuites */}
+          {(() => {
+            const content = (
+              <>
+                <PlayerResources player={currentPlayer} expansion={isExpansion(game)} startRevenue={startRevenue} tuckedQuickStarts={tuckedQuickStarts} handCount={handCards.length} isRobot={isRobot} isCurrentTurn={isCurrentTurn}
+                  isInteractiveMode={isInteractiveMode} onDirectTradeAction={onDirectTradeAction} onTradeCardAction={onTradeCardAction}
+                  onBuyCardAction={onBuyCardAction} setActiveTooltip={setActiveTooltip} showInteractiveTooltip={showInteractiveTooltip}
+                  scheduleTooltipClose={scheduleTooltipClose} />
+                {!isRobot && (
+                  <PlayerActions game={game} playerId={currentPlayer.id} interactionState={interactionState} isInteractiveMode={isInteractiveMode}
+                    onAction={onAction} onNextPlayer={onNextPlayer} handleTooltipHover={handleTooltipHover} handleTooltipLeave={handleTooltipLeave}
+                    tutorialBlock={tutorialBlock} />
+                )}
+              </>
+            );
+            return (
+              <div className="seti-stats-bar">
+                {currentPlayer.agency && onAgencyCommand
+                  ? <PlayerAgency game={game} player={currentPlayer} canAct={!isRobot && isCurrentTurn && interactionState.type === 'IDLE'} onCommand={onAgencyCommand}>{content}</PlayerAgency>
+                  : content}
+              </div>
+            );
+          })()}
 
           {/* Exploration et Observation sur une ligne (l'une sous l'autre si le plateau est trop étroit) */}
           <div className="seti-player-row">
             <div className="seti-player-section seti-exploration-section">
-              <div className="seti-player-section-title">Exploration</div>
               <ExplorationTrack
                 game={game}
                 playerId={currentPlayer.id}
@@ -303,7 +310,6 @@ const PlayerBoardUIView: React.FC<PlayerBoardUIProps> = ({ game, playerId, inter
               />
             </div>
             <div className="seti-player-section seti-observation-section">
-              <div className="seti-player-section-title">Observation</div>
               <ObservationTrack
                 game={game}
                 playerId={currentPlayer.id}
@@ -315,7 +321,6 @@ const PlayerBoardUIView: React.FC<PlayerBoardUIProps> = ({ game, playerId, inter
 
           {/* Informatique (ordinateur de données) */}
           <div className="seti-player-section" data-tutorial="computer">
-            <div className="seti-player-section-title">Informatique</div>
             <div className="seti-player-list seti-computer-list">
               <PlayerComputer 
                 player={currentPlayer} 
@@ -332,9 +337,8 @@ const PlayerBoardUIView: React.FC<PlayerBoardUIProps> = ({ game, playerId, inter
 
           {/* Main (cartes réduites, bouton « main en grand ») */}
           <div className="seti-player-section" data-tutorial="hand">
-            <div className="seti-player-section-title seti-section-title-row">
-              Main
-              {/* Main en grand, dans une fenêtre */}
+            {/* Main en grand, dans une fenêtre (bouton dans le coin de la section) */}
+            <div className="seti-hand-expand-corner">
               <button className="seti-hand-expand-btn" aria-label="Voir la main en grand" aria-disabled={handCards.length === 0}
                 onClick={() => { if (handCards.length > 0) setHandSnapshot({ playerId: currentPlayer.id, ids: handCards.map(c => c.id) }); }}
                 onMouseEnter={e => handleTooltipHover(e, <SlotTooltip status="Voir la main en grand" statusColor="#9fb2da" note={handCards.length > 0 ? 'Les cartes en grande taille, avec leurs boutons' : 'Aucune carte en main'} />)}
@@ -349,7 +353,6 @@ const PlayerBoardUIView: React.FC<PlayerBoardUIProps> = ({ game, playerId, inter
 
           {/* Missions */}
           <div className="seti-player-section" data-tutorial="missions">
-            <div className="seti-player-section-title">Mission</div>
             {/*isSelectingMission && !isRobot && (
               <div className="seti-cards-warning">
                 Veuillez sélectionner une mission à accomplir.

@@ -1,3 +1,10 @@
+/* Fond « design » du bandeau d'une agence : dégradé de sa couleur, reflet en haut, fines rayures obliques */
+.seti-agency-face, .seti-agency-frame {
+  --agency-band:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 45%),
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.06) 0 2px, transparent 2px 9px),
+    linear-gradient(100deg, var(--agency-color) 0%, color-mix(in srgb, var(--agency-color) 55%, #000) 100%);
+}
 /* Face d'une agence (extension Agences spatiales) : format paysage du livret (p. 5), toutes de la même taille */
 .seti-agency-face {
   display: flex;
@@ -47,11 +54,11 @@
   min-width: 0;
   align-self: stretch;
   padding: 0 22px 0 8px;
-  background: var(--agency-color);
+  background: var(--agency-band);
   clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%);
   line-height: 1.15;
 }
-.seti-agency-name { font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; font-size: 0.72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seti-agency-name { font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.8rem; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .seti-agency-flavor { font-style: italic; opacity: 0.85; white-space: nowrap; overflow: hidden; }
 /* Ressources de départ : toutes à la même taille, espacement serré et régulier */
 .seti-agency-start { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 3px; flex-shrink: 0; padding: 2px 4px; border-radius: 6px; background: rgba(0, 0, 0, 0.3); }
@@ -288,13 +295,63 @@
 .seti-agency-text.card-face-rich.seti-agency-sentence { display: block; }
 /* Rond de l'action gratuite sur le plateau du joueur : emplacement comme ceux de l'ordinateur ou des missions */
 .seti-agency-action-slot { display: inline-flex; flex-shrink: 0; border-radius: 50%; }
-.seti-agency-action-slot.available { cursor: pointer; box-shadow: 0 0 0 2px #4caf50, 0 0 8px rgba(76, 175, 80, 0.8); }
+.seti-agency-action-slot.available { cursor: pointer; }
 .seti-agency-action-slot.unavailable, .seti-agency-action-slot.used { opacity: 0.45; cursor: help; }
 .seti-agency-action-slot.used .seti-agency-action-badge { background: #4a9eff; }
 /* Tuile Xenolab : fond de la couleur de la trace qui la réactive ; emplacement jouable sur le plateau du joueur */
 .seti-agency-tile-symbol { position: relative; display: inline-flex; align-items: center; justify-content: center; padding: 3px 10px 2px 6px; border-radius: 8px; background: var(--trace-color); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35); }
 .seti-agency-tile-slot { display: inline-flex; border-radius: 8px; }
-.seti-agency-tile-slot.available { cursor: pointer; box-shadow: 0 0 0 2px #4caf50, 0 0 8px rgba(76, 175, 80, 0.8); }
-.seti-agency-tile-slot.unavailable, .seti-agency-tile-slot.inactive { opacity: 0.45; cursor: help; }
-.seti-agency-tile-slot.inactive .seti-agency-tile-symbol { filter: grayscale(0.8); }
+.seti-agency-tile-slot.available { cursor: pointer; }
+.seti-agency-tile-slot.unavailable, .seti-agency-tile-slot.inactive { cursor: help; }
+.seti-agency-tile-slot.unavailable .seti-agency-stack, .seti-agency-tile-slot.inactive .seti-agency-stack { opacity: 0.45; }
+.seti-agency-tile-slot.unavailable .seti-agency-tile-symbol, .seti-agency-tile-slot.inactive .seti-agency-tile-symbol { background: color-mix(in srgb, var(--trace-color) 40%, #1b2230); }
+.seti-agency-tile-slot.inactive .seti-agency-stack { filter: grayscale(0.8); }
 .seti-agency-tile-trace { position: absolute; top: -4px; right: -4px; display: inline-flex; padding: 1px; border-radius: 50%; background: #1b2230; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.5); }
+
+/* Plateau du joueur : cadre à la couleur de l'agence autour des actions principales, son nom (face en infobulle) */
+/* Bord haut épais à la couleur de l'agence, qui porte son nom */
+.seti-agency-frame { position: relative; margin-top: 4px; padding: 34px 6px 6px; border: 2px solid var(--agency-color); border-radius: 10px; overflow: hidden; }
+/* Bandeau du nom : dégradé à la couleur de l'agence, reflet et fines rayures, comme sur les faces */
+.seti-agency-frame::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 28px;
+  background: var(--agency-band);
+}
+.seti-agency-frame-name {
+  position: absolute;
+  top: 0;
+  left: 10px;
+  z-index: 1;
+  color: #fff;
+  font-size: 0.86rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 28px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  cursor: help;
+}
+.seti-agency-frame .seti-player-section { margin: 0; border: none; background: transparent; padding: 0; }
+/* 2e ligne : missions de l'agence, jeton Futurespan, action gratuite une fois par manche */
+/* Hauteur fixe, quelle que soit l'agence : le cadre des actions ne change pas de taille */
+.seti-agency-line { display: flex; flex-wrap: nowrap; align-content: center; align-items: center; justify-content: center; gap: 10px 32px; height: 84px; box-sizing: border-box; overflow: hidden; margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(255, 255, 255, 0.15); }
+.seti-agency-line-item { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.seti-agency-line-action .seti-agency-text.card-face-rich { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 0.66rem; color: #d6deea; }
+.seti-agency-line-text { font-size: 0.68rem; color: #c3cde0; }
+/* Cosmos, Helion : missions à gauche (la place qui reste), l'action gratuite à droite */
+.seti-agency-line .card-face.large.seti-agency-mission { width: auto; flex: 1 1 auto; min-width: 0; font-size: 9px; }
+/* Xenolab : les 3 tuiles, plus grandes et espacées */
+.seti-agency-line .seti-agency-tiles-symbols { gap: 28px; }
+.seti-agency-line .seti-agency-action-badge { width: 36px; height: 36px; font-size: 0.95rem; }
+.seti-agency-line .seti-agency-action-slot:not(.available):not(.unavailable):not(.used) { opacity: 1; }
+/* Cosmos, Helion : missions sur la moitié gauche, action gratuite centrée sur la moitié droite */
+.seti-agency-line.with-mission { display: grid; grid-template-columns: 1fr 1fr; align-items: center; justify-items: center; gap: 10px; }
+.seti-agency-line.with-mission .card-face.large.seti-agency-mission { width: 100%; }
+.seti-agency-line-free { flex-direction: column; gap: 2px; }
+/* Le panneau des missions occupe toute la hauteur de la 2e ligne */
+.seti-agency-line.with-mission { align-items: stretch; align-content: stretch; grid-template-rows: 100%; }
+.seti-agency-line.with-mission .card-face.large.seti-agency-mission { height: 100%; display: flex; }
+.seti-agency-line.with-mission .seti-agency-mission .card-face-panel { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.seti-agency-line.with-mission .seti-agency-line-free { align-self: center; }

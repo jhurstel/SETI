@@ -6,7 +6,7 @@ import { HoverTooltip } from './HoverTooltip';
 import { SlotTooltip } from './SlotTooltip';
 import { SLOT_COLORS } from '../styles/slotColors';
 import { MissionCircleState, MissionPanelView, RichText } from './CardFace';
-import { agencyMissionPanel } from './agencyFaceModel';
+import { agencyColor, agencyMissionPanel } from './agencyFaceModel';
 import { revenueBonus } from './cardBonus';
 import { ActionHexIcon, LifeTraceIcon, MissionCompleteIcon, ResourceIcon, SignalGainIcon } from './GameIcons';
 import { MissionCardIcon, OrbiterIcon, ProbeLimitIcon, ReservationIcon, TechCategoryIcon } from './ObjectiveSymbol';
@@ -14,11 +14,6 @@ import { LIFE_TRACE_COLORS } from '../styles/lifeTraceColors';
 import './CardFace.css';
 import './AgencyFace.css';
 
-/** Couleur de bandeau de chaque agence (d'après les cartes du livret), par numéro */
-const AGENCY_COLORS: Record<number, string> = {
-  1: '#e8731c', 2: '#c62f35', 3: '#5d6b5f', 4: '#b1185f', 5: '#1f7fb6', 6: '#4a5a6a',
-  7: '#5b3f9e', 8: '#2e8a8a', 9: '#2b4f8c', 10: '#d39b1e', 11: '#1d7a52',
-};
 
 /** Jeton Futurespan : disque doré et sablier */
 export const FuturespanTokenIcon: React.FC<{ size?: number }> = ({ size = 20 }) => (
@@ -46,7 +41,8 @@ const PASSIVE_LABELS: Record<string, string> = {
 
 /** État d'une tuile Xenolab sur le plateau du joueur : jouable (action principale au coût réduit), impossible, ou face inactive */
 export interface XenolabTileState {
-  state: 'available' | 'unavailable' | 'inactive';
+  /** `idle` : face active, hors du tour du joueur (aspect normal, pas jouable) */
+  state: 'available' | 'unavailable' | 'inactive' | 'idle';
   /** Raison d'une tuile impossible ou inactive */
   reason?: string;
   onClick?: () => void;
@@ -63,7 +59,7 @@ const TRACE_BACKGROUNDS: Record<string, string> = {
  * de vie qui la réactive. Avec `tiles` (plateau du joueur), chaque tuile est un emplacement : verte si jouable (clic = l'action
  * principale avec la tuile), estompée sinon, avec son infobulle.
  */
-const XenolabTiles: React.FC<{ size: number; tiles?: Partial<Record<XenolabTile, XenolabTileState>> }> = ({ size, tiles }) => (
+export const XenolabTiles: React.FC<{ size: number; tiles?: Partial<Record<XenolabTile, XenolabTileState>> }> = ({ size, tiles }) => (
   <span className="seti-agency-tiles-symbols">
     {(Object.keys(XENOLAB_TILES) as XenolabTile[]).map(tile => {
       const { action, cost, trace } = XENOLAB_TILES[tile];
@@ -83,11 +79,14 @@ const XenolabTiles: React.FC<{ size: number; tiles?: Partial<Record<XenolabTile,
       const status = tiles?.[tile];
       const traceName = trace.toLowerCase();
       if (!status) return <Named key={tile} label={`${XENOLAB_NAMES[tile]} : ${amountLabel(cost)} ; réactivée par une trace ${traceName}`}>{symbol}</Named>;
+      const costSymbol = <ResourceIcon kind={kind} amount={amount} size={18} />;
       const tooltip = status.state === 'available'
-        ? <SlotTooltip status="Disponible" statusColor={SLOT_COLORS.available} label="Coût" value={amountLabel(cost)} note={`Cliquez pour ${XENOLAB_NAMES[tile].toLowerCase()} avec la tuile`} />
-        : <SlotTooltip status={status.state === 'inactive' ? 'Face inactive' : 'Indisponible'} statusColor={SLOT_COLORS.unavailable} label="Coût" value={amountLabel(cost)} note={status.reason} />;
+        ? <SlotTooltip status="Disponible" statusColor={SLOT_COLORS.available} label="Coût" value={costSymbol} note={`Cliquez pour ${XENOLAB_NAMES[tile].toLowerCase()} avec la tuile`} />
+        : status.state === 'idle'
+          ? <SlotTooltip status="Face active" statusColor={SLOT_COLORS.neutral} label="Coût" value={costSymbol} note={status.reason} />
+          : <SlotTooltip status={status.state === 'inactive' ? 'Face inactive' : 'Indisponible'} statusColor={SLOT_COLORS.unavailable} label="Coût" value={costSymbol} note={status.reason} />;
       return (
-        <HoverTooltip key={tile} content={tooltip} className={`seti-agency-tile-slot ${status.state}`}>
+        <HoverTooltip key={tile} content={tooltip} className={`seti-agency-tile-slot ${status.state}${status.state === 'available' ? ' seti-flash-green' : ''}`}>
           <span role="button" tabIndex={status.state === 'available' ? 0 : -1} aria-disabled={status.state !== 'available'}
             aria-label={`${XENOLAB_NAMES[tile]} (tuile Xenolab)`}
             onClick={status.state === 'available' ? status.onClick : undefined}
@@ -220,7 +219,7 @@ export const AgencyFace: React.FC<{
   const sizeClass = (text: string) => (text.length > 300 ? ' xs' : text.length > 200 ? ' s' : text.length > 130 ? ' m' : '');
   const revenues = RESOURCE_ORDER.filter(({ key }) => agency.revenue[key]);
   return (
-    <div className={`seti-agency-face ${compact ? 'compact' : ''}`} style={{ '--agency-color': AGENCY_COLORS[agency.number] ?? '#3a4a5a' } as React.CSSProperties}>
+    <div className={`seti-agency-face ${compact ? 'compact' : ''}`} style={{ '--agency-color': agencyColor(agency) } as React.CSSProperties}>
       <div className="seti-agency-card">
         {/* Bandeau de couleur coupé en biais ; les ressources de départ à sa suite, à droite */}
         <div className="seti-agency-header">

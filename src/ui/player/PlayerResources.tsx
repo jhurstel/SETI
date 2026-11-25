@@ -122,7 +122,6 @@ export const PlayerResources: React.FC<{
   );
   return (
     <div className="seti-player-section" data-tutorial="resources">
-    <div className="seti-player-section-title">Ressources</div>
     <div className="seti-stats-row">
     {tile('score', scoreFlash, <VictoryPointsIcon amount={currentPlayer.score} size={32} />, null)}
     {tile('credit', creditFlash, <ResourceIcon kind="credit" amount={currentPlayer.credits} size={30} />,

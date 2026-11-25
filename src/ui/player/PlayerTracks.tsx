@@ -1,5 +1,6 @@
 import React from 'react';
-import { hasTechAbility } from '../../core/agencyRules';
+import { hasTechAbility, probeLimitBonus } from '../../core/agencyRules';
+import { AgencySystem } from '../../systems/AgencySystem';
 import { Game, GAME_CONSTANTS, SectorType } from '../../core/types';
 import { TechSpot } from '../components/TechSpot';
 import { SignalIcon } from '../components/GameIcons';
@@ -73,10 +74,19 @@ export const ExplorationTrack: React.FC<ExplorationTrackProps> = ({ game, player
 
   const hasTech = (level: number) => hasTechAbility(player, `exploration-${level}`);
   // Pouvoir sans la technologie, puis ce qu'elle apporte
-  const techSlot = (base: React.ReactNode, benefit: React.ReactNode, level: number, roman: string) => (
-    <TrackSlot icon={null} tooltip={<TechTooltip name={`Exploration ${roman}`} acquired={hasTech(level)} base={base} benefit={benefit} />}
-      techFrame={{ acquired: hasTech(level), tile: `exploration-${level}` }}
-      onHover={handleTooltipHover} onLeave={handleTooltipLeave} />
+  const techSlot = (base: React.ReactNode, benefit: React.ReactNode, level: number, roman: string, badge?: React.ReactNode) => {
+    const slot = (
+      <TrackSlot icon={null} tooltip={<TechTooltip name={`Exploration ${roman}`} acquired={hasTech(level)} base={base} benefit={benefit} />}
+        techFrame={{ acquired: hasTech(level), tile: `exploration-${level}` }}
+        onHover={handleTooltipHover} onLeave={handleTooltipLeave} />
+    );
+    return badge ? <span className="seti-tech-slot-wrap">{slot}<span className="seti-tech-slot-badge">{badge}</span></span> : slot;
+  };
+  // Orbital Dynamics (extension) : une sonde de plus dans le système solaire, avec ou sans Exploration I
+  const agencyProbes = probeLimitBonus(game, player);
+  const agencyName = agencyProbes > 0 ? AgencySystem.agencyOf(game, player)?.name : undefined;
+  const probeLimit = (max: number) => (
+    <><PieceSymbol kind="probe" label="Sonde" /> maximum : {max + agencyProbes}{agencyProbes > 0 ? ` (dont +${agencyProbes} ${agencyName})` : ''}</>
   );
   // Champ d'astéroïdes : Médias gagnés en le visitant, déplacements pour le quitter
   const asteroids = (media: number, movements: number) => (
@@ -90,7 +100,7 @@ export const ExplorationTrack: React.FC<ExplorationTrackProps> = ({ game, player
   // Les quatre emplacements de technologie Exploration, compacts et espacés régulièrement
   return (
     <div className="obs-track-container evenly compact spaced">
-      {techSlot(<><PieceSymbol kind="probe" label="Sonde" /> maximum : 1</>, <><PieceSymbol kind="probe" label="Sonde" /> maximum : 2</>, 1, 'I')}
+      {techSlot(probeLimit(1), probeLimit(2), 1, 'I', agencyProbes > 0 ? `+${agencyProbes}` : undefined)}
       {techSlot(asteroids(0, 2), asteroids(1, 1), 2, 'II')}
       {techSlot(landCost(GAME_CONSTANTS.LAND_COST_ENERGY, GAME_CONSTANTS.LAND_COST_ENERGY_WITH_ORBITER),
         landCost(GAME_CONSTANTS.LAND_COST_ENERGY_WITH_TECHNOLOGY, GAME_CONSTANTS.LAND_COST_ENERGY_WITH_TECHNOLOGY_AND_ORBITER), 3, 'III')}

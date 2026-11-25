@@ -27,3 +27,11 @@ export function agencyMissionPanel(agency: Agency): MissionPanel | undefined {
   return { kind: 'triggered', intro: color ? 'Lorsque vous jouez une carte :' : 'Lorsque vous recherchez :', circles };
 }
 
+/** Couleur de bandeau de chaque agence (d'après les cartes du livret), par numéro */
+const AGENCY_COLORS: Record<number, string> = {
+  1: '#e8731c', 2: '#c62f35', 3: '#5d6b5f', 4: '#b1185f', 5: '#1f7fb6', 6: '#4a5a6a',
+  7: '#5b3f9e', 8: '#2e8a8a', 9: '#2b4f8c', 10: '#d39b1e', 11: '#1d7a52',
+};
+
+/** Couleur de l'agence (bandeau de sa face, cadre de ses actions sur le plateau du joueur) */
+export const agencyColor = (agency: Agency): string => AGENCY_COLORS[agency.number] ?? '#3a4a5a';

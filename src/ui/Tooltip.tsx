@@ -13,7 +13,7 @@ declare global {
   }
 }
 
-export const Tooltip = ({ content, targetRect, pointerEvents = 'none', onMouseEnter, onMouseLeave, disableCollision = false }: { content: React.ReactNode, targetRect: DOMRect, pointerEvents?: 'none' | 'auto', onMouseEnter?: () => void, onMouseLeave?: () => void, disableCollision?: boolean }) => {
+export const Tooltip = ({ content, targetRect, pointerEvents = 'none', onMouseEnter, onMouseLeave, disableCollision = false, below = false }: { content: React.ReactNode, targetRect: DOMRect, pointerEvents?: 'none' | 'auto', onMouseEnter?: () => void, onMouseLeave?: () => void, disableCollision?: boolean, /** Sous l'élément plutôt qu'au-dessus (s'il y a la place) */ below?: boolean }) => {
   const tooltipRef = useRef<HTMLDivElement>(null);
   const [style, setStyle] = useState<React.CSSProperties>({ opacity: 0 });
   const tooltipId = useRef(Math.random().toString(36).substr(2, 9));
@@ -34,6 +34,8 @@ export const Tooltip = ({ content, targetRect, pointerEvents = 'none', onMouseEn
       }
 
       let top = targetRect.top - rect.height - margin;
+      // Sous l'élément de préférence (nom de l'agence : sa face juste en dessous), s'il y a la place
+      if (below && targetRect.bottom + margin + rect.height <= viewportHeight - padding) top = targetRect.bottom + margin;
 
       if (top < padding) {
         const bottomPosition = targetRect.bottom + margin;
@@ -108,7 +110,7 @@ export const Tooltip = ({ content, targetRect, pointerEvents = 'none', onMouseEn
       };
     }
     return;
-  }, [targetRect, content, disableCollision]);
+  }, [targetRect, content, disableCollision, below]);
 
   return createPortal(
     <div

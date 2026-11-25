@@ -3,9 +3,10 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { PlayerAgency } from '../../src/ui/player/PlayerAgency';
+import { PlayerActions } from '../../src/ui/player/PlayerActions';
 import { GameSetup } from '../../src/session/GameSetup';
 import { DataLoader } from '../../src/core/DataLoader';
-import { Game, GamePhase } from '../../src/core/types';
+import { ActionType, Game, GamePhase } from '../../src/core/types';
 import { TEST_SEED } from '../helpers/gameFixture';
 
 async function expansionGame(): Promise<Game> {
@@ -30,7 +31,7 @@ describe("PlayerAgency (agence sur le plateau du joueur)", () => {
     expect(onCommand).toHaveBeenCalledTimes(1);
   });
 
-  test('tuiles Xenolab : la tuile active lance l\'action au coût réduit, la tuile inactive dit comment la réactiver', async () => {
+  test("tuiles Xenolab sur la 2e ligne de l'agence : la tuile active lance l'action au coût réduit, la tuile inactive ne réagit pas", async () => {
     const game = await expansionGame();
     const player = { ...game.players[0], credits: 3, probes: [], agency: { id: 'agency-9', actionUsed: false, xenolabActive: ['launch' as const] } };
     game.players[0] = player;
@@ -43,6 +44,34 @@ describe("PlayerAgency (agence sur le plateau du joueur)", () => {
     expect(scan.getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(scan);
     expect(onCommand).toHaveBeenCalledTimes(1);
+    // Les hexagones des actions ne portent plus les tuiles
+    const { container } = render(<PlayerActions game={game} playerId={player.id} interactionState={{ type: 'IDLE' }} isInteractiveMode={false}
+      onAction={jest.fn()} onNextPlayer={jest.fn()} handleTooltipHover={jest.fn()} handleTooltipLeave={jest.fn()} />);
+    expect(container.querySelector('.seti-xenolab-badge')).toBeNull();
+  });
+
+  test("agence autour des actions : coût réduit sur l'hexagone (Fenwick), capacité dans l'infobulle de l'action (Turing)", async () => {
+    const game = await expansionGame();
+    game.players[0] = { ...game.players[0], agency: { id: 'agency-2', actionUsed: false } };
+    const hover = jest.fn();
+    const { container, unmount } = render(<PlayerActions game={game} playerId={game.players[0].id} interactionState={{ type: 'IDLE' }} isInteractiveMode={false}
+      onAction={jest.fn()} onNextPlayer={jest.fn()} handleTooltipHover={hover} handleTooltipLeave={jest.fn()} />);
+    expect(container.querySelectorAll('.seti-action-cost-badge')).toHaveLength(1);
+    unmount();
+    game.players[0] = { ...game.players[0], agency: { id: 'agency-5', actionUsed: false } };
+    render(<PlayerActions game={game} playerId={game.players[0].id} interactionState={{ type: 'IDLE' }} isInteractiveMode={false}
+      onAction={jest.fn()} onNextPlayer={jest.fn()} handleTooltipHover={hover} handleTooltipLeave={jest.fn()} />);
+    fireEvent.mouseEnter(screen.getByRole('button', { name: ActionType.RESEARCH_TECH }));
+    const tooltip = render(<>{hover.mock.calls[hover.mock.calls.length - 1][1]}</>).container;
+    expect(tooltip.textContent).toContain('Turing Systems : technologie Informatique recherchée, 1 Média');
+  });
+
+  test("cadre de l'agence : son nom autour des actions, sa face en infobulle", async () => {
+    const game = await expansionGame();
+    const player = { ...game.players[0], agency: { id: 'agency-3', actionUsed: false } };
+    render(<PlayerAgency game={game} player={player} canAct onCommand={jest.fn()}><div data-testid="actions" /></PlayerAgency>);
+    expect(screen.getByText('Stratus Core').closest('.seti-agency-frame')).not.toBeNull();
+    expect(screen.getByTestId('actions').closest('.seti-agency-frame')).not.toBeNull();
   });
 
   test("Futurespan : préparer une carte de la main (fenêtre), puis jouer la carte préparée", async () => {
@@ -51,7 +80,7 @@ describe("PlayerAgency (agence sur le plateau du joueur)", () => {
     game.players[0] = player;
     const onCommand = jest.fn();
     render(<PlayerAgency game={game} player={player} canAct onCommand={onCommand} />);
-    fireEvent.click(screen.getByText('Préparer une carte (jeton Futurespan)'));
+    fireEvent.click(screen.getByLabelText('Préparer une carte (jeton Futurespan)'));
     fireEvent.click(document.querySelectorAll('.seti-choice-card-tile')[0]);
     expect(onCommand).toHaveBeenCalledWith({ type: 'PREPARE_CARD', cardId: player.cards[0].id });
   });

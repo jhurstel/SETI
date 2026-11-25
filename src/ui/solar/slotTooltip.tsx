@@ -67,7 +67,8 @@ export const SlotTooltipContent: React.FC<{ game: Game; interactionState: Intera
     const player = probe ? game.players.find(p => p.id === probe.ownerId) : null;
     const bonusText = <BonusIcons bonus={bonus} />;
 
-    const isOccupied = !!player;
+    // Orbiteur neutre (mise en place à 2 joueurs) compris : la case est prise
+    const isOccupied = !!probe;
     // Pas de limite d'orbiteurs : quand toutes les cases sont prises, la dernière reste ouverte (bonus des suivants)
     const isNextAvailable = index === Math.min(planetData!.orbiters.length, orbitSlots.length - 1);
 

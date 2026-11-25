@@ -79,7 +79,9 @@ export const ActionTooltip: React.FC<{
   /** Action possible maintenant : `hint` en vert, sinon en rouge (raison) */
   available?: boolean;
   hint?: string | null;
-}> = ({ title, cost, bonus, bonusLabel = 'Bonus', available = true, hint }) => (
+  /** Capacité de l'agence du joueur qui s'ajoute à l'action (extension : Turing, Sentinel, Mission Relay) */
+  agency?: React.ReactNode;
+}> = ({ title, cost, bonus, bonusLabel = 'Bonus', available = true, hint, agency }) => (
   <div className="seti-board-tooltip">
     <div className="seti-board-tooltip-title">{title}</div>
     {/* Coût et bonus sur la même ligne, comme dans l'infobulle d'un emplacement (passe à la ligne si besoin) */}
@@ -89,6 +91,7 @@ export const ActionTooltip: React.FC<{
         {bonus !== undefined && <span className="seti-board-tooltip-pair"><span className="label">{bonusLabel} :</span><span className="value">{bonus}</span></span>}
       </div>
     )}
+    {agency && <div className="seti-board-tooltip-agency">{agency}</div>}
     {hint && <div className={`seti-board-tooltip-hint ${available ? 'ok' : 'blocked'}`}>{hint}</div>}
   </div>
 );
