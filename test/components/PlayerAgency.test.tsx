@@ -24,7 +24,10 @@ describe("PlayerAgency (agence sur le plateau du joueur)", () => {
     fireEvent.click(screen.getByLabelText('Action gratuite de Stratus Core'));
     expect(onCommand).toHaveBeenCalledWith({ type: 'AGENCY_ACTION' });
     rerender(<PlayerAgency game={game} player={{ ...player, agency: { ...player.agency, actionUsed: true } }} canAct onCommand={onCommand} />);
-    expect((screen.getByLabelText('Action gratuite de Stratus Core') as HTMLButtonElement).disabled).toBe(true);
+    const used = screen.getByLabelText('Action gratuite de Stratus Core');
+    expect(used.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(used);
+    expect(onCommand).toHaveBeenCalledTimes(1);
   });
 
   test('tuiles Xenolab : la tuile active lance l\'action au coût réduit, la tuile inactive dit comment la réactiver', async () => {

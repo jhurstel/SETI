@@ -3,6 +3,8 @@ import { Agency, AgencyEffect, Bonus, LifeTraceType, XenolabTile, QuickStartCard
 import { BonusIcons } from './BonusIcons';
 import { XENOLAB_TILES } from '../../core/agencyRules';
 import { HoverTooltip } from './HoverTooltip';
+import { SlotTooltip } from './SlotTooltip';
+import { SLOT_COLORS } from '../styles/slotColors';
 import { MissionCircleState, MissionPanelView, RichText } from './CardFace';
 import { agencyMissionPanel } from './agencyFaceModel';
 import { revenueBonus } from './cardBonus';
@@ -202,22 +204,32 @@ export const AgencyFace: React.FC<{
           </div>
           {agency.action && <div className="seti-agency-action-title">Action gratuite <small>(une fois par manche)</small></div>}
           {agency.action && (() => {
-            const body = (
-              <>
-                <span className="seti-agency-action-badge">{actionUsed ? '✓' : '1×'}</span>
+            // Plateau du joueur : seul le rond de l'action est un emplacement, comme ceux de l'ordinateur ou des missions
+            // (vert si disponible, estompé sinon, coché une fois utilisé), avec son infobulle ; ailleurs, simple information
+            const state = !onAction ? 'info' : actionUsed ? 'used' : actionDisabledReason ? 'unavailable' : 'available';
+            const badge = <span className="seti-agency-action-badge">{actionUsed ? '✓' : '1×'}</span>;
+            const slotTooltip = state === 'available'
+              ? <SlotTooltip status="Disponible" statusColor={SLOT_COLORS.available} label="Action" value="gratuite, une fois par manche" note="Cliquez pour jouer l'action gratuite de l'agence" />
+              : state === 'used'
+                ? <SlotTooltip status="Utilisée" statusColor={SLOT_COLORS.neutral} label="Action" value="gratuite, une fois par manche" note="De nouveau disponible au début de la prochaine manche" />
+                : <SlotTooltip status="Indisponible" statusColor={SLOT_COLORS.unavailable} label="Action" value="gratuite, une fois par manche" note={actionDisabledReason} />;
+            return (
+              <div className={`seti-agency-action ${actionUsed ? 'used' : ''}`}>
+                {state === 'info' ? badge : (
+                  <HoverTooltip content={slotTooltip} className={`seti-agency-action-slot ${state}`}>
+                    <span role="button" tabIndex={state === 'available' ? 0 : -1} aria-disabled={state !== 'available'}
+                      aria-label={`Action gratuite de ${agency.name}`}
+                      onClick={state === 'available' ? onAction : undefined}
+                      onKeyDown={e => { if (state === 'available' && (e.key === 'Enter' || e.key === ' ')) onAction!(); }}>
+                      {badge}
+                    </span>
+                  </HoverTooltip>
+                )}
                 <span className="seti-agency-action-body">
                   <RichText techs text={agency.actionText} size={13} className={`seti-agency-text${sizeClass(agency.actionText)}`} />
-                  {actionDisabledReason && !actionUsed && onAction && <span className="seti-agency-action-reason">{actionDisabledReason}</span>}
                 </span>
-              </>
+              </div>
             );
-            // Face seule (glossaire, mise en place) : information, pas un bouton
-            return onAction ? (
-              <button type="button" className={`seti-agency-action clickable ${actionUsed ? 'used' : ''}`}
-                disabled={actionUsed || !!actionDisabledReason} onClick={onAction} aria-label={`Action gratuite de ${agency.name}`}>
-                {body}
-              </button>
-            ) : <div className={`seti-agency-action ${actionUsed ? 'used' : ''}`} aria-label={`Action gratuite de ${agency.name}`}>{body}</div>;
           })()}
         </div>
         <div className="seti-agency-revenues" aria-label="Revenus">

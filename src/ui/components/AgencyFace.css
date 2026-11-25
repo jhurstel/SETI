@@ -106,7 +106,6 @@
 .seti-agency-action.clickable:not(:disabled) { cursor: pointer; }
 .seti-agency-action.clickable:not(:disabled):hover { background: rgba(255, 255, 255, 0.08); }
 .seti-agency-action.clickable:disabled { opacity: 0.6; }
-.seti-agency-action.used { opacity: 0.45; }
 .seti-agency-action-badge {
   flex-shrink: 0;
   display: inline-flex;
@@ -287,3 +286,8 @@
 .seti-agency-passive.stacked { flex-direction: column; align-items: stretch; justify-content: center; gap: 4px; }
 .seti-agency-passive.stacked .seti-agency-passive-symbol { justify-content: center; margin-bottom: 2px; }
 .seti-agency-text.card-face-rich.seti-agency-sentence { display: block; }
+/* Rond de l'action gratuite sur le plateau du joueur : emplacement comme ceux de l'ordinateur ou des missions */
+.seti-agency-action-slot { display: inline-flex; flex-shrink: 0; border-radius: 50%; }
+.seti-agency-action-slot.available { cursor: pointer; box-shadow: 0 0 0 2px #4caf50, 0 0 8px rgba(76, 175, 80, 0.8); }
+.seti-agency-action-slot.unavailable, .seti-agency-action-slot.used { opacity: 0.45; cursor: help; }
+.seti-agency-action-slot.used .seti-agency-action-badge { background: #4a9eff; }
