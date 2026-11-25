@@ -74,6 +74,10 @@ const XenolabTiles: React.FC<{ size: number; tiles?: Partial<Record<XenolabTile,
             <ActionHexIcon kind={action === 'research' ? 'research' : action} size={size + 4} />
             <ResourceIcon kind={kind} amount={amount} size={size - 4} />
           </span>
+          {/* Trace de vie qui réactive la tuile, dans le coin supérieur droit */}
+          <span className="seti-agency-tile-trace">
+            <LifeTraceIcon color={trace === LifeTraceType.RED ? 'red' : trace === LifeTraceType.YELLOW ? 'yellow' : 'blue'} size={12} />
+          </span>
         </span>
       );
       const status = tiles?.[tile];
