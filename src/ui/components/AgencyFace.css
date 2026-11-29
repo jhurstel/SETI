@@ -306,6 +306,9 @@
 .seti-agency-tile-slot.unavailable .seti-agency-stack, .seti-agency-tile-slot.inactive .seti-agency-stack { opacity: 0.45; }
 .seti-agency-tile-slot.unavailable .seti-agency-tile-symbol, .seti-agency-tile-slot.inactive .seti-agency-tile-symbol { background: color-mix(in srgb, var(--trace-color) 40%, #1b2230); }
 .seti-agency-tile-slot.inactive .seti-agency-stack { filter: grayscale(0.8); }
+/* Tuile retournée : même taille que la face active (contenu invisible), trace de vie au centre */
+.seti-agency-tile-hidden { visibility: hidden; }
+.seti-agency-tile-center { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
 .seti-agency-tile-trace { position: absolute; top: -4px; right: -4px; display: inline-flex; padding: 1px; border-radius: 50%; background: #1b2230; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.5); }
 
 /* Plateau du joueur : cadre à la couleur de l'agence autour des actions principales, son nom (face en infobulle) */
@@ -334,6 +337,8 @@
   cursor: help;
 }
 .seti-agency-frame .seti-player-section { margin: 0; border: none; background: transparent; padding: 0; }
+/* Espace entre les ressources et les actions principales */
+.seti-agency-frame .seti-player-section.seti-actions-section { margin-top: 10px; }
 /* 2e ligne : missions de l'agence, jeton Futurespan, action gratuite une fois par manche */
 /* Hauteur fixe, quelle que soit l'agence : le cadre des actions ne change pas de taille */
 .seti-agency-line { display: flex; flex-wrap: nowrap; align-content: center; align-items: center; justify-content: center; gap: 10px 32px; height: 84px; box-sizing: border-box; overflow: hidden; margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(255, 255, 255, 0.15); }

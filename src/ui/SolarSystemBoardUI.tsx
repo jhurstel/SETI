@@ -12,7 +12,9 @@ import { ResourceSystem } from '../systems/ResourceSystem';
 import { SpeciesSystem } from '../systems/SpeciesSystem';
 import { Tooltip } from './Tooltip';
 import { PLANET_STYLES, PLANET_SIZES } from './styles/celestialStyles';
-import { PlanetIcon } from './components/PlanetIcon';
+import { PlanetIcon, PlanetGlyphToken, PLANET_GLYPH_HINT } from './components/PlanetIcon';
+import { GlyphToken } from './components/GlyphIcon';
+import { glyphState } from '../core/glyphs';
 import { RotationDiskSector } from './components/RotationDiskSector';
 import { SectorDetails } from './components/SectorDetails';
 import { OumuamuaSvg, PlanetGlobe, CometSvg, AsteroidFieldSvg, SunSvg, ProbeSvg, CapsuleSvg } from './components/CelestialBodies';
@@ -208,6 +210,7 @@ const SolarSystemBoardUIView: React.FC<SolarSystemBoardUIProps> = ({ game, inter
                 {visitMedia}
               </div>
               <div className="planet-window-body">
+                <PlanetGlyphToken game={game} planetId={planetData.id} />
                 <PlanetIcon id={planetData.id} size={planetData.id === 'oumuamua' ? 80 : 220} planetData={planetData} game={game} interactionState={interactionState} onOrbit={onOrbit} onLand={onLand} handleSlotClick={handleSlotClick} removingItem={removingItem} hoverTimeoutRef={hoverTimeoutRef} setHoveredSlot={setHoveredSlot} />
               </div>
             </div>
@@ -464,6 +467,7 @@ const SolarSystemBoardUIView: React.FC<SolarSystemBoardUIProps> = ({ game, inter
       boxShadow: '0 0 3px rgba(136, 136, 136, 0.8)',
     };
     const size = PLANET_SIZES[obj.id] || 24;
+    const glyph = glyphState(game)?.onPlanets[obj.id];
 
     // Check if planet has orbiters on it (dashed circle)
     const planetData = getPlanetData(obj.id);
@@ -556,6 +560,19 @@ const SolarSystemBoardUIView: React.FC<SolarSystemBoardUIProps> = ({ game, inter
             <PlanetGlobe id={obj.id} size={size - 4} />
           </div>
         )}
+
+        {/* Glyphides : jeton Glyphide de la planète, dans sa case */}
+        {glyph && (() => {
+          // Même place dans la case quelle que soit la rotation des disques (vers l'extérieur, en avant dans le sens
+          // de lecture), symbole tenu droit malgré la rotation du disque (et celle d'Oumuamua)
+          const turned = [0, rotationAngle1, rotationAngle2, rotationAngle3][obj.level || 0] + (obj.id === 'oumuamua' ? 60 : 0);
+          const offset = polarToCartesian(0, 0, size / 2 + 8, sectorCenterAngle - 40);
+          return (
+            <span className="solar-planet-glyph" style={{ top: `calc(50% + ${offset.y}px)`, left: `calc(50% + ${offset.x}px)`, transform: `translate(-50%, -50%) rotate(${-turned}deg)` }}>
+              <GlyphToken symbol={glyph} hint={PLANET_GLYPH_HINT} size={18} />
+            </span>
+          );
+        })()}
 
         {/* Mascamite Tokens */}
         {planetData && planetData.mascamiteTokens && planetData.mascamiteTokens.map((token, i) => {
@@ -1168,6 +1185,7 @@ const SolarSystemBoardUIView: React.FC<SolarSystemBoardUIProps> = ({ game, inter
                     </div>
                   </div>
                   <div className="planet-window-body">
+                    <PlanetGlyphToken game={game} planetId={planetData.id} />
                     <PlanetIcon id={planetData.id} size={planetData.id === 'oumuamua' ? 80 : 220} planetData={planetData} game={game} interactionState={interactionState} onOrbit={onOrbit} onLand={onLand} handleSlotClick={handleSlotClick} removingItem={removingItem} hoverTimeoutRef={hoverTimeoutRef} setHoveredSlot={setHoveredSlot} />
                   </div>
                 </div>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { GlyphSymbol } from '../../core/types';
 import { glyphWords, isGlyphName } from '../../core/glyphs';
+import { HoverTooltip } from './HoverTooltip';
 
 /** Couleur de fond de chaque symbole (jetons Glyphe du livret) */
 export const GLYPH_COLORS: Record<GlyphSymbol, string> = {
@@ -16,9 +17,9 @@ export const GLYPH_COLORS: Record<GlyphSymbol, string> = {
 /** Écusson d'un jeton (haut droit aux coins arrondis, bas en pointe arrondie), cadre 0 0 40 44 */
 const SHIELD = 'M6 4 Q4 4 4 7 V22 Q4 34 20 41 Q36 34 36 22 V7 Q36 4 34 4 Q27 7 20 4 Q13 7 6 4 Z';
 
-/** Symbole blanc au centre de l'écusson */
-const Symbol: React.FC<{ symbol: GlyphSymbol }> = ({ symbol }) => {
-  const stroke = { fill: 'none', stroke: '#fff', strokeWidth: 2.6, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
+/** Tracé d'un symbole (cadre 0 0 40 44) : blanc au centre de l'écusson, à sa couleur sur une carte (GlyphCardSymbol) */
+export const GlyphSymbolPath: React.FC<{ symbol: GlyphSymbol; color?: string }> = ({ symbol, color = '#fff' }) => {
+  const stroke = { fill: 'none', stroke: color, strokeWidth: 2.6, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
   switch (symbol) {
     case GlyphSymbol.LUNE: return <path d="M24 12 A9 9 0 1 0 24 30 A7 7 0 1 1 24 12 Z" {...stroke} />;
     case GlyphSymbol.AMPOULE: return <path d="M16 25 Q11 21 11 17 A9 9 0 0 1 29 17 Q29 21 24 25 V28 H16 Z M17 31 H23" {...stroke} />;
@@ -40,7 +41,7 @@ export const GlyphIcon: React.FC<{ symbol?: GlyphSymbol; size?: number; dimmed?:
       <>
         <path d={SHIELD} fill={GLYPH_COLORS[symbol]} stroke="#1b1f26" strokeWidth={1.5} />
         <path d="M8 7 Q14 9 20 7 Q26 9 32 7" fill="none" stroke="rgba(255,255,255,0.35)" strokeWidth={1.2} />
-        <Symbol symbol={symbol} />
+        <GlyphSymbolPath symbol={symbol} />
       </>
     ) : (
       <>
@@ -67,3 +68,18 @@ export const CardNameText: React.FC<{ name: string; size?: number }> = ({ name, 
     </span>
   );
 };
+
+/** Infobulle d'un jeton Glyphide posé sur un plateau : « Jeton Glyphide », puis comment le récupérer en italique */
+export const GlyphTokenCaption: React.FC<{ hint: string }> = ({ hint }) => (
+  <div className="seti-glyph-token-tooltip">
+    <div className="seti-glyph-token-title">Jeton Glyphide</div>
+    <div className="seti-glyph-token-hint">{hint}</div>
+  </div>
+);
+
+/** Jeton Glyphide posé sur un plateau (planète, secteur), avec son infobulle */
+export const GlyphToken: React.FC<{ symbol: GlyphSymbol; hint: string; size?: number; className?: string; nested?: boolean }> = ({ symbol, hint, size = 22, className, nested }) => (
+  <HoverTooltip content={<GlyphTokenCaption hint={hint} />} className={`seti-glyph-token help-cursor ${className ?? ''}`} nested={nested}>
+    <GlyphIcon symbol={symbol} size={size} />
+  </HoverTooltip>
+);

@@ -1,5 +1,8 @@
 import React, { useRef, useEffect, useCallback } from 'react';
-import { CardNameText } from './components/GlyphIcon';
+import { CardNameText, GlyphIcon } from './components/GlyphIcon';
+import { parseGlyphSymbol } from '../core/glyphs';
+import { GlyphCardSymbol } from './components/GlyphCardSymbol';
+import { GlyphRewardsContext } from './glyphRewards';
 import { useFoldablePanel } from './hooks/useFoldablePanel';
 import { Card, Game, Technology, CardType, HistoryEntry, SectorType } from '../core/types';
 import { CardTooltip } from '../ui/components/CardTooltip';
@@ -17,12 +20,16 @@ import { useSpeciesMask } from './speciesMask';
 
 // Ressources dessinées avec les pastilles du livret (les autres gardent leur symbole texte)
 // « Pioche » : carte piochée (« ? ») ; « Carte » : carte au choix, de la rangée ou de la pioche
-const RESOURCE_ICON_KINDS: Record<string, ResourceIconKind> = { CREDIT: 'credit', ENERGY: 'energy', MEDIA: 'media', CARD: 'anyCard', DRAW: 'card', DATA: 'data' };
+const RESOURCE_ICON_KINDS: Record<string, ResourceIconKind> = { CREDIT: 'credit', ENERGY: 'energy', MEDIA: 'media', CARD: 'anyCard', DRAW: 'card', DATA: 'data', SIGNAL_TOKEN: 'signalToken' };
 // Traces de vie (« 2 Traces Jaunes », « 1 trace de vie rouge », « 1 trace de vie (Rouge) », « 1 trace de vie (quelconque) »)
 const LIFE_TRACE_PATTERN = /[Tt]races? (?:de vie )?(?:\((?:[Rr]ouges?|[Jj]aunes?|[Bb]leu(?:es?|s)?|[Qq]uelconques?)\)|[Rr]ouges?|[Jj]aunes?|[Bb]leu(?:es?|s)?)/;
 // Signal d'une couleur de secteur (« marque un signal Jaune dans le secteur … ») et anneau qui tourne (« Système Solaire (Rouge) »)
 const SIGNAL_PATTERN = /(?:[Ss]ignaux|[Ss]ignal) (?:Rouge|Jaune|Bleu|Noir|Oumuamua)/;
 const ROTATION_PATTERN = /\((?:Bleu|Rouge|Jaune)\)/;
+// Glyphides : jeton ou symbole Glyphe nommé (« gagne le jeton Glyphe Nuage », « déchiffre le glyphe Rond », « Lune non déchiffré »,
+// « 1 Nuage ») dessiné en écusson ; « jetons Glyphe » sans symbole : le dos du jeton
+const GLYPH_NAMES = 'Lune|Ampoule|Triangle|Carré|Rond|[EÉ]toile|Nuage';
+const GLYPH_PATTERN = new RegExp(`(?:le )?(?:jeton Glyphe|[Gg]lyphe) (?:${GLYPH_NAMES})|(?:${GLYPH_NAMES})(?= non déchiffré)|(?<=\\d )(?:${GLYPH_NAMES})s?(?![a-zà-ÿ])|jetons Glyphe(?! (?:${GLYPH_NAMES}))`);
 const lifeTraceColor = (text: string): LifeTraceColor | undefined => /rouge/i.test(text) ? 'red' : /jaune/i.test(text) ? 'yellow' : /bleu/i.test(text) ? 'blue' : undefined;
 // Autres gains dessinés avec leur symbole du livret, après une quantité (« obtient 2 déplacements gratuits », « 1 Token »,
 // « 2 cartes Alien », « 1 Atterrissage ») ; testés avant les ressources (« carte Alien » avant « carte »)
@@ -134,14 +141,14 @@ export const HistoryList: React.FC<Pick<HistoryBoardUIProps, 'historyLog' | 'gam
         const message = maskText(viewerId ? textFor(raw, viewerId) : raw, speciesMaskValue);
         const resourcePattern = Object.values(ResourceSystem.RESOURCE_CONFIG).map(c => c.regex.source).join('|');
         const symbolPattern = SYMBOL_ICONS.map(s => s.pattern.source).join('|');
-        const splitRegex = new RegExp(`(<strong>[\\s\\S]*?<\\/strong>|${PLAYER_NAME_PART.source}|${LIFE_TRACE_PATTERN.source}|${SIGNAL_PATTERN.source}|${ROTATION_PATTERN.source}|${symbolPattern}|${resourcePattern}|"[^"]+")`, 'g');
+        const splitRegex = new RegExp(`(<strong>[\\s\\S]*?<\\/strong>|${PLAYER_NAME_PART.source}|${GLYPH_PATTERN.source}|${LIFE_TRACE_PATTERN.source}|${SIGNAL_PATTERN.source}|${ROTATION_PATTERN.source}|${symbolPattern}|${resourcePattern}|"[^"]+")`, 'g');
 
         const parts = message.split(splitRegex);
         // « 2 PV », « 3 Crédits » : le nombre est retiré du texte et dessiné dans l'icône (laurier, pastille, jeton) ;
         // « 2 Traces rouges », « 2 Réservations » : l'icône est répétée
         const iconKeys = ['PV', 'RESERVATION', 'SONDE', 'TECH', ...Object.keys(RESOURCE_ICON_KINDS)];
         const amounts: (number | undefined)[] = parts.map((part, index) => {
-            const takesAmount = index > 0 && (matchesWhole(LIFE_TRACE_PATTERN, part) || matchesWhole(SIGNAL_PATTERN, part)
+            const takesAmount = index > 0 && (matchesWhole(LIFE_TRACE_PATTERN, part) || matchesWhole(SIGNAL_PATTERN, part) || matchesWhole(GLYPH_PATTERN, part)
                 || SYMBOL_ICONS.some(s => matchesWhole(s.pattern, part))
                 || iconKeys.some(key => new RegExp(`^${ResourceSystem.RESOURCE_CONFIG[key].regex.source}$`).test(part)));
             const amount = takesAmount ? parts[index - 1].match(/(\d+)\s*$/) : null;
@@ -237,6 +244,14 @@ export const HistoryList: React.FC<Pick<HistoryBoardUIProps, 'historyLog' | 'gam
             if (matchesWhole(LIFE_TRACE_PATTERN, part)) {
                 const color = lifeTraceColor(part);
                 return <span key={index} className="seti-history-resource-icon" onMouseEnter={(e) => setActiveTooltip({ content: amounts[index] !== undefined ? `${amounts[index]} ${part}` : part, rect: e.currentTarget.getBoundingClientRect() })} onMouseLeave={() => setActiveTooltip(null)}><Repeated amount={amounts[index] ?? 1}>{color ? <LifeTraceIcon color={color} size={15} /> : <AnyLifeTraceIcon size={15} />}</Repeated></span>;
+            }
+            if (matchesWhole(GLYPH_PATTERN, part)) {
+                const symbol = parseGlyphSymbol(part.split(' ').pop() ?? '');
+                const hidden = /^jetons Glyphe$/.test(part);
+                // Jeton (gagné, déchiffré : posé sur le plateau Traduction) en écusson ; symbole d'une carte (« 1 Nuage », « non déchiffré ») sans écusson
+                const token = /jeton|glyphe/i.test(part);
+                const label = hidden ? 'Jetons Glyphide' : `${token ? 'Jeton Glyphide' : 'Symbole'} ${symbol ?? ''}`.trim();
+                return <span key={index} className="seti-history-resource-icon" onMouseEnter={(e) => setActiveTooltip({ content: amounts[index] !== undefined ? `${amounts[index]} × ${label}` : label, rect: e.currentTarget.getBoundingClientRect() })} onMouseLeave={() => setActiveTooltip(null)}><Repeated amount={amounts[index] ?? 1}>{token || hidden || !symbol ? <GlyphIcon symbol={hidden ? undefined : symbol} size={16} /> : <GlyphRewardsContext.Provider value={null}><GlyphCardSymbol symbol={symbol} size={16} /></GlyphRewardsContext.Provider>}</Repeated></span>;
             }
             if (matchesWhole(SIGNAL_PATTERN, part)) {
                 const sector = part.replace(/^[Ss]igna(?:l|ux) /, '') as SectorType;

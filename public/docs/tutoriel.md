@@ -635,7 +635,7 @@ Votre **énergie** ne suffit plus pour analyser les données (1 énergie) : un �
 Ouvrez l'**historique** (il s'ouvre ici tout seul) et cliquez sur la flèche **↩** de son bandeau titre pour annuler votre dernière action ; recommencez jusqu'à ce que cette bulle disparaisse. Vous pouvez aussi **recommencer le chapitre**.
 
 # Glyphides {#glyphides}
-Gagnez un jeton Glyphe et déchiffrez-le (extension Agences spatiales).
+Gagnez un jeton Glyphe, déchiffrez-le.
 
 ## Une espèce à découvrir {#intro}
 Cette partie se joue avec l'**extension Agences spatiales** : votre agence est déjà choisie. Vos traces rouge et jaune sont posées sur le triangle de découverte de la première espèce : il ne manque que la bleue. Vous découvrirez ici les **Glyphides**.
@@ -662,7 +662,7 @@ Vos signaux remplissent presque le secteur de la Terre. Cliquez sur **Scanner** 
 Posez la trace rouge sur la case du **bas** de la piste rouge des Glyphides : 7 PV et le jeton Glyphe qui s'y trouve.
 
 ## Déchiffrez un glyphe {#dechiffrer}
-Au-dessus des pistes, le **plateau Traduction** : choisissez un de vos jetons, puis un emplacement libre mis en avant (action gratuite). Vous gagnez sa ressource, et ce symbole est déchiffré pour tous : sur une carte, il rapportera désormais cette ressource.
+Au-dessus des pistes, le **plateau Traduction** : survolez un emplacement libre mis en avant, puis cliquez dans son infobulle sur le jeton à déchiffrer (action gratuite). Vous gagnez sa ressource, et ce symbole est déchiffré pour tous : sur une carte, il rapportera désormais cette ressource.
 
 ## Le langage se dévoile {#conclusion}
 Les emplacements du haut s'ouvrent quand les deux du dessous sont occupés. En fin de partie, vos jetons non posés rapportent leurs séries de symboles différents. La documentation détaille toutes les règles de l'espèce.

@@ -1,5 +1,6 @@
 import React from 'react';
 import { GlyphIcon } from './GlyphIcon';
+import { GlyphCardSymbol } from './GlyphCardSymbol';
 import { GLYPH_SYMBOLS } from '../../core/glyphs';
 import { AlienBoardType, Bonus, LifeTraceType, ObjectiveCategory, ObjectiveTile, TechnologyCategory, GlyphSymbol } from '../../core/types';
 import { AnomalyIcon, MascamiteIcon, TrophyIcon, ActionHexIcon, EndTurnIcon, DiscardCardIcon, CentaurienMessageIcon, CentaurienReceptionIcon, ResourceIcon, VictoryPointsIcon, LifeTraceIcon, AnyLifeTraceIcon, SignalGainIcon, RowCardIcon, RotationChevronIcon, RotationTokenIcon, ROTATION_CHEVRON_COLORS, MissionCompleteIcon, RefuseIcon, TransferDataIcon, TechTileIcon } from './GameIcons';
@@ -104,7 +105,7 @@ const SPECIES_SYMBOLS: Record<AlienBoardType, Entry[]> = {
       text: 'Gagnés en couvrant un secteur, en orbitant ou atterrissant sur une planète (lunes comprises), en recherchant une technologie, ou en marquant un emplacement de la piste qui en porte un. Non posés en fin de partie, ils rapportent leurs séries de symboles différents. Les 7 symboles :',
       extra: <span className="seti-glyph-name">{GLYPH_SYMBOLS.map(symbol => <GlyphIcon key={symbol} symbol={symbol} size={22} />)}</span>,
     },
-    { icon: <GlyphIcon symbol={GlyphSymbol.TRIANGLE} size={26} dimmed />, name: 'Symbole sur une carte', text: "Rapporte la ressource de l'emplacement du plateau Traduction où ce symbole est déchiffré ; rien s'il ne l'est pas (estompé). Le nom d'une carte Glyphides s'écrit aussi en symboles." },
+    { icon: <GlyphCardSymbol symbol={GlyphSymbol.TRIANGLE} size={26} />, name: 'Symbole sur une carte', text: "Pas un jeton : rapporte la ressource de l'emplacement du plateau Traduction où ce symbole est déchiffré, rien s'il ne l'est pas. En partie, cette ressource est dessinée en petit dans son coin ; un symbole pas encore déchiffré est estompé, avec un « ? ». Le nom d'une carte Glyphides s'écrit aussi en symboles." },
   ],
 };
 

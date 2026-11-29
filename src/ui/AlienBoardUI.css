@@ -814,3 +814,10 @@
 .seti-deck-pile.alien-danger-card.played-pile:not(.empty) {
   border-color: #b33a3a;
 }
+
+/* Glyphides : jetons des joueurs pour les 7 symboles (une colonne par symbole) et PV de leurs séries */
+.alien-glyph-table { display: grid; grid-template-columns: auto repeat(7, 22px) auto; align-items: center; column-gap: 2px; row-gap: 3px; margin-top: 4px; }
+.alien-glyph-head { display: flex; justify-content: center; font-size: 0.75em; color: #bbb; }
+.alien-glyph-cell { text-align: center; font-weight: 700; }
+.alien-glyph-cell.none { opacity: 0.35; }
+.alien-glyph-sets { padding-left: 8px; font-size: 0.85em; color: #ddd; text-align: right; white-space: nowrap; }

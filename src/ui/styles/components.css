@@ -182,6 +182,12 @@
   font-size: 2em;
 }
 
+.sector-glyph-token {
+  pointer-events: auto;
+  cursor: help;
+  filter: drop-shadow(0 0.3px 0.6px rgba(0, 0, 0, 0.9));
+}
+
 .sector-arc-hit {
   pointer-events: stroke;
   cursor: help;
@@ -364,4 +370,19 @@
 .seti-glyph-name { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; vertical-align: middle; }
 .seti-glyph-word { display: inline-flex; gap: 1px; }
 .seti-glyph-dimmed { opacity: 0.35; }
+/* Jeton Glyphide posé sur un plateau et son infobulle */
+.seti-glyph-token { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8)); }
+.seti-glyph-token-tooltip { text-align: left; }
+.seti-glyph-token-title { font-weight: bold; }
+.seti-glyph-token-hint { font-style: italic; font-size: 0.85em; color: #bbb; margin-top: 2px; }
+/* Fenêtre d'une planète : jeton Glyphide sous l'en-tête (titre et sa ligne éventuelle), dans le coin haut droit du corps */
+.planet-window-body { position: relative; }
+.planet-window-glyph { position: absolute; top: -46px; right: 0; z-index: 5; }
 .seti-glyph-count { display: inline-flex; align-items: center; gap: 1px; font-size: 0.75rem; font-weight: 700; }
+/* Symbole Glyphe d'une carte (ressource de l'emplacement déchiffré, pas un jeton) : ressource en petit dans le coin, « ? » tant qu'il n'est pas déchiffré */
+.seti-glyph-card-symbol { position: relative; display: inline-flex; flex-shrink: 0; vertical-align: middle; }
+.seti-glyph-card-symbol.undeciphered svg { opacity: 0.5; }
+/* Dans un cercle de mission : un peu plus petit, pour que la ressource ou le « ? » du coin reste dans le cercle */
+.card-face-circle .seti-glyph-card-symbol, .card-face-slot .seti-glyph-card-symbol { zoom: 0.75; }
+.seti-glyph-card-reward { position: absolute; right: -25%; bottom: -20%; display: inline-flex; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.8)); }
+.seti-glyph-card-unknown { position: absolute; right: -15%; bottom: -15%; min-width: 45%; height: 45%; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #1b1f26; color: #fff; font-size: 0.6em; font-weight: 700; line-height: 1; }

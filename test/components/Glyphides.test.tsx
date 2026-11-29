@@ -20,22 +20,32 @@ describe('Glyphides : noms en glyphes et plateau Traduction', () => {
     expect(other.container.textContent).toBe('Mission Pioneer 11');
   });
 
-  test('déchiffrer : choisir un de ses jetons, puis un emplacement libre ; les emplacements du haut restent fermés', () => {
+  /** Infobulle ouverte au survol d'un emplacement, rendue pour y cliquer */
+  const hoverSlot = (n: number, showTooltip: jest.Mock) => {
+    fireEvent.mouseEnter(screen.getByLabelText(new RegExp(`Emplacement ${n} du plateau Traduction`)));
+    const content = showTooltip.mock.calls[showTooltip.mock.calls.length - 1][1];
+    return render(<>{content}</>);
+  };
+
+  test("déchiffrer : l'infobulle d'un emplacement libre liste ses jetons, un clic déchiffre ; les emplacements du haut restent fermés", () => {
     const onDecipher = jest.fn();
+    const showTooltip = jest.fn();
+    const hideTooltip = jest.fn();
     const player = { glyphs: [GlyphSymbol.NUAGE, GlyphSymbol.NUAGE] } as Player;
-    render(<TranslationBoard state={state()} player={player} onDecipher={onDecipher} />);
-    const top = screen.getByLabelText(/Emplacement 5 du plateau Traduction/) as HTMLButtonElement;
-    fireEvent.click(screen.getByLabelText('Jeton Nuage (2)'));
-    expect(top.disabled).toBe(true);
-    fireEvent.click(screen.getByLabelText(/Emplacement 1 du plateau Traduction/));
+    render(<TranslationBoard state={state()} player={player} onDecipher={onDecipher} showTooltip={showTooltip} hideTooltip={hideTooltip} />);
+    expect(hoverSlot(5, showTooltip).getByText('Fermé')).toBeTruthy();
+    const free = hoverSlot(1, showTooltip);
+    fireEvent.click(free.getByLabelText('Déchiffrer le glyphe Nuage'));
     expect(onDecipher).toHaveBeenCalledWith(GlyphSymbol.NUAGE, 0);
+    expect(hideTooltip).toHaveBeenCalled();
   });
 
-  test('sans joueur (tour d\'un autre) : plateau consultable, sans jetons à déchiffrer', () => {
+  test("sans joueur (tour d'un autre) : plateau consultable, aucun glyphe disponible", () => {
     const filled = state();
     filled.translation[0] = { ...filled.translation[0], glyph: GlyphSymbol.LUNE };
-    render(<TranslationBoard state={filled} />);
+    const showTooltip = jest.fn();
+    render(<TranslationBoard state={filled} showTooltip={showTooltip} hideTooltip={jest.fn()} />);
     expect(screen.getByLabelText('Glyphe Lune')).toBeTruthy();
-    expect(screen.queryByText(/Déchiffrer/)).toBeNull();
+    expect(hoverSlot(2, showTooltip).getByText('Aucun glyphe disponible')).toBeTruthy();
   });
 });

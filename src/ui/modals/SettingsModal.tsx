@@ -1,3 +1,4 @@
+import { EXPANSION_SETUP } from '../../core/expansion';
 import { DEBUG_AVAILABLE } from '../hooks/useDebugSetting';
 import React, { useState, useEffect } from 'react';
 import { AIDifficulty, Game, HistoryEntry } from '../../core/types';
@@ -52,10 +53,10 @@ interface SettingsModalProps {
 function autosaveSummary(json: string | null): React.ReactNode {
   if (!json) return null;
   try {
-    const save = JSON.parse(json) as { maxRounds?: number; players?: { id: string; name: string; color: string }[]; gameLog?: HistoryEntry[] };
+    const save = JSON.parse(json) as { maxRounds?: number; options?: { expansion?: boolean }; players?: { id: string; name: string; color: string }[]; gameLog?: HistoryEntry[] };
     const rounds = historyTimeline(save.gameLog ?? []);
     if (rounds.length === 0) return null;
-    return <HistoryProgressBar rounds={rounds} maxRounds={save.maxRounds ?? 5} players={save.players ?? []} compact tooltips={false} />;
+    return <HistoryProgressBar rounds={rounds} maxRounds={save.maxRounds ?? 5} firstRound={save.options?.expansion ? EXPANSION_SETUP.FIRST_ROUND : 1} players={save.players ?? []} compact tooltips={false} />;
   } catch {
     return null;
   }

@@ -1,5 +1,5 @@
 import React from 'react';
-import { GlyphIcon } from './GlyphIcon';
+import { GlyphIcon, GlyphTokenCaption } from './GlyphIcon';
 import { glyphState } from '../../core/glyphs';
 import { markerOwner } from '../markerOwner';
 import { signalSlotState } from './signalSlotState';
@@ -76,9 +76,8 @@ const coverSymbols = (bonus: Bonus): React.ReactNode[] => {
  * Prochain gain de couverture (première couverture, puis couvertures suivantes) dessiné avant le nom du secteur,
  * sur l'arc du nom, tourné comme le texte ; rien pour une récompense vide (Oumuamua)
  */
-const NextCoverSymbols: React.FC<{ sector: Sector, centerAngle: number, radius: number, reversed: boolean, glyph?: GlyphSymbol }> = ({ sector, centerAngle, radius, reversed, glyph }) => {
-  // Glyphides : le jeton Glyphe du secteur revient aussi au joueur qui le couvre
-  const symbols = [...coverSymbols(ScanSystem.nextCoverBonus(sector)), ...(glyph ? [<GlyphIcon symbol={glyph} size={NEXT_COVER_SYMBOL_SIZE} />] : [])];
+const NextCoverSymbols: React.FC<{ sector: Sector, centerAngle: number, radius: number, reversed: boolean }> = ({ sector, centerAngle, radius, reversed }) => {
+  const symbols = coverSymbols(ScanSystem.nextCoverBonus(sector));
   if (symbols.length === 0) return null;
   // Du plus proche du nom au plus éloigné : le dernier symbole lu touche le nom
   const angles = sectorNamePrefixAngles(centerAngle, sector.name.length, radius, reversed, symbols.length, NEXT_COVER_SYMBOL_SIZE);
@@ -91,6 +90,27 @@ const NextCoverSymbols: React.FC<{ sector: Sector, centerAngle: number, radius: 
         const rotation = angles[i] + (reversed ? -90 : 90);
         return <g key={i} transform={`translate(${x} ${y}) rotate(${rotation}) translate(${-half} ${-half})`}>{symbol}</g>;
       })}
+    </g>
+  );
+};
+
+/** Taille (unités SVG) du jeton Glyphide d'un secteur */
+const SECTOR_GLYPH_SIZE = 8;
+
+/**
+ * Glyphides : jeton Glyphide du secteur, en grand dans son coin droit (fin du nom dans le sens de lecture : angles
+ * croissants en haut, décroissants en bas), par-dessus la piste ; infobulle « Couvrir le secteur pour récupérer »
+ */
+const SectorGlyphToken: React.FC<{ glyph: GlyphSymbol, startAngle: number, endAngle: number, reversed: boolean, radius: number,
+  setActiveTooltip: SectorDetailsProps['setActiveTooltip'] }> = ({ glyph, startAngle, endAngle, reversed, radius, setActiveTooltip }) => {
+  const angle = reversed ? endAngle + 7 : startAngle - 7;
+  const { x, y } = polarToCartesian(100, 100, radius, angle);
+  const half = SECTOR_GLYPH_SIZE / 2;
+  return (
+    <g className="sector-glyph-token" transform={`translate(${x - half * 40 / 44} ${y - half})`}
+      onMouseEnter={e => setActiveTooltip({ content: <GlyphTokenCaption hint="Couvrir le secteur pour récupérer" />, rect: e.currentTarget.getBoundingClientRect() })}
+      onMouseLeave={() => setActiveTooltip(null)}>
+      <GlyphIcon symbol={glyph} size={SECTOR_GLYPH_SIZE} />
     </g>
   );
 };
@@ -243,7 +263,7 @@ export const SectorDetails: React.FC<SectorDetailsProps> = ({ game, interactionS
             </text>
 
             {/* Prochain gain de couverture, avant le nom (les pastilles des joueurs qui l'ont couvert suivent le nom) */}
-            <NextCoverSymbols sector={sector} centerAngle={(startAngle + endAngle) / 2} radius={textRadius + SECTOR_NAME_CAP_HEIGHT / 2} reversed={isBottom} glyph={glyphState(game)?.onSectors[sector.id]} />
+            <NextCoverSymbols sector={sector} centerAngle={(startAngle + endAngle) / 2} radius={textRadius + SECTOR_NAME_CAP_HEIGHT / 2} reversed={isBottom} />
 
             {/* Fond du couloir */}
             {/* Fond presque opaque de la piste : les slots passent devant l'étoile du secteur, qui ne dépasse qu'autour
@@ -253,6 +273,12 @@ export const SectorDetails: React.FC<SectorDetailsProps> = ({ game, interactionS
 
             {/* Slots */}
             {slots}
+
+            {/* Glyphides : jeton Glyphide du secteur, par-dessus le reste */}
+            {glyphState(game)?.onSectors[sector.id] && (
+              <SectorGlyphToken glyph={glyphState(game)!.onSectors[sector.id]} startAngle={startAngle} endAngle={endAngle} reversed={isBottom}
+                radius={(textRadius + slotRadius) / 2} setActiveTooltip={setActiveTooltip} />
+            )}
           </g>
         );
       })}

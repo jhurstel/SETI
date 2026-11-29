@@ -5,9 +5,10 @@
  * Aucune règle n'est calculée ici : les effets sont ceux lus par DataLoader, les récompenses de mission celles
  * de CardSystem.parseMission (la même lecture que le moteur).
  */
-import { Bonus, Card, CardEffect, CardType, CostType, FreeActionType, LifeTraceType, RevenueType, SectorType, TechnologyCategory } from '../../core/types';
+import { Bonus, Card, CardEffect, CardType, CostType, FreeActionType, GlyphSymbol, LifeTraceType, RevenueType, SectorType, TechnologyCategory } from '../../core/types';
 import { effectAmount, effectNumber, effectString } from '../../core/cardEffects';
 import { CardSystem } from '../../systems/CardSystem';
+import { parseGlyphGroups } from '../../core/glyphs';
 import { freeActionBonus, revenueBonus } from './cardBonus';
 
 /** Couleur d'une étiquette ou d'un secteur (triangle du coin, étiquettes de mission) */
@@ -42,6 +43,8 @@ export type ConditionSymbol =
   | { kind: 'bonus'; bonus: Bonus }
   /** Jeton Mascamite ; `resolved` : coche verte, on gagne la récompense du spécimen */
   | { kind: 'specimen'; resolved?: boolean }
+  /** Jeton Glyphide face cachée (décompte des cartes Glyphides) */
+  | { kind: 'glyphToken' }
   /** Marqueur « +15 » des Centauriens sur son socle : la carte pose un palier à votre score + 15 PV */
   | { kind: 'centaurienMarker' }
   /** Retour à la ligne (« (lunes comprises) » sous « sur Saturne ») */
@@ -144,6 +147,8 @@ const IMMEDIATE: Partial<Record<string, (effect: CardEffect) => Bonus>> = {
   'GAIN:CARD': e => ({ card: effectNumber(e) }),
   'GAIN:PROBE': e => ({ probe: effectNumber(e) }),
   'GAIN:TOKEN': e => ({ token: effectNumber(e) }),
+  'GAIN:SIGNAL_TOKEN': e => ({ signalToken: effectNumber(e) }),
+  'GAIN:GLYPH': e => { const { amount, scope } = effectAmount<GlyphSymbol>(e); return { glyph: [{ symbol: scope, amount }] }; },
   'ACTION:ANYCARD': e => ({ anycard: effectNumber(e) }),
   'ACTION:ROTATION': e => ({ rotation: effectNumber(e) }),
   'ACTION:LAND': e => ({ landing: effectNumber(e) }),
@@ -270,6 +275,8 @@ const SCORE_EFFECTS: Partial<Record<string, (effect: CardEffect) => Bonus>> = {
   SCORE_PER_SPECIES_LIFETRACE: e => ({ pv: effectNumber(e) }),
   SCORE_SOLVAY: () => ({}),
   END_CONDITION: e => ({ pv: parseInt(effectString(e).split(':').pop() ?? '', 10) || 0 }),
+  GLYPH_MOST_SYMBOL: e => ({ pv: effectNumber(e) }),
+  GLYPH_LARGEST_SET: e => ({ pv: effectNumber(e) }),
 };
 const RECEPTION_EFFECTS: Partial<Record<string, (effect: CardEffect, card: Card) => Bonus>> = {
   RECEPTION: e => rewardsOf(effectString(e)),
@@ -376,6 +383,9 @@ function scoreSymbols(effect: CardEffect, chunk: string): ConditionSymbol[] | nu
     case 'SCORE_PER_TECH_CATEGORY': return [each, { kind: 'tech', category: TECH_CATEGORIES[target ?? ''] }];
     case 'SCORE_IF_PROBE_ON_ASTEROID': return [words('Si vous avez une sonde sur un champ d\'astéroïdes')];
     case 'SCORE_PER_SPECIES_LIFETRACE': return [each, { kind: 'lifetrace' }, words('de cette espèce')];
+    // Glyphides : jeton Glyphide face cachée à la place de « jeton Glyphe »
+    case 'GLYPH_MOST_SYMBOL': return [each, { kind: 'glyphToken' }, words('du type que vous possédez le plus')];
+    case 'GLYPH_LARGEST_SET': return [each, { kind: 'glyphToken' }, words('dans votre plus grande série')];
     case 'END_CONDITION': {
       const [param, threshold] = effectString(effect).split(':');
       const n = Number(threshold) || undefined;
@@ -681,6 +691,14 @@ export function describeCard(card: Card): CardFaceModel {
       continue;
     }
     if (SENTENCE_EFFECTS.has(effect.type)) continue;
+    // Glyphides : choix entre deux groupes de symboles (« 2 Carrés et 1 Rond OU 2 Étoiles et 1 Nuage »)
+    if (effect.type === 'GLYPH_CHOICE') {
+      parseGlyphGroups(effectString(effect)).forEach((group, i) => {
+        if (i > 0) effects.push({ kind: 'or' });
+        effects.push({ kind: 'bonus', bonus: { glyph: group } });
+      });
+      continue;
+    }
     const toSegment = EFFECT_SYMBOLS[effect.type] ?? TEXT_EFFECTS[effect.type];
     effects.push(toSegment ? toSegment(effect, card) : { kind: 'text', text: effect.type, effectType: effect.type });
   }

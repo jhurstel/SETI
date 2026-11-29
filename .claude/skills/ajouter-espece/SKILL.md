@@ -36,15 +36,44 @@ Mêmes opérations que le joueur : action gratuite candidate dans `AITurn.tryBes
 
 ## 5. Interface
 
-- Jetons et symboles en SVG dans `src/ui/components/` (comme `GlyphIcon`), dos compris ; noms de cartes particuliers par `CardNameText`.
-- Plateau de l'espèce : `AlienBoardUI` (jetons des emplacements, icône d'en-tête avec infobulle, plateau annexe cliquable comme `TranslationBoard`), jetons posés sur le plateau commun (`SectorDetails`, `PlanetBoardUI`, `TechnologyBoardUI`), compteurs du joueur (`PlayerResources`), fenêtre de choix (`GameModals`, `ChoiceModal`). Aucune règle dans un handler : une commande.
-- Glossaire : `SPECIES_SYMBOLS` (`SymbolGlossary.tsx`).
+Aucune règle dans un handler : une commande. Les points ci-dessous sont les retours obtenus sur les Glyphides : les appliquer d'emblée.
+
+### Jetons de l'espèce posés sur le plateau commun
+
+- **Un jeton (ce qu'on gagne) et un symbole de carte (une ressource) ne se dessinent pas pareil.** Jeton : `GlyphIcon` (écusson, dos compris). Symbole qu'une carte rapporte : `GlyphCardSymbol` (sans écusson, contour d'emplacement, ressource en petit dans le coin en partie, « ? » estompé tant qu'il ne rapporte rien).
+- Chaque jeton posé est dessiné **en grand**, avec l'infobulle commune `GlyphToken` / `GlyphTokenCaption` : « Jeton … », puis en italique comment le récupérer (« Couvrir le secteur pour récupérer », « Orbiter ou Atterrir pour récupérer », « Rechercher cette technologie pour récupérer »).
+  - Secteur (`SectorDetails`) : dans le coin droit du secteur (fin du nom dans le sens de lecture), par-dessus la piste ; pas mêlé aux symboles du prochain gain de couverture.
+  - Planète : dans **sa case du système solaire** (pas sur le panneau Planètes). Une planète d'un disque rotatif : position calculée dans le repère du disque et **contre-rotation** du jeton (`rotationAngle1/2/3`, Oumuamua +60°), sinon il tourne et se renverse. Dans la fenêtre de la planète (système solaire et panneau Planètes : `PlanetGlyphToken`), en grand dans le coin haut droit **du corps** de la fenêtre, pas de l'en-tête (l'en-tête du système solaire a une ligne de plus).
+  - Tuile de technologie : coin bas droit, assez grand, avec sa propre infobulle (elle remplace celle de la tuile au survol), et ajouté aux « Gains immédiats » de `TechTooltip`.
+- Une infobulle où la souris peut entrer, ouverte depuis un panneau repliable (plateau Alien), doit **garder le panneau ouvert** : `setIsPinnedTooltipOpen` d'`AlienBoardUI` (voir le plateau Traduction et `pinningTooltip` des cartes de la rangée Alien).
+
+### Plateau de l'espèce (`AlienBoardUI`)
+
+- Le jeton d'un emplacement de piste est un **gain comme les autres** : dans le badge des gains de la case (en bas à droite) et dans l'infobulle de la case ; une case sans gain (emplacement infini vide) n'affiche pas « Aucun » (`isEmptyBonus` → pas de ligne Bonus).
+- Les jetons des joueurs ne vont **pas dans les ressources** du plateau joueur : dans l'infobulle de l'icône à côté du nom de l'espèce, en tableau (une colonne alignée par symbole, zéros compris, PV de la série en fin de ligne).
+- Plateau annexe (comme `TranslationBoard`) : pas de cadre, de titre ni de liste de jetons ; emplacements assez grands ; dépendances entre emplacements montrées par des traits (pleins une fois la condition remplie). Le choix se fait **dans l'infobulle interactive de l'emplacement** : la liste des jetons posables (clic = commande), ou « Aucun … disponible ». Un emplacement rempli ne montre que sa ressource.
+- L'icône de règles de l'en-tête mène à la section de l'espèce (`SPECIES_DOC_SECTIONS` = ancre du titre de 3.5).
+
+### Cartes de l'espèce (`cardFaceModel.ts`, `CardFace`, `BonusIcons`)
+
+- Tout nouveau champ de `Bonus` doit être **dessiné par `BonusIcons`** (sinon il ne s'affiche nulle part : coin d'action gratuite, gains, récompenses de mission) avec une infobulle qui dit ce qu'il rapporte.
+- Toute nouvelle cible de la colonne Gain (`GAIN:<CIBLE>` lue par `DataLoader`) a son entrée dans `IMMEDIATE` (`cardFaceModel.ts`) : `GAIN:SIGNAL_TOKEN` et `GAIN:GLYPH` manquaient.
+- Un effet de choix (« A OU B ») devient des segments `bonus`, `or`, `bonus` dans `describeCard` (pas un segment texte invisible). Un décompte de fin de partie a son entrée dans `SCORE_EFFECTS` et `scoreSymbols` (le jeton face cachée de l'espèce à la place de « jeton … » : `ConditionSymbol` dédié).
+- Ressource dépendant de la partie (symbole déchiffré) : lue dans un contexte fourni par `BoardUI` (`GlyphRewardsContext`, `ui/glyphRewards.ts`), forcé à `null` dans la documentation (`DocumentationModal`) : la documentation ne montre jamais l'état d'une partie.
+- Dans les cercles de mission, réduire le symbole (`zoom`) pour que son coin (ressource, « ? ») reste dans le cercle.
+- Vérifier visuellement toutes les cartes de l'espèce (rendu direct de `CardFace` dans le navigateur, avec et sans contexte de partie) : chaque symbole doit être dessiné, rien ne doit manquer ni déborder.
+
+### Historique, fenêtres, glossaire
+
+- Historique (`HistoryBoardUI`) : les messages du moteur qui nomment les jetons ou symboles de l'espèce (« gagne le jeton … X », « 1 X », « X non déchiffré ») deviennent leurs icônes (motif dédié comme `GLYPH_PATTERN`, jeton en écusson, symbole de carte sans ressource) ; toute nouvelle ressource du joueur aussi (`RESOURCE_ICON_KINDS`, jeton Signal).
+- Fenêtre de choix (`GameModals`, `ChoiceModal`) : mêmes symboles que les cartes.
+- Glossaire : `SPECIES_SYMBOLS` (`SymbolGlossary.tsx`), jeton et symbole de carte décrits séparément.
 
 ## 6. Tutoriel et documentation
 
-- Chapitre d'espèce dans `src/tutorial/speciesChapters.ts` (position reproductible, deux emplacements de découverte occupés, troisième trace par le joueur, mécanique principale pratiquée), textes dans `public/docs/tutoriel.md`, graine (`npm run tutorial:seed`) et impasses (`npm run tutorial:dead-ends`).
+- Chapitre d'espèce dans `src/tutorial/speciesChapters.ts` (position reproductible, deux emplacements de découverte occupés, troisième trace par le joueur, mécanique principale pratiquée), textes dans `public/docs/tutoriel.md` (résumé du chapitre : 45 caractères au plus, sinon coupé dans le menu ; vérifié par `test/TutorialText.test.ts`), graine (`npm run tutorial:seed`) et impasses (`npm run tutorial:dead-ends`).
 - `public/docs/documentation.md`, section 3.5 : `<!-- espece:Nom -->`, `#### Nom`, règles **R1**…, `{{symboles-espece:Nom}}`, `{{cartes-espece:Nom}}` (masquée tant que l'espèce n'est pas débloquée, `test/TutorialDocMask.test.ts`).
 
 ## 7. Tests et vérification
 
-`test/<Espece>.test.ts` avec une vraie partie de l'extension où l'espèce occupe un plateau (`glyphidesGame()` : `alienBoards[0].speciesId`, `pendingDiscoveries` puis `resolvePendingDiscoveries`) : mise en jeu, chaque gain, chaque refus avec sa raison, partie reçue intacte, décompte, robot, vue en ligne. Composants : `test/components/`. Puis `npm run check`, `npm run test:coverage` (100 % des lignes du moteur) et `npm run bench:ai` (empreinte inchangée sans l'extension).
+`test/<Espece>.test.ts` avec une vraie partie de l'extension où l'espèce occupe un plateau (`glyphidesGame()` : `alienBoards[0].speciesId`, `pendingDiscoveries` puis `resolvePendingDiscoveries`) : mise en jeu, chaque gain, chaque refus avec sa raison, partie reçue intacte, décompte, robot, vue en ligne. Composants : `test/components/` (plateau annexe : choix dans l'infobulle, refus « Aucun … disponible »). Puis `npm run check`, `npm run test:coverage` (100 % des lignes du moteur) et `npm run bench:ai` (empreinte inchangée sans l'extension).

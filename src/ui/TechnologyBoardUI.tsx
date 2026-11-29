@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { GlyphIcon } from './components/GlyphIcon';
+import { GlyphToken } from './components/GlyphIcon';
 import { glyphState } from '../core/glyphs';
 import { hasExtraTechPv } from './techBonus';
 import { tutorialAllows, useTutorialFocus } from './tutorialFocus';
@@ -113,6 +113,7 @@ const TechnologyBoardUIView: React.FC<TechnologyBoardUIProps> = ({ game, interac
                     return t.id.substring(0, tLastDash) === baseId;
                   });
 
+                  const glyph = glyphState(game)?.onTechStacks[baseId];
                   const isClickable = (isAcquiringTech || canResearch) && acquirableIds.has(topCard.id);
 
                   // Détection du bonus supplémentaire de 2 PV (logique basée sur les valeurs initiales)
@@ -138,7 +139,7 @@ const TechnologyBoardUIView: React.FC<TechnologyBoardUIProps> = ({ game, interac
                       onClick={() => isClickable && onTechClick && onTechClick(topCard)}
                       onMouseEnter={(e) => {
                         const rect = e.currentTarget.getBoundingClientRect();
-                        setActiveTooltip({ content: <TechTooltip tech={topCard} acquired={hasTech} remaining={count} />, rect });
+                        setActiveTooltip({ content: <TechTooltip tech={topCard} acquired={hasTech} remaining={count} glyph={glyph} />, rect });
                       }}
                       onMouseLeave={() => setActiveTooltip(null)}
                       style={{
@@ -149,8 +150,12 @@ const TechnologyBoardUIView: React.FC<TechnologyBoardUIProps> = ({ game, interac
                           : undefined
                       }}
                     >
-                      {glyphState(game)?.onTechStacks[baseId] && (
-                        <span className="seti-tech-card-glyph" aria-label="Jeton Glyphe de la pile"><GlyphIcon symbol={glyphState(game)!.onTechStacks[baseId]} size={14} /></span>
+                      {/* Glyphides : jeton Glyphide de la pile, gagné avec la technologie */}
+                      {glyph && (
+                        // Son infobulle remplace celle de la technologie tant que la souris est sur le jeton
+                        <span className="seti-tech-card-glyph" aria-label="Jeton Glyphide de la pile" onMouseEnter={() => setActiveTooltip(null)}>
+                          <GlyphToken symbol={glyph} hint="Rechercher cette technologie pour récupérer" size={32} />
+                        </span>
                       )}
                       {hasExtraPv && (
                         <div className="seti-tech-card-extra-pv" aria-label="2 PV">

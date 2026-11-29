@@ -64,19 +64,36 @@ export const XenolabTiles: React.FC<{ size: number; tiles?: Partial<Record<Xenol
     {(Object.keys(XENOLAB_TILES) as XenolabTile[]).map(tile => {
       const { action, cost, trace } = XENOLAB_TILES[tile];
       const [kind, amount] = cost.credits ? ['credit', cost.credits] as const : cost.energy ? ['energy', cost.energy] as const : ['media', cost.media] as const;
-      const symbol = (
+      const status = tiles?.[tile];
+      const hexKind = action === 'research' ? 'research' : action;
+      const traceColor = trace === LifeTraceType.RED ? 'red' : trace === LifeTraceType.YELLOW ? 'yellow' : 'blue';
+      // Face inactive (tuile retournée) : la trace de vie qui la réactive au centre, l'action dans le coin ; le contenu de la face
+      // active reste en place, invisible, pour que la tuile garde sa taille
+      const symbol = status?.state === 'inactive' ? (
+        <span className="seti-agency-tile-symbol" style={{ '--trace-color': TRACE_BACKGROUNDS[trace] } as React.CSSProperties}>
+          <span className="seti-agency-stack seti-agency-tile-hidden" aria-hidden="true">
+            <ActionHexIcon kind={hexKind} size={size + 4} />
+            <ResourceIcon kind={kind} amount={amount} size={size - 4} />
+          </span>
+          <span className="seti-agency-tile-center">
+            <LifeTraceIcon color={traceColor} size={size} />
+          </span>
+          <span className="seti-agency-tile-trace">
+            <ActionHexIcon kind={hexKind} size={14} />
+          </span>
+        </span>
+      ) : (
         <span className="seti-agency-tile-symbol" style={{ '--trace-color': TRACE_BACKGROUNDS[trace] } as React.CSSProperties}>
           <span className="seti-agency-stack">
-            <ActionHexIcon kind={action === 'research' ? 'research' : action} size={size + 4} />
+            <ActionHexIcon kind={hexKind} size={size + 4} />
             <ResourceIcon kind={kind} amount={amount} size={size - 4} />
           </span>
           {/* Trace de vie qui réactive la tuile, dans le coin supérieur droit */}
           <span className="seti-agency-tile-trace">
-            <LifeTraceIcon color={trace === LifeTraceType.RED ? 'red' : trace === LifeTraceType.YELLOW ? 'yellow' : 'blue'} size={12} />
+            <LifeTraceIcon color={traceColor} size={12} />
           </span>
         </span>
       );
-      const status = tiles?.[tile];
       const traceName = trace.toLowerCase();
       if (!status) return <Named key={tile} label={`${XENOLAB_NAMES[tile]} : ${amountLabel(cost)} ; réactivée par une trace ${traceName}`}>{symbol}</Named>;
       const costSymbol = <ResourceIcon kind={kind} amount={amount} size={18} />;

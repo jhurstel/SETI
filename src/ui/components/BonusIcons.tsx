@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { useContext } from 'react';
 import { Bonus, LifeTraceType, SectorType } from '../../core/types';
 import { ResourceSystem } from '../../systems/ResourceSystem';
 import { ResourceIcon, LifeTraceIcon, AnyLifeTraceIcon, VictoryPointsIcon, SignalGainIcon, SignalBadge, ActionHexIcon, RotationTokenIcon } from './GameIcons';
 import { ReservationIcon, TechCategoryIcon } from './ObjectiveSymbol';
 import { HoverTooltip } from './HoverTooltip';
+import { GlyphCardSymbol } from './GlyphCardSymbol';
+import { GlyphRewardsContext } from '../glyphRewards';
 import { LIFE_TRACE_COLORS, LifeTraceColor } from '../styles/lifeTraceColors';
 
 const LIFE_TRACE_ICON: Partial<Record<LifeTraceType, LifeTraceColor>> = {
@@ -82,12 +84,17 @@ const LIFE_TRACE_NAMES: Record<LifeTraceType, string> = {
 
 /**
  * Gains d'un bonus avec les icônes du livret (PV, crédits, énergie, médias, cartes, données, déplacements, réservation, sondes, orbite, atterrissage, scan,
- * technologies, signaux, traces de vie) ;
+ * technologies, signaux, traces de vie, symboles Glyphe) ;
  * les autres gains restent écrits en toutes lettres. Avec `tooltips` (dans une infobulle), chaque symbole a son infobulle, le gain en toutes lettres :
  * un symbole répété (2 réservations, 2 traces) en a une par exemplaire.
  */
 export const BonusIcons: React.FC<{ bonus?: Bonus | null; size?: number; empty?: React.ReactNode; tooltips?: boolean }> = ({ bonus, size = 16, empty = 'Aucun', tooltips = false }) => {
   const items: React.ReactNode[] = [];
+  // Glyphides : ressources des symboles déchiffrés de la partie affichée (null hors partie)
+  const glyphRewards = useContext(GlyphRewardsContext);
+  const glyphLabel = (symbol: string, reward?: Bonus) => !glyphRewards
+    ? `Symbole ${symbol} : la ressource de son emplacement déchiffré sur le plateau Traduction`
+    : reward ? `Symbole ${symbol} : ${ResourceSystem.formatBonus(reward).join(', ')}` : `Symbole ${symbol} non déchiffré : ne rapporte rien`;
   const withTooltip = (key: string, node: React.ReactNode, label: string) => (tooltips
     ? <HoverTooltip key={key} content={label} nested className="symbol-help">{node}</HoverTooltip>
     : <React.Fragment key={key}>{node}</React.Fragment>);
@@ -139,6 +146,9 @@ export const BonusIcons: React.FC<{ bonus?: Bonus | null; size?: number; empty?:
       addRepeated(`trace-${i}`, l.amount, color ? <LifeTraceIcon color={color} size={size} /> : <AnyLifeTraceIcon size={size} />, LIFE_TRACE_NAMES[l.scope]);
     });
     delete rest.lifetraces;
+    // Glyphides : symbole d'une carte (ressource de l'emplacement où il est déchiffré, pas un jeton), répété autant de fois que la quantité
+    (bonus.glyph || []).forEach((g, i) => addRepeated(`glyph-${i}`, g.amount, <GlyphCardSymbol symbol={g.symbol} size={size + 4} />, glyphLabel(g.symbol, glyphRewards?.[g.symbol])));
+    delete rest.glyph;
     ResourceSystem.formatBonus(rest).forEach((text, i) => items.push(<span key={`text-${i}`}>{text}</span>));
   }
   if (items.length === 0) return <>{empty}</>;

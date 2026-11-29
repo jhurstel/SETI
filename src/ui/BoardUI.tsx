@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspens
 import { Game, ActionType, DiskName, SectorNumber, GAME_CONSTANTS, Bonus, Technology, LifeTraceType, InteractionState, GamePhase, SignalType, getInteractionLabel, LifeTraceLocation, GlyphSymbol } from '../core/types';
 import { ConfirmModal, MediaOrMoveModal, Observation2Modal, TokenDiscardModal, SignalTokenModal, GlyphGroupModal, Observation3Modal, Observation4Modal, BonusChoiceModal, EndGameModal, LifeTraceTrackWarning, CentaurienRewardModal, ExertienCardModal, MissionRequirementModal, SpecimenModal } from './modals/GameModals';
 import { SolarSystemBoardUI } from './SolarSystemBoardUI';
+import { GlyphRewardsContext, glyphRewardsOf } from './glyphRewards';
 import { TechnologyBoardUI } from './TechnologyBoardUI';
 import { PlayerBoardUI } from './PlayerBoardUI';
 import { ActionValidator } from '../engine/ActionValidator';
@@ -844,6 +845,7 @@ export const BoardUI: React.FC = () => {
 
   return (
     <SpeciesMaskContext.Provider value={speciesMaskValue}>
+    <GlyphRewardsContext.Provider value={glyphRewardsOf(game)}>
     <div className="seti-root">
       <Announcement announcement={shownAnnouncement} onDone={onAnnouncementDone} />
       {drawing && !settingsVisible && (
@@ -1275,6 +1277,7 @@ export const BoardUI: React.FC = () => {
         </div>
       </div>
     </div>
+    </GlyphRewardsContext.Provider>
     </SpeciesMaskContext.Provider>
   );
 };

@@ -3,46 +3,43 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
   margin: 4px 6px;
-  padding: 6px;
-  border-radius: 8px;
-  background: linear-gradient(#123a22, #0b2416);
-  border: 1px solid #2c9a5c;
 }
-.seti-translation-title { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: #a8f0b8; }
 .seti-translation-row { display: flex; gap: 6px; }
-.seti-translation-row.top { margin-bottom: -2px; }
+/* Traits entre un emplacement du haut et les deux du dessous (pleins quand celui du dessous est déchiffré) */
+.seti-translation-links { display: block; flex-shrink: 0; }
+.seti-translation-links line { stroke: rgba(168, 240, 184, 0.45); stroke-width: 1.5; stroke-dasharray: 3 2; }
+.seti-translation-links line.done { stroke: #2c9a5c; stroke-dasharray: none; }
 .seti-translation-slot {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  width: 38px;
-  padding: 3px 0;
+  gap: 3px;
+  width: 48px;
+  padding: 4px 0;
   border: 1px solid #2c9a5c;
   border-radius: 6px;
   background: rgba(0, 0, 0, 0.35);
   color: inherit;
+  cursor: help;
 }
 .seti-translation-slot.closed { opacity: 0.45; border-style: dashed; }
-.seti-translation-slot.clickable { cursor: pointer; }
-.seti-translation-empty { width: 18px; height: 20px; border-radius: 4px 4px 9px 9px; border: 1px dashed rgba(168, 240, 184, 0.6); }
-.seti-translation-reward { display: flex; justify-content: center; min-height: 14px; }
-.seti-translation-tokens { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; margin-top: 2px; }
-.seti-translation-hint { width: 100%; text-align: center; font-size: 0.68rem; color: #cfe8d6; }
-.seti-translation-token {
+.seti-translation-empty { width: 25px; height: 28px; border-radius: 4px 4px 12px 12px; border: 1px dashed rgba(168, 240, 184, 0.6); }
+.seti-translation-reward { display: flex; justify-content: center; min-height: 18px; }
+/* Infobulle d'un emplacement libre : jetons du joueur à déchiffrer, un clic chacun */
+.seti-translation-choice-hint { margin-top: 4px; font-size: 0.8em; font-style: italic; color: #cfe8d6; }
+.seti-translation-choices { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.seti-translation-choice {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding: 1px 4px;
-  border: 1px solid transparent;
+  padding: 2px 5px;
+  border: 1px solid #2c9a5c;
   border-radius: 4px;
   background: rgba(255, 255, 255, 0.06);
   color: #e8ecf2;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
+  font-weight: 700;
   cursor: pointer;
 }
-.seti-translation-token.selected { border-color: #ffd700; box-shadow: 0 0 6px rgba(255, 215, 0, 0.6); }
-.seti-translation-token:disabled { cursor: default; }
-.alien-glyph-slot-token { position: absolute; top: -6px; right: -6px; pointer-events: none; }
+.seti-translation-choice:hover { border-color: #ffd700; box-shadow: 0 0 6px rgba(255, 215, 0, 0.6); }

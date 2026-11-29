@@ -1,6 +1,4 @@
 import React from 'react';
-import { GlyphIcon } from '../components/GlyphIcon';
-import { GLYPH_SYMBOLS, glyphSetPoints } from '../../core/glyphs';
 import { Bonus, GAME_CONSTANTS, Player, QuickStartCard } from '../../core/types';
 import { QuickStartFace } from '../components/AgencyFace';
 import { ResourceIcon, VictoryPointsIcon } from '../components/GameIcons';
@@ -136,14 +134,6 @@ export const PlayerResources: React.FC<{
       null, `(max ${GAME_CONSTANTS.MAX_DATA})`)}
     {/* Jetons Signal (extension) : défaussés pendant l'action Scanner */}
     {(currentPlayer.signalTokens > 0 || expansion) && tile('signalToken', null, <ResourceIcon kind="signalToken" amount={currentPlayer.signalTokens} size={30} />, null, 'Scan : 2 max')}
-    {/* Jetons Glyphe (Glyphides) : par symbole ; leurs séries comptent en fin de partie */}
-    {currentPlayer.glyphs.length > 0 && tile('glyphs', null, (
-      <span className="seti-glyph-name">
-        {GLYPH_SYMBOLS.filter(symbol => currentPlayer.glyphs.includes(symbol)).map(symbol => (
-          <span key={symbol} className="seti-glyph-count"><GlyphIcon symbol={symbol} size={22} />{currentPlayer.glyphs.filter(g => g === symbol).length}</span>
-        ))}
-      </span>
-    ), null, `Séries : ${glyphSetPoints(currentPlayer.glyphs)} PV`)}
 
     {/* Revenus : bouton Réservation, revenus de chaque manche en miniature, détail en infobulle */}
     {(() => {

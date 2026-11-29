@@ -1,7 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { GlyphIcon } from './components/GlyphIcon';
-import { HoverTooltip } from './components/HoverTooltip';
-import { glyphState } from '../core/glyphs';
+import { PlanetGlyphToken } from './components/PlanetIcon';
 import { markerOwner } from './markerOwner';
 import { tutorialAllows, useTutorialFocus } from './tutorialFocus';
 import { useFoldablePanel } from './hooks/useFoldablePanel';
@@ -120,6 +118,7 @@ const PlanetBoardUIView: React.FC<PlanetBoardUIProps> = ({ game, interactionStat
                         </div>
                     </div>
                     <div className="planet-window-body">
+                        <PlanetGlyphToken game={game} planetId={planet.id} />
                         <PlanetIcon id={planet.id} size={planet.id === 'oumuamua' ? 80 : 220} planetData={planet} game={game} interactionState={interactionState} onOrbit={onOrbit} onLand={onLand} handleSlotClick={handleSlotClick} removingItem={removingItem} hoverTimeoutRef={hoverTimeoutRef} setHoveredSlot={setHoveredSlot} />
                     </div>
                 </div>
@@ -210,12 +209,6 @@ const PlanetBoardUIView: React.FC<PlanetBoardUIProps> = ({ game, interactionStat
                                     isInteractive={false}
                                 />
                                 <span className="planet-name">{planet.name}</span>
-                                {/* Glyphides : jeton Glyphe gagné par la première orbite ou le premier atterrissage (lunes comprises) */}
-                                {glyphState(game)?.onPlanets[planet.id] && (
-                                    <HoverTooltip content="Jeton Glyphe : gagné en mettant une sonde en orbite ou en atterrissant ici (lunes comprises)">
-                                        <GlyphIcon symbol={glyphState(game)!.onPlanets[planet.id]} size={16} />
-                                    </HoverTooltip>
-                                )}
                             </div>
                             {renderProbeOwners(planet)}
                         </div>

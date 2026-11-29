@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
-import { CardNameText } from './GlyphIcon';
+import { CardNameText, GlyphIcon } from './GlyphIcon';
 import { Bonus, Card, RevenueType } from '../../core/types';
 import { cardSpecies } from '../cardSpecies';
 import { BonusIcons } from './BonusIcons';
@@ -47,6 +47,7 @@ const Counted: React.FC<{ count?: number; repeat?: boolean; children: React.Reac
 const ConditionIcon: React.FC<{ symbol: ConditionSymbol; size: number }> = ({ symbol, size }) => {
   switch (symbol.kind) {
     case 'text': return <span className="card-face-words">{symbol.text}</span>;
+    case 'glyphToken': return <GlyphIcon size={size + 4} />;
     case 'lifetrace': {
       const icon = symbol.color ? <LifeTraceIcon color={symbol.color} size={size + (symbol.embedded ? 4 : 0)} /> : <AnyLifeTraceIcon size={size + (symbol.embedded ? 4 : 0)} />;
       // Nombre incrusté dans la trace, comme pour les ressources (ET.52 à ET.54)

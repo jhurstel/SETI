@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { GlyphIcon } from './components/GlyphIcon';
+import { GLYPH_SYMBOLS, glyphSetPoints } from '../core/glyphs';
 import { TranslationBoard } from './components/TranslationBoard';
 import { useFoldablePanel } from './hooks/useFoldablePanel';
 import { Game, GamePhase, InteractionState, LifeTraceType, Species, Card, AlienBoardType, Bonus, LifeTraceLocation, CardType, LifeTrace, Player, GlyphSymbol } from '../core/types';
@@ -19,7 +20,7 @@ import { HoverTooltip } from './components/HoverTooltip';
 import { SlotTooltip } from './components/SlotTooltip';
 import { useSpeciesMask } from './speciesMask';
 import { SLOT_COLORS } from './styles/slotColors';
-import { atAngle, hasExtraGains } from './components/bonusLayout';
+import { atAngle, hasExtraGains, isEmptyBonus } from './components/bonusLayout';
 import { CentaurienMessageTile } from './components/CentaurienMessageTile';
 import { useInteractiveTooltip, ActiveTooltip } from './hooks/useInteractiveTooltip';
 
@@ -382,6 +383,12 @@ const AlienBoardUIView: React.FC<AlienBoardUIProps> = ({ game, boardIndex, inter
         }
     };
 
+    // Infobulle où la souris peut entrer (cartes Alien de la rangée) : le plateau reste ouvert tant qu'elle est affichée
+    const pinningTooltip = (tooltip: ActiveTooltip | null) => {
+        setIsPinnedTooltipOpen(tooltip?.pointerEvents === 'auto');
+        setActiveTooltip(tooltip);
+    };
+
     if (!board) return null;
 
     /** Le joueur doit poser une trace de cette couleur sur ce plateau (triangle de découverte cliquable) */
@@ -472,11 +479,18 @@ const AlienBoardUIView: React.FC<AlienBoardUIProps> = ({ game, boardIndex, inter
 
         // Dessin de la case : PV au centre ; autres gains et coûts (barrés d'une croix rouge) contre la case à 135°
         const hasCost = tokenCost > 0 || dataCost > 0;
-        const extraGains: Bonus = { ...bonus, pv: undefined, danger: undefined, token: tokenCost ? undefined : bonus.token, data: dataCost ? undefined : bonus.data };
+        // Glyphides : jeton Glyphide de l'emplacement (bas, ou infini réapprovisionné), gagné avec la trace : dessiné comme un gain
+        const glyphSymbol = bonus.glyphToken && species?.glyphs && (!isFilled || isInfinite)
+            ? (isInfinite ? species.glyphs.onBoard.infinite : species.glyphs.onBoard.bottom)[type]
+            : undefined;
+        const slotBonus: Bonus = { ...bonus, glyphToken: undefined };
+        const extraGains: Bonus = { ...slotBonus, pv: undefined, danger: undefined, token: tokenCost ? undefined : bonus.token, data: dataCost ? undefined : bonus.data };
         const slotSize = 28;
 
         const handleMouseEnter = (e: React.MouseEvent) => {
-            const bonusText = <BonusIcons bonus={{ ...bonus, token: tokenCost ? undefined : bonus.token, data: dataCost ? undefined : bonus.data }} />;
+            // Case sans gain (emplacement infini sans jeton) : pas de ligne Bonus
+            const gains: Bonus = { ...slotBonus, token: tokenCost ? undefined : bonus.token, data: dataCost ? undefined : bonus.data };
+            const bonusText = isEmptyBonus(gains) && !glyphSymbol ? undefined : <>{!isEmptyBonus(gains) && <BonusIcons bonus={gains} />}{glyphSymbol && <GlyphIcon symbol={glyphSymbol} size={16} />}</>;
             const costSymbols = tokenCost || dataCost
                 ? <BonusIcons bonus={{ token: tokenCost || undefined, data: dataCost || undefined }} />
                 : null;
@@ -534,7 +548,7 @@ const AlienBoardUIView: React.FC<AlienBoardUIProps> = ({ game, boardIndex, inter
         }
 
         const costBonus: Bonus = { token: tokenCost || undefined, data: dataCost || undefined };
-        const showGains = !isFilled && !specimenSlot && (hasCost || hasExtraGains(extraGains));
+        const showGains = !isFilled && !specimenSlot && (hasCost || hasExtraGains(extraGains) || !!glyphSymbol);
 
         // Le badge des gains est à côté de la case (et non dedans) : son infobulle ne se mêle pas à celle de la case
         return (
@@ -552,11 +566,6 @@ const AlienBoardUIView: React.FC<AlienBoardUIProps> = ({ game, boardIndex, inter
                 {awaitingSpecimen && <div className="alien-specimen-placeholder"><MascamiteIcon size={18} /></div>}
                 {specimenSlot && <div className="alien-board-specimen"><BonusIcons bonus={bonus} size={ResourceSystem.formatBonus(bonus).length > 1 ? 9 : 14} /></div>}
                 {!isFilled && !specimenSlot && !!bonus.pv && <VictoryPointsIcon amount={bonus.pv} size={22} />}
-                {/* Glyphides : jeton Glyphe de l'emplacement (bas, ou infini réapprovisionné) */}
-                {bonus.glyphToken && species?.glyphs && (!isFilled || isInfinite) && (() => {
-                    const symbol = (isInfinite ? species.glyphs.onBoard.infinite : species.glyphs.onBoard.bottom)[type];
-                    return symbol ? <span className="alien-glyph-slot-token"><GlyphIcon symbol={symbol} size={16} /></span> : null;
-                })()}
             </div>
             {showGains && (
                 // Gains autres que les PV et coûts barrés, à 135° (en bas à droite) comme les cases du système solaire
@@ -570,6 +579,7 @@ const AlienBoardUIView: React.FC<AlienBoardUIProps> = ({ game, boardIndex, inter
                         </HoverTooltip>
                     )}
                     {hasExtraGains(extraGains) && <BonusIcons bonus={extraGains} size={12} empty={null} tooltips />}
+                    {glyphSymbol && <HoverTooltip content={`Jeton Glyphide ${glyphSymbol}`} nested className="symbol-help"><GlyphIcon symbol={glyphSymbol} size={14} /></HoverTooltip>}
                 </div>
             )}
             </div>
@@ -769,13 +779,23 @@ const AlienBoardUIView: React.FC<AlienBoardUIProps> = ({ game, boardIndex, inter
                                             rect: e.currentTarget.getBoundingClientRect(),
                                             content: (
                                                 <div className="alien-tokens-tooltip">
-                                                    <div className="alien-tokens-title">Jetons Glyphe ({species.glyphs!.pile.length} en pile)</div>
-                                                    {game.players.map(p => (
-                                                        <div key={p.id} className="alien-tokens-row">
-                                                            <span style={{ color: p.color, fontWeight: 'bold' }}>{p.name}</span>
-                                                            <span>{p.glyphs.length > 0 ? p.glyphs.map((g, i) => <GlyphIcon key={i} symbol={g} size={14} />) : 'aucun'}</span>
-                                                        </div>
-                                                    ))}
+                                                    <div className="alien-tokens-title">Jetons Glyphide ({species.glyphs!.pile.length} en pile)</div>
+                                                    {/* Jetons de chaque joueur pour les 7 symboles, en colonnes alignées, et PV de leurs séries en fin de partie */}
+                                                    <div className="alien-glyph-table">
+                                                        <span />
+                                                        {GLYPH_SYMBOLS.map(symbol => <span key={symbol} className="alien-glyph-head"><GlyphIcon symbol={symbol} size={16} /></span>)}
+                                                        <span className="alien-glyph-head">Séries</span>
+                                                        {game.players.map(p => (
+                                                            <React.Fragment key={p.id}>
+                                                                <span style={{ color: p.color, fontWeight: 'bold' }}>{p.name}</span>
+                                                                {GLYPH_SYMBOLS.map(symbol => {
+                                                                    const count = p.glyphs.filter(g => g === symbol).length;
+                                                                    return <span key={symbol} className={`alien-glyph-cell ${count ? '' : 'none'}`}>{count}</span>;
+                                                                })}
+                                                                <span className="alien-glyph-sets">{glyphSetPoints(p.glyphs)} PV</span>
+                                                            </React.Fragment>
+                                                        ))}
+                                                    </div>
                                                 </div>
                                             ),
                                         })}
@@ -812,13 +832,20 @@ const AlienBoardUIView: React.FC<AlienBoardUIProps> = ({ game, boardIndex, inter
                             species={species}
                             interactionState={interactionState}
                             onCardClick={onSpeciesCardClick}
-                            setActiveTooltip={setActiveTooltip}
+                            setActiveTooltip={pinningTooltip}
                         />
                     )}
                     {revealed && species?.glyphs && (
                         <TranslationBoard state={species.glyphs}
                             player={onDecipher && game.players[game.currentPlayerIndex].type === 'human' && interactionState.type === 'IDLE' ? game.players[game.currentPlayerIndex] : undefined}
-                            onDecipher={onDecipher} />
+                            onDecipher={onDecipher}
+                            showTooltip={(e, content) => {
+                                // Infobulle où la souris peut entrer (jetons à déchiffrer) : le plateau reste ouvert tant qu'elle est affichée
+                                handleMouseEnterClearDelay();
+                                setIsPinnedTooltipOpen(true);
+                                setActiveTooltip({ content, rect: e.currentTarget.getBoundingClientRect(), pointerEvents: 'auto', onMouseEnter: handleMouseEnterClearDelay, onMouseLeave: handleMouseLeaveWithDelay });
+                            }}
+                            hideTooltip={handleMouseLeaveWithDelay} />
                     )}
                     {revealed && (
                         <div className="alien-tracks-container">

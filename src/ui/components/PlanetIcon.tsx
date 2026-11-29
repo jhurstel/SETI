@@ -12,6 +12,17 @@ import { OumuamuaSvg, PlanetGlobe } from './CelestialBodies';
 import { SvgBonus, SvgExtraGains, SvgSlotBonus } from './SvgBonus';
 import { hasExtraGains, atAngle, splitSlotBonuses } from './bonusLayout';
 import { BonusIcons } from './BonusIcons';
+import { GlyphToken } from './GlyphIcon';
+import { glyphState } from '../../core/glyphs';
+
+/** Glyphides : comment récupérer le jeton Glyphide d'une planète (premier orbiteur ou atterrisseur, lunes comprises) */
+export const PLANET_GLYPH_HINT = 'Orbiter ou Atterrir pour récupérer';
+
+/** Jeton Glyphide de la planète, en grand sous le titre de sa fenêtre (coin haut droit) */
+export const PlanetGlyphToken: React.FC<{ game: Game; planetId: string }> = ({ game, planetId }) => {
+  const glyph = glyphState(game)?.onPlanets[planetId];
+  return glyph ? <GlyphToken symbol={glyph} hint={PLANET_GLYPH_HINT} size={36} className="planet-window-glyph" nested /> : null;
+};
 
 interface PlanetIconProps {
   id: string;

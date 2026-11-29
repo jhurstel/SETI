@@ -24,6 +24,13 @@ describe('barre de progression de la partie', () => {
     const { container } = render(<HistoryProgressBar rounds={rounds} maxRounds={5} players={players} compact />);
     expect(tooltipOnHover(container)).toBe(1);
   });
+
+  test("fin de partie avec l'extension : une ligne par manche, numérotées de 2 à 5", () => {
+    const expansionRounds: TimelineRound[] = [{ ...rounds[0], round: 2 }];
+    const { container } = render(<HistoryProgressBar rounds={expansionRounds} maxRounds={5} firstRound={2} players={players} />);
+    const labels = [...container.querySelectorAll('.seti-progress-round-label')].map(label => label.textContent);
+    expect(labels).toEqual(['Manche 2', 'Manche 3', 'Manche 4', 'Manche 5']);
+  });
 });
 
 describe('menu des chapitres : fermeture sans bouton', () => {

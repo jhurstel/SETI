@@ -548,3 +548,12 @@
   align-items: center;
   color: #ff6b6b; /* comme le coût des emplacements (SLOT_COLORS.unavailable) */
 }
+
+/* Glyphides : jeton Glyphide d'une planète, dans sa case à côté du globe (position et contre-rotation calculées) */
+.solar-planet-glyph {
+  position: absolute;
+  display: flex;
+  z-index: 41;
+  pointer-events: auto;
+  transition: transform 0.3s ease-in-out;
+}

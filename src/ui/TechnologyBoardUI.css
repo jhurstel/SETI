@@ -236,4 +236,4 @@
 }
 
 /* Glyphides (extension) : jeton Glyphe posé sur la pile */
-.seti-tech-card-glyph { position: absolute; bottom: 2px; left: 2px; pointer-events: none; }
+.seti-tech-card-glyph { position: absolute; bottom: 2px; right: 2px; z-index: 5; display: flex; }
