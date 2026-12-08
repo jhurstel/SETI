@@ -682,6 +682,57 @@ Votre **énergie** ne suffit plus pour analyser puis scanner : un échange l'a d
 
 Ouvrez l'**historique** (il s'ouvre ici tout seul) et cliquez sur la flèche **↩** de son bandeau titre pour annuler votre dernière action ; recommencez jusqu'à ce que cette bulle disparaisse. Vous pouvez aussi **recommencer le chapitre**.
 
+# Amibe {#amibe}
+Gagnez des organites et voyez-les muter.
+
+## Une espèce à découvrir {#intro}
+Cette partie se joue avec l'**extension Agences spatiales** : votre agence est déjà choisie. Vos traces rouge et jaune sont posées sur le triangle de découverte de la première espèce : il ne manque que la bleue. Vous découvrirez ici l'**Amibe**.
+
+## Analysez {#analyser}
+La ligne du haut de votre ordinateur est pleine : cliquez sur **Analyser les données** pour gagner une **trace de vie bleue**.
+
+## Posez la trace bleue {#poser}
+Cliquez sur l'emplacement **bleu** du triangle de la première espèce : ses trois emplacements seront occupés et l'espèce sera **découverte à la fin du tour**.
+
+## Terminez votre tour {#reveler}
+Les trois emplacements sont occupés, mais une découverte se résout **à la fin du tour**. Cliquez sur **Fin du tour** : l'espèce est révélée.
+
+## L'Amibe {#decouverte}
+L'espèce est révélée : ses **pistes** remplacent le triangle et vous recevez des **cartes Alien**. Votre adversaire a passé : c'est déjà à vous de rejouer.
+
+## Les organites {#organites}
+Au-dessus des pistes, le **plateau des organites** : deux cercles d'emplacements en trois sections de couleur. Les 5 **organites** posés à la découverte portent chacun un bonus. Survolez-les pour le lire.
+
+## Scannez {#scanner}
+Vos signaux remplissent presque le secteur de la Terre. Cliquez sur **Scanner** : votre signal le couvre et vous gagnez une **trace de vie rouge**.
+
+## Montez sur la piste {#piste}
+Posez la trace rouge sur la **première case** de la piste rouge de l'Amibe : 1 PV, une carte Alien et le **symbole Amibe** rouge, qui rapporte les bonus de **tous les organites de la section rouge**.
+
+## Prenez une carte Alien {#carte}
+La case rapporte aussi une **carte Alien** de l'Amibe : prenez celle de la rangée ou celle de la pioche. Certaines portent un symbole Amibe, qui rapporte un organite de sa section.
+
+## Mutation {#mutation}
+Les organites gagnés **mutent** : ils avancent d'un emplacement dans le sens des flèches (horaire dehors, antihoraire dedans), en sautant les emplacements occupés. Regardez le plateau : un organite est resté dans la section rouge, l'autre a sauté la section jaune, occupée, pour arriver dans la section bleue.
+
+## L'Amibe s'adapte {#conclusion}
+Un symbole Amibe sur une carte rapporte un seul organite, au choix, de sa section. Les organites changent sans cesse de place : choisissez vos cases au bon moment. La documentation détaille toutes les règles de l'espèce.
+
+## Annulez la trace {#annuler-trace-bleue}
+Votre trace bleue est sur l'**autre plateau Alien** : l'Amibe ne sera pas découverte. Une pose s'annule (relancez l'analyse si elle est annulée avec).
+
+Ouvrez l'**historique** (il s'ouvre ici tout seul) et cliquez sur la flèche **↩** de son bandeau titre pour annuler votre dernière action ; recommencez jusqu'à ce que cette bulle disparaisse. Vous pouvez aussi **recommencer le chapitre**.
+
+## Annulez l'échange {#annuler-credits}
+Vos **crédits** ne suffisent plus pour scanner : un échange les a dépensés. Un échange s'annule.
+
+Ouvrez l'**historique** (il s'ouvre ici tout seul) et cliquez sur la flèche **↩** de son bandeau titre pour annuler votre dernière action ; recommencez jusqu'à ce que cette bulle disparaisse. Vous pouvez aussi **recommencer le chapitre**.
+
+## Annulez l'échange {#annuler-energie}
+Votre **énergie** ne suffit plus pour analyser puis scanner : un échange l'a dépensée. Un échange s'annule.
+
+Ouvrez l'**historique** (il s'ouvre ici tout seul) et cliquez sur la flèche **↩** de son bandeau titre pour annuler votre dernière action ; recommencez jusqu'à ce que cette bulle disparaisse. Vous pouvez aussi **recommencer le chapitre**.
+
 # Première vraie partie {#premiere-partie}
 Contre un robot Débutant, avec conseils.
 

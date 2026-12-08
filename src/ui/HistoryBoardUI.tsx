@@ -2,9 +2,10 @@ import React, { useRef, useEffect, useCallback } from 'react';
 import { CardNameText, GlyphIcon } from './components/GlyphIcon';
 import { parseGlyphSymbol } from '../core/glyphs';
 import { GlyphCardSymbol } from './components/GlyphCardSymbol';
+import { AmoebaSymbol } from './components/AmoebaIcons';
 import { GlyphRewardsContext } from './glyphRewards';
 import { useFoldablePanel } from './hooks/useFoldablePanel';
-import { Card, Game, Technology, CardType, HistoryEntry, SectorType } from '../core/types';
+import { Card, Game, Technology, CardType, HistoryEntry, LifeTraceType, SectorType } from '../core/types';
 import { CardTooltip } from '../ui/components/CardTooltip';
 import { TechTooltip } from './components/TechTooltip';
 import './HistoryBoardUI.css';
@@ -30,6 +31,9 @@ const ROTATION_PATTERN = /\((?:Bleu|Rouge|Jaune)\)/;
 // « 1 Nuage ») dessiné en écusson ; « jetons Glyphe » sans symbole : le dos du jeton
 const GLYPH_NAMES = 'Lune|Ampoule|Triangle|Carré|Rond|[EÉ]toile|Nuage';
 const GLYPH_PATTERN = new RegExp(`(?:le )?(?:jeton Glyphe|[Gg]lyphe) (?:${GLYPH_NAMES})|(?:${GLYPH_NAMES})(?= non déchiffré)|(?<=\\d )(?:${GLYPH_NAMES})s?(?![a-zà-ÿ])|jetons Glyphe(?! (?:${GLYPH_NAMES}))`);
+// Amibe : section d'organites (« les organites de la section rouge mutent ») : son symbole Amibe à sa couleur
+const AMOEBA_SECTION_PATTERN = /section (?:rouge|jaune|bleue)/;
+const amoebaSectionColor = (text: string): LifeTraceType => (/rouge/.test(text) ? LifeTraceType.RED : /jaune/.test(text) ? LifeTraceType.YELLOW : LifeTraceType.BLUE);
 const lifeTraceColor = (text: string): LifeTraceColor | undefined => /rouge/i.test(text) ? 'red' : /jaune/i.test(text) ? 'yellow' : /bleu/i.test(text) ? 'blue' : undefined;
 // Autres gains dessinés avec leur symbole du livret, après une quantité (« obtient 2 déplacements gratuits », « 1 Token »,
 // « 2 cartes Alien », « 1 Atterrissage ») ; testés avant les ressources (« carte Alien » avant « carte »)
@@ -141,7 +145,7 @@ export const HistoryList: React.FC<Pick<HistoryBoardUIProps, 'historyLog' | 'gam
         const message = maskText(viewerId ? textFor(raw, viewerId) : raw, speciesMaskValue);
         const resourcePattern = Object.values(ResourceSystem.RESOURCE_CONFIG).map(c => c.regex.source).join('|');
         const symbolPattern = SYMBOL_ICONS.map(s => s.pattern.source).join('|');
-        const splitRegex = new RegExp(`(<strong>[\\s\\S]*?<\\/strong>|${PLAYER_NAME_PART.source}|${GLYPH_PATTERN.source}|${LIFE_TRACE_PATTERN.source}|${SIGNAL_PATTERN.source}|${ROTATION_PATTERN.source}|${symbolPattern}|${resourcePattern}|"[^"]+")`, 'g');
+        const splitRegex = new RegExp(`(<strong>[\\s\\S]*?<\\/strong>|${PLAYER_NAME_PART.source}|${GLYPH_PATTERN.source}|${AMOEBA_SECTION_PATTERN.source}|${LIFE_TRACE_PATTERN.source}|${SIGNAL_PATTERN.source}|${ROTATION_PATTERN.source}|${symbolPattern}|${resourcePattern}|"[^"]+")`, 'g');
 
         const parts = message.split(splitRegex);
         // « 2 PV », « 3 Crédits » : le nombre est retiré du texte et dessiné dans l'icône (laurier, pastille, jeton) ;
@@ -244,6 +248,10 @@ export const HistoryList: React.FC<Pick<HistoryBoardUIProps, 'historyLog' | 'gam
             if (matchesWhole(LIFE_TRACE_PATTERN, part)) {
                 const color = lifeTraceColor(part);
                 return <span key={index} className="seti-history-resource-icon" onMouseEnter={(e) => setActiveTooltip({ content: amounts[index] !== undefined ? `${amounts[index]} ${part}` : part, rect: e.currentTarget.getBoundingClientRect() })} onMouseLeave={() => setActiveTooltip(null)}><Repeated amount={amounts[index] ?? 1}>{color ? <LifeTraceIcon color={color} size={15} /> : <AnyLifeTraceIcon size={15} />}</Repeated></span>;
+            }
+            if (matchesWhole(AMOEBA_SECTION_PATTERN, part)) {
+                const color = amoebaSectionColor(part);
+                return <span key={index} className="seti-history-resource-icon" onMouseEnter={(e) => setActiveTooltip({ content: `Section ${part.replace('section ', '')} de l'Amibe`, rect: e.currentTarget.getBoundingClientRect() })} onMouseLeave={() => setActiveTooltip(null)}>{part} <AmoebaSymbol color={color} size={15} /></span>;
             }
             if (matchesWhole(GLYPH_PATTERN, part)) {
                 const symbol = parseGlyphSymbol(part.split(' ').pop() ?? '');

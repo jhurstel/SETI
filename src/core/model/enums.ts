@@ -167,7 +167,8 @@ export enum AlienBoardType {
   EXERTIENS = "Exertiens",
   MASCAMITES = "Mascamites",
   CENTAURIENS = "Centauriens",
-  GLYPHIDES = "Glyphides"
+  GLYPHIDES = "Glyphides",
+  AMIBE = "Amibe"
 }
 
 /** Symboles des jetons Glyphe (Glyphides) : libellés du CSV, une lettre chacun dans les noms des cartes Glyphides */

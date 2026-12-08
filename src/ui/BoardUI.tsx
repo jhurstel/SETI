@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
 import { Game, ActionType, DiskName, SectorNumber, GAME_CONSTANTS, Bonus, Technology, LifeTraceType, InteractionState, GamePhase, SignalType, getInteractionLabel, LifeTraceLocation, GlyphSymbol } from '../core/types';
-import { ConfirmModal, MediaOrMoveModal, Observation2Modal, TokenDiscardModal, SignalTokenModal, GlyphGroupModal, Observation3Modal, Observation4Modal, BonusChoiceModal, EndGameModal, LifeTraceTrackWarning, CentaurienRewardModal, ExertienCardModal, MissionRequirementModal, SpecimenModal } from './modals/GameModals';
+import { ConfirmModal, MediaOrMoveModal, Observation2Modal, TokenDiscardModal, SignalTokenModal, GlyphGroupModal, OrganelleChoiceModal, AmoebaMarkerModal, Observation3Modal, Observation4Modal, BonusChoiceModal, EndGameModal, LifeTraceTrackWarning, CentaurienRewardModal, ExertienCardModal, MissionRequirementModal, SpecimenModal } from './modals/GameModals';
 import { SolarSystemBoardUI } from './SolarSystemBoardUI';
 import { GlyphRewardsContext, glyphRewardsOf } from './glyphRewards';
 import { TechnologyBoardUI } from './TechnologyBoardUI';
@@ -989,6 +989,16 @@ export const BoardUI: React.FC = () => {
           <SetupChoiceModal game={game} player={chooser} onConfirm={(agencyId, quickStartIds) => run({ type: 'SETUP_CHOICE', agencyId, quickStartIds }, chooser.id)} />
         );
       })()}
+
+      {/* Amibe (ET.74) : marqueur à retirer des pistes de l'Amibe */}
+      {interactionState.type === 'REMOVING_AMOEBA_MARKER' && (
+        <AmoebaMarkerModal game={game} interaction={interactionState} onChoice={index => choose({ kind: 'MENU', index })} />
+      )}
+
+      {/* Amibe : choix de l'organite d'un symbole Amibe de carte */}
+      {interactionState.type === 'CHOOSING_ORGANELLE' && (
+        <OrganelleChoiceModal game={game} interaction={interactionState} onChoice={index => choose({ kind: 'MENU', index })} />
+      )}
 
       {/* Carte Glyphides : choix d'un groupe de symboles */}
       {interactionState.type === 'CHOOSING_GLYPH_GROUP' && (

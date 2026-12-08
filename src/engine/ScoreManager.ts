@@ -15,7 +15,7 @@
  */
 
 import { glyphSetPoints, glyphSets, mostGlyphs } from '../core/glyphs';
-import { effectNumber, effectString } from '../core/cardEffects';
+import { effectAmount, effectNumber, effectString } from '../core/cardEffects';
 import { cloneGame } from '../core/cloneGame';
 import {
   Game,
@@ -178,6 +178,11 @@ export class ScoreManager {
         } else if (effect.type === 'GLYPH_LARGEST_SET') {
           // Glyphides : PV par jeton de sa plus grande série de symboles différents
           bonus += Math.max(0, ...glyphSets(player.glyphs)) * effectNumber(effect);
+        } else if (effect.type === 'SCORE_PER_SPECIES_COLOR_LIFETRACE') {
+          // ET.66 à ET.68 : PV par trace de vie d'une couleur marquée pour l'espèce de la carte
+          const { amount, scope } = effectAmount<LifeTraceType>(effect);
+          const count = effect.target ? SpeciesSystem.playerTracesForSpecies(game, player.id, effect.target).filter(t => t.type === scope).length : 0;
+          bonus += count * amount;
         } else if (effect.type === 'SCORE_PER_SPECIES_LIFETRACE') {
           // ET.5, ET.24 : PV par trace de vie marquée pour l'espèce de la carte
           const count = effect.target ? SpeciesSystem.playerTracesForSpecies(game, player.id, effect.target).length : 0;

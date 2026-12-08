@@ -1,5 +1,6 @@
 import { handCards, isExertienCard } from '../core/hand';
 import { GLYPH_SYMBOLS, parseGlyphSymbol } from '../core/glyphs';
+import { parseAmoebaColor } from '../core/amoeba';
 import { effectNumber, effectString, effectAmount } from '../core/cardEffects';
 import { cloneGame } from '../core/cloneGame';
 import { Game, Card, ProbeState, FreeActionType, Bonus, GAME_CONSTANTS, RevenueType, CardType, Mission, HistoryEntry, InteractionState, LifeTraceType, Player, CardEffect, SectorType, TechnologyCategory, CostType, AlienBoardType, LifeTraceLocation, RuleCheck } from '../core/types';
@@ -15,7 +16,10 @@ import { privateText } from '../core/historyText';
 import { requirePlayer } from '../core/players';
 
 /** Missions déclenchées en jouant une carte, selon son coût */
-const PLAY_COST_TRIGGERS: Record<number, string> = { 1: 'GAIN_ON_PLAY_1_CREDIT', 2: 'GAIN_ON_PLAY_2_CREDITS', 3: 'GAIN_ON_PLAY_3_CREDITS' };
+/** Orbiteurs ou atterrisseurs demandés par la mission « total » (carte 132, Navette Spatiale) */
+const ORBITERS_OR_LANDERS_TOTAL = 5;
+
+const PLAY_COST_TRIGGERS:Record<number, string> = { 1: 'GAIN_ON_PLAY_1_CREDIT', 2: 'GAIN_ON_PLAY_2_CREDITS', 3: 'GAIN_ON_PLAY_3_CREDITS' };
 
 /** Actions gratuites des cartes défaussées : ce qu'il faut pour en profiter et ce qu'elles rapportent */
 const FREE_ACTION_DISCARDS: Partial<Record<FreeActionType, { needs: 'probe' | 'data' | 'media' | 'none', gain: string, bonus: Bonus }>> = {
@@ -811,6 +815,7 @@ export class CardSystem {
             'GAIN_ON_TECH',
             'GAIN_ON_SIGNAL',
             'GAIN_ON_LIFETRACE',
+            'GAIN_ON_SPECIES_LIFETRACE',
             'GAIN_ON_DISCARD',
             'GAIN_ON_PLAY'
         ];
@@ -848,6 +853,8 @@ export class CardSystem {
                     else if (bonusType === 'reservation') rewards.revenue = (rewards.revenue || 0) + bonusValue;
                     else if (bonusType === 'token' || bonusType === 'tokens') rewards.token = (rewards.token || 0) + bonusValue;
                     else if (parseGlyphSymbol(bonusType)) (rewards.glyph ??= []).push({ symbol: parseGlyphSymbol(bonusType)!, amount: bonusValue });
+                    else if (parseAmoebaColor(bonusType)) (rewards.amoeba ??= []).push({ color: parseAmoebaColor(bonusType)!, amount: bonusValue });
+                    else if (bonusType === 'pv_par_case_vide') rewards.emptySlotPv = (rewards.emptySlotPv || 0) + bonusValue;
                     else if (bonusType === 'yellowlifetrace') {
                         if (!rewards.lifetraces) rewards.lifetraces = [];
                         rewards.lifetraces.push({ amount: bonusValue, scope: LifeTraceType.YELLOW });
@@ -887,6 +894,12 @@ export class CardSystem {
 
             // Si on saute la vérification (car l'événement a déjà été validé par le système)
             if (skipConditionCheck) return rewards;
+
+            // « total » (carte 132) : 5 orbiteurs ou atterrisseurs en tout, lunes comprises
+            if (target === 'total') {
+                const placed = requirePlayer(game, playerId).probes.filter(p => p.state === ProbeState.IN_ORBIT || p.state === ProbeState.LANDED).length;
+                return placed >= ORBITERS_OR_LANDERS_TOTAL ? rewards : null;
+            }
 
             const hasPresence = targets.every(t => ProbeSystem.hasPresenceOnPlanet(game, playerId, t));
             if (hasPresence) return rewards;
@@ -1094,7 +1107,15 @@ export class CardSystem {
             // ET.30 : une trace de chaque couleur pour cette espèce
             const board = game.board.alienBoards.find(b => b.speciesId.toLowerCase() === target);
             const colors = new Set(board?.lifeTraces.filter(t => t.playerId === playerId).map(t => t.type));
-            if ([LifeTraceType.RED, LifeTraceType.YELLOW, LifeTraceType.BLUE].every(c => colors.has(c))) return rewards;
+            if ([LifeTraceType.RED, LifeTraceType.YELLOW, LifeTraceType.BLUE].every(c => colors.has(c))) {
+                // ET.69 : PV par case vide des pistes de l'espèce (hors emplacements Découverte), comptés maintenant
+                if (!rewards.emptySlotPv || !board) return rewards;
+                const boardIndex = game.board.alienBoards.indexOf(board);
+                const empty = [LifeTraceType.RED, LifeTraceType.YELLOW, LifeTraceType.BLUE]
+                    .reduce((n, color) => n + SpeciesSystem.freeSpeciesSlotIndices(game, boardIndex, color).length, 0);
+                const { emptySlotPv, ...rest } = rewards;
+                return { ...rest, pv: (rest.pv ?? 0) + empty * emptySlotPv };
+            }
         }
 
         if (conditionType === 'GAIN_IF_SPECIMEN') {

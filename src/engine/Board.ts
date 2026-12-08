@@ -9,7 +9,7 @@ export const BASE_SPECIES: readonly AlienBoardType[] = [
 ];
 
 /** Espèces ajoutées par l'extension « Agences spatiales » */
-export const EXPANSION_SPECIES: readonly AlienBoardType[] = [AlienBoardType.GLYPHIDES];
+export const EXPANSION_SPECIES: readonly AlienBoardType[] = [AlienBoardType.GLYPHIDES, AlienBoardType.AMIBE];
 
 export class BoardManager {
   /**

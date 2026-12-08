@@ -70,7 +70,8 @@ const PlayerBoardUIView: React.FC<PlayerBoardUIProps> = ({ game, playerId, inter
     ? (game.players.find(p => p.id === playerId) || game.players[game.currentPlayerIndex])
     : game.players[game.currentPlayerIndex];
   
-  const isCurrentTurn = game.players[game.currentPlayerIndex].id === currentPlayer.id;
+  // Partie terminée (décompte final) : plus de tour, rien n'est jouable ni ne clignote (actions, agence, missions)
+  const isCurrentTurn = game.phase !== GamePhase.FINAL_SCORING && game.players[game.currentPlayerIndex].id === currentPlayer.id;
   const isRobot = currentPlayer.type === 'robot';
   const [highlightedCardId, setHighlightedCardId] = useState<string | null>(null);
   // Main en grand : joueur affiché et cartes de sa main à l'ouverture (null : fenêtre fermée)

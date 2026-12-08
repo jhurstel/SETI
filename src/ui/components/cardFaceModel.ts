@@ -148,6 +148,7 @@ const IMMEDIATE: Partial<Record<string, (effect: CardEffect) => Bonus>> = {
   'GAIN:PROBE': e => ({ probe: effectNumber(e) }),
   'GAIN:TOKEN': e => ({ token: effectNumber(e) }),
   'GAIN:SIGNAL_TOKEN': e => ({ signalToken: effectNumber(e) }),
+  'GAIN:AMOEBA': e => { const { amount, scope } = effectAmount<LifeTraceType>(e); return { amoeba: [{ color: scope, amount }] }; },
   'GAIN:GLYPH': e => { const { amount, scope } = effectAmount<GlyphSymbol>(e); return { glyph: [{ symbol: scope, amount }] }; },
   'ACTION:ANYCARD': e => ({ anycard: effectNumber(e) }),
   'ACTION:ROTATION': e => ({ rotation: effectNumber(e) }),
@@ -222,7 +223,7 @@ export const EFFECT_SYMBOLS: Partial<Record<string, SegmentOf>> = {
 const SENTENCE_EFFECTS = new Set([
   'VISIT_BONUS', 'VISIT_UNIQUE', 'VISIT_ASTEROID', 'VISIT_COMET', 'SAME_DISK_MOVE', 'GAIN_LIFETRACE_IF_ASTEROID', 'BONUS_IF_COVERED',
   'MEDIA_IF_SHARED_TECH', 'LAND_BONUS', 'DISCARD_TOKEN_FOR', 'DISCARD_TOKENS_THEN_LAND', 'OUMUAMUA_SIGNAL_BONUS', 'GAIN_LIFETRACE_IF_ALREADY',
-  'GAIN_LIFETRACE_IF_MEDIA', 'GAIN_SIGNAL_ADJACENTS', 'ANY_PROBE',
+  'GAIN_LIFETRACE_IF_MEDIA', 'GAIN_SIGNAL_ADJACENTS', 'ANY_PROBE', 'REMOVE_AMOEBA_MARKER',
 ]);
 
 /** Effets sans symbole : texte court affiché dans la ligne d'effet (le texte complet reste celui de la carte) */
@@ -273,6 +274,7 @@ const SCORE_EFFECTS: Partial<Record<string, (effect: CardEffect) => Bonus>> = {
   SCORE_PER_TECH_CATEGORY: e => ({ pv: effectNumber(e) }),
   SCORE_IF_PROBE_ON_ASTEROID: e => ({ pv: effectNumber(e) }),
   SCORE_PER_SPECIES_LIFETRACE: e => ({ pv: effectNumber(e) }),
+  SCORE_PER_SPECIES_COLOR_LIFETRACE: e => ({ pv: effectAmount<LifeTraceType>(e).amount }),
   SCORE_SOLVAY: () => ({}),
   END_CONDITION: e => ({ pv: parseInt(effectString(e).split(':').pop() ?? '', 10) || 0 }),
   GLYPH_MOST_SYMBOL: e => ({ pv: effectNumber(e) }),
@@ -296,6 +298,8 @@ function triggerOf(type: string): { intro?: string; symbols: ConditionSymbol[]; 
     if (visit[1] === 'ASTEROID') return { intro: 'Lorsque vous visitez un champ d\'astéroïdes lors de votre tour :', symbols: [], label: 'Astéroïdes', noCriterion: true };
     return { intro: 'Lorsque vous visitez :', symbols: [{ kind: 'text', text: place }], label: place };
   }
+  // Trace marquée pour l'espèce de la carte (ET.73)
+  if (type === 'GAIN_ON_SPECIES_LIFETRACE') return { symbols: [{ kind: 'lifetrace' }, { kind: 'text', text: 'pour cette espèce' }], label: 'Trace pour cette espèce' };
   const colored = type.match(/^GAIN_ON_(YELLOW|RED|BLUE|ANY)_(SIGNAL|TECH|LIFETRACE)$/);
   if (colored) {
     const key = colored[1].toLowerCase();
@@ -383,6 +387,7 @@ function scoreSymbols(effect: CardEffect, chunk: string): ConditionSymbol[] | nu
     case 'SCORE_PER_TECH_CATEGORY': return [each, { kind: 'tech', category: TECH_CATEGORIES[target ?? ''] }];
     case 'SCORE_IF_PROBE_ON_ASTEROID': return [words('Si vous avez une sonde sur un champ d\'astéroïdes')];
     case 'SCORE_PER_SPECIES_LIFETRACE': return [each, { kind: 'lifetrace' }, words('de cette espèce')];
+    case 'SCORE_PER_SPECIES_COLOR_LIFETRACE': return [each, { kind: 'lifetrace', color: TRACE_COLORS[{ [LifeTraceType.RED]: 'red', [LifeTraceType.YELLOW]: 'yellow', [LifeTraceType.BLUE]: 'blue' }[effectAmount<LifeTraceType>(effect).scope as string] ?? ''] }, words('de cette espèce')];
     // Glyphides : jeton Glyphide face cachée à la place de « jeton Glyphe »
     case 'GLYPH_MOST_SYMBOL': return [each, { kind: 'glyphToken' }, words('du type que vous possédez le plus')];
     case 'GLYPH_LARGEST_SET': return [each, { kind: 'glyphToken' }, words('dans votre plus grande série')];

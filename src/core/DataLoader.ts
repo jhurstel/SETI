@@ -1,5 +1,6 @@
 import { Card, CardType, FreeActionType, SectorType, RevenueType, CardEffect, TechnologyCategory, LifeTraceType, CostType } from './types';
 import { parseGlyphSymbol } from './glyphs';
+import { parseAmoebaColor } from './amoeba';
 import { trace } from './trace';
 import { parseAgencies, parseQuickStarts } from './expansionData';
 import type { Agency, QuickStartCard } from './types';
@@ -161,6 +162,13 @@ export class DataLoader {
       // Regex simple pour extraire la quantité
       const match = lower.match(/^(\d+)\s+(.+)$/);
       const amount = match ? parseInt(match[1], 10) : 1;
+
+      // Symbole Amibe (« 1 Amibe rouge ») : le bonus d'un organite de la section de cette couleur (Amibe)
+      const amoebaColor = match ? parseAmoebaColor(match[2]) : undefined;
+      if (amoebaColor) {
+        effects.push({ type: 'GAIN', target: 'AMOEBA', value: { amount, scope: amoebaColor } });
+        continue;
+      }
 
       // Symbole Glyphe (« 1 Nuage ») : la ressource du symbole déchiffré (Glyphides)
       const glyph = match ? parseGlyphSymbol(match[2]) : undefined;
@@ -493,7 +501,14 @@ export class DataLoader {
       // Fin de partie : PV par trace de vie marquée pour une espèce (ET.5, ET.24)
       else if (passive.startsWith('SCORE_PER_SPECIES_LIFETRACE:')) {
         const parts = passive.split(':');
-        effects.push({ type: 'SCORE_PER_SPECIES_LIFETRACE', target: parts[1], value: parseInt(parts[2], 10) || 1 });
+        // Avec une couleur (ET.66 à ET.68) : PV par trace de cette couleur marquée pour l'espèce
+        const color = parts[3] ? ({ red: LifeTraceType.RED, yellow: LifeTraceType.YELLOW, blue: LifeTraceType.BLUE } as Record<string, LifeTraceType>)[parts[3]] : undefined;
+        if (color) effects.push({ type: 'SCORE_PER_SPECIES_COLOR_LIFETRACE', target: parts[1], value: { amount: parseInt(parts[2], 10) || 1, scope: color } });
+        else effects.push({ type: 'SCORE_PER_SPECIES_LIFETRACE', target: parts[1], value: parseInt(parts[2], 10) || 1 });
+      }
+      // Amibe (ET.74) : retirer un de ses marqueurs des pistes de l'Amibe pour les organites de la section de sa couleur
+      else if (passive === 'REMOVE_AMOEBA_MARKER') {
+        effects.push({ type: 'REMOVE_AMOEBA_MARKER', value: true });
       }
       // Bonus d'un atterrissage gagné par la carte sur une planète précise : GAIN_ON_LAND:<planète>:<ressource>:<valeur> (ET.30)
       else if (passive.startsWith('GAIN_ON_LAND:') && passive.split(':').length === 4) {
@@ -673,6 +688,11 @@ export class DataLoader {
           else if (parts[1] === 'blue') effects.push({ type: 'GAIN_ON_BLUE_TECH', target: parts[2], value: permanent });
           else if (parts[1] === 'any') effects.push({ type: 'GAIN_ON_ANY_TECH', target: parts[2], value: permanent });
         }
+      }
+
+      // Trace de vie marquée pour une espèce donnée (ET.73) : GAIN_ON_SPECIES_LIFETRACE:<espèce>:<ressource>:<valeur>
+      else if (permanent.startsWith('GAIN_ON_SPECIES_LIFETRACE:') && permanent.split(':').length === 4) {
+        effects.push({ type: 'GAIN_ON_SPECIES_LIFETRACE', target: permanent.split(':')[1], value: permanent });
       }
 
       // Gestion du format GAIN_ON_LIFETRACE:color:target:value

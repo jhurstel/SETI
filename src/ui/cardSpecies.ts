@@ -2,6 +2,7 @@ import { AlienBoardType, Card, CardType } from '../core/types';
 
 /** Premier numéro des cartes de chaque espèce (ET.1 à ET.10 : Mascamites…, public/cards/<espèce>.csv) */
 const SPECIES_CARD_RANGES: [number, AlienBoardType][] = [
+  [66, AlienBoardType.AMIBE],
   [56, AlienBoardType.GLYPHIDES],
   [41, AlienBoardType.EXERTIENS],
   [31, AlienBoardType.CENTAURIENS],

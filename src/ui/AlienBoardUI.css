@@ -821,3 +821,6 @@
 .alien-glyph-cell { text-align: center; font-weight: 700; }
 .alien-glyph-cell.none { opacity: 0.35; }
 .alien-glyph-sets { padding-left: 8px; font-size: 0.85em; color: #ddd; text-align: right; white-space: nowrap; }
+
+/* Amibe : organites que rapporterait la case, dans son infobulle */
+.alien-slot-organelles { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; }

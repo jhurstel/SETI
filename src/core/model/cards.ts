@@ -84,6 +84,12 @@ export interface Bonus {
   glyph?: { symbol: GlyphSymbol; amount: number }[];
   /** Emplacement d'une piste des Glyphides : son jeton Glyphe */
   glyphToken?: boolean;
+  /** Case d'une piste de l'Amibe : les bonus de tous les organites de la section de cette couleur */
+  amoebaSection?: LifeTraceType;
+  /** Symboles Amibe d'une carte : le bonus d'un organite, au choix, de la section de chaque couleur */
+  amoeba?: { color: LifeTraceType; amount: number }[];
+  /** Mission conditionnelle (ET.69) : PV par case vide des pistes de l'espèce de la mission, calculés à la réclamation */
+  emptySlotPv?: number;
   danger?: number;
   ignoreProbeLimit?: boolean;
   atmosphericEntry?: boolean;

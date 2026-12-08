@@ -1,8 +1,9 @@
 import { effectNumber } from '../core/cardEffects';
 import { GLYPH_COPIES, GLYPH_SYMBOLS, TRANSLATION_BOTTOM, TRANSLATION_TOP, decipherRefusal, glyphState, glyphidesOf } from '../core/glyphs';
+import { AMOEBA_SLOT_COUNT, AMOEBA_START_SLOTS, ORGANELLE_BONUSES, amoebaOf, amoebaSectionName, mutateOrganelles, sectionOrganelles } from '../core/amoeba';
 import { AgencySystem } from './AgencySystem';
 import { cloneGame } from '../core/cloneGame';
-import { Game, LifeTraceType, HistoryEntry, InteractionState, AlienBoardType, Bonus, Card, SectorNumber, SpeciesDiscoveryCode, LifeTraceLocation, Player, CentaurienMarker, Species, MascamitesToken, GlyphSymbol } from '../core/types';
+import { Game, LifeTraceType, HistoryEntry, InteractionState, AlienBoardType, Bonus, Card, SectorNumber, SpeciesDiscoveryCode, LifeTraceLocation, Player, CentaurienMarker, Species, MascamitesToken, GlyphSymbol, Organelle } from '../core/types';
 import { ResourceSystem } from './ResourceSystem';
 import { getObjectPosition } from '../core/SolarSystemPosition';
 import { CardSystem } from './CardSystem';
@@ -216,7 +217,7 @@ export class SpeciesSystem {
             option.location === LifeTraceLocation.SPECIES && allowed(option.boardIndex)
             && this.placeLifeTrace(game, option.boardIndex, option.color, playerId, '', option.location, option.slotIndex).updatedGame !== game);
         if (trackAccepts) return undefined;
-        const trace = interaction.color === LifeTraceType.ANY ? 'cette trace de vie' : `cette trace de vie ${interaction.color.toLowerCase()}`;
+        const trace = interaction.color === LifeTraceType.ANY ? 'cette trace de vie' : `cette trace de vie ${amoebaSectionName(interaction.color)}`;
         const tracks = discovered.length > 1
             ? `Les pistes des espèces ${discovered.map(d => d.board.speciesId).join(' et ')} ne peuvent pas recevoir`
             : `La piste de l'espèce ${discovered[0].board.speciesId} ne peut pas recevoir`;
@@ -467,13 +468,24 @@ export class SpeciesSystem {
         const hasFulfillable = CardSystem.processMissionBuffs(player, buff => {
             // ET.29 : trace de vie de n'importe quelle couleur
             // Une trace « quelconque » prend la couleur de l'emplacement choisi : elle n'arrive jamais ici en ANY
-            return buff.type === 'GAIN_ON_ANY_LIFETRACE' || buff.type === LIFE_TRACE_TRIGGERS[color];
+            return buff.type === 'GAIN_ON_ANY_LIFETRACE' || buff.type === LIFE_TRACE_TRIGGERS[color]
+                // ET.73 : trace marquée pour une espèce donnée (plateau de cette espèce, triangle compris)
+                || (buff.type === 'GAIN_ON_SPECIES_LIFETRACE' && !!buff.target && buff.target === board.speciesId.toLowerCase());
         });
 
         // Glyphides (extension) : jeton Glyphe de l'emplacement de la piste (bas, ou infini réapprovisionné)
         const glyphLog = bonusToApply.glyphToken && species
             ? this.takeBoardGlyph(updatedGame, playerId, color, (speciesSlotIndex ?? 0) >= this.trackSlots(species, color).length)
             : undefined;
+
+        // Amibe (extension) : symbole de la case, les bonus de tous les organites de la section de sa couleur, qui mutent ensuite
+        let amoebaLog: string | undefined;
+        if (bonusToApply.amoebaSection) {
+            const taken = this.takeSectionOrganelles(updatedGame, bonusToApply.amoebaSection);
+            const { amoebaSection: _section, ...rest } = bonusToApply;
+            bonusToApply = ResourceSystem.mergeBonuses(rest, ...taken.bonuses);
+            amoebaLog = taken.log;
+        }
 
         // Process bonuses
         const res = ResourceSystem.processBonuses(bonusToApply, updatedGame, playerId, 'lifetrace', sequenceId, species?.id);
@@ -489,6 +501,7 @@ export class SpeciesSystem {
             ? [{ message: DISCOVERY_MESSAGE, playerId, sequenceId }, { message: DISCOVERY_PENDING_LOG, playerId, sequenceId }]
             : [];
         res.historyEntries.unshift({ message: mainLog, playerId, sequenceId }, ...discoveryEntries);
+        if (amoebaLog) res.historyEntries.push({ message: amoebaLog, playerId, sequenceId });
 
         if (hasFulfillable) {
             res.historyEntries.push({ message: 'déclenche une mission à recouvrir', playerId, sequenceId });
@@ -604,6 +617,10 @@ export class SpeciesSystem {
 
         if (board.speciesId === AlienBoardType.GLYPHIDES) {
             logs.push(...this.setupGlyphides(updatedGame));
+        }
+
+        if (board.speciesId === AlienBoardType.AMIBE) {
+            logs.push(this.setupAmoeba(updatedGame));
         }
 
         if (board.speciesId === AlienBoardType.CENTAURIENS) {
@@ -727,6 +744,19 @@ export class SpeciesSystem {
         return color === LifeTraceType.RED ? species.fixedSlots.redlifetrace : color === LifeTraceType.YELLOW ? species.fixedSlots.yellowlifetrace : species.fixedSlots.bluelifetrace;
     }
 
+    /**
+     * Amibe : les 5 organites, mélangés, posés face visible sur les emplacements de départ du plateau des organites
+     * (extérieurs rouges et jaunes, intérieur bleu). Modifie la partie reçue (copie de l'opération appelante).
+     */
+    static setupAmoeba(game: Game): string {
+        const species = amoebaOf(game)!;
+        const organelles = ResourceSystem.shuffle(ORGANELLE_BONUSES.map((bonus, i) => ({ id: `organite-${i}`, bonus: { ...bonus } })));
+        const slots: (Organelle | null)[] = Array(AMOEBA_SLOT_COUNT).fill(null);
+        AMOEBA_START_SLOTS.forEach((slot, i) => { slots[slot] = organelles[i]; });
+        species.amoeba = { slots };
+        return "L'Amibe dépose ses 5 organites sur son plateau.";
+    }
+
     static setupGlyphides(game: Game): string[] {
         const species = glyphidesOf(game)!;
         const pile = ResourceSystem.shuffle(GLYPH_SYMBOLS.flatMap(symbol => Array<GlyphSymbol>(GLYPH_COPIES).fill(symbol)));
@@ -771,6 +801,44 @@ export class SpeciesSystem {
      * Jeton Glyphe d'un emplacement de la piste des Glyphides (bas ou infini, selon la couleur) ; celui de l'emplacement
      * infini est aussitôt remplacé par le jeton du dessus de la pile (vide si la pile l'est). Modifie la partie reçue.
      */
+    /**
+     * Amibe : organites gagnés (bonus) puis mutation de ceux-ci. Modifie la partie reçue (copie de l'opération appelante) ;
+     * rend les bonus et le message de l'historique (« les organites de la section rouge mutent »), ou aucun bonus si la
+     * section est vide. `ids` : seulement ces organites (symbole d'une carte), sinon toute la section.
+     */
+    static takeSectionOrganelles(game: Game, color: LifeTraceType, ids?: string[]): { bonuses: Bonus[]; log: string } {
+        const state = amoebaOf(game)?.amoeba;
+        const taken = state ? sectionOrganelles(state, color).filter(o => !ids || ids.includes(o.organelle.id)) : [];
+        if (!state || taken.length === 0) return { bonuses: [], log: `aucun organite dans la section ${amoebaSectionName(color)} de l'Amibe` };
+        state.slots = mutateOrganelles(state.slots, taken.map(o => o.organelle.id));
+        const what = taken.length > 1 ? `les organites de la section ${amoebaSectionName(color)} mutent` : `l'organite de la section ${amoebaSectionName(color)} mute`;
+        return { bonuses: taken.map(o => o.organelle.bonus), log: `${what} (Amibe)` };
+    }
+
+    /**
+     * Amibe (ET.74) : le joueur retire un de ses marqueurs des pistes de l'Amibe ; la case redevient libre et la trace ne
+     * compte plus pour lui ; il gagne les bonus des organites de la section de la couleur du marqueur, qui mutent.
+     * Modifie la partie reçue (copie de l'opération appelante) ; rend les bonus et le message, ou undefined si ce n'est pas
+     * un de ses marqueurs des pistes de l'Amibe.
+     */
+    static removeAmoebaMarker(game: Game, playerId: string, traceId: string): { bonuses: Bonus[]; log: string } | undefined {
+        const board = game.board.alienBoards.find(b => b.speciesId === AlienBoardType.AMIBE);
+        const trace = board?.lifeTraces.find(t => t.id === traceId && t.playerId === playerId && t.location === LifeTraceLocation.SPECIES);
+        if (!board || !trace) return undefined;
+        board.lifeTraces = board.lifeTraces.filter(t => t.id !== traceId);
+        const player = requirePlayer(game, playerId);
+        const own = player.lifeTraces.findIndex(t => t.type === trace.type && t.location === LifeTraceLocation.SPECIES && t.slotIndex === trace.slotIndex);
+        if (own !== -1) player.lifeTraces.splice(own, 1);
+        const taken = this.takeSectionOrganelles(game, trace.type);
+        return { bonuses: taken.bonuses, log: `retire son marqueur ${amoebaSectionName(trace.type)} de la piste de l'Amibe ; ${taken.log}` };
+    }
+
+    /** Marqueurs du joueur sur les pistes de l'Amibe (ET.74), dans l'ordre du plateau */
+    static amoebaMarkers(game: Game, playerId: string) {
+        const board = game.board.alienBoards.find(b => b.speciesId === AlienBoardType.AMIBE);
+        return board ? board.lifeTraces.filter(t => t.playerId === playerId && t.location === LifeTraceLocation.SPECIES) : [];
+    }
+
     static takeBoardGlyph(game: Game, playerId: string, color: LifeTraceType, infinite: boolean): string | undefined {
         // Piste des Glyphides : l'espèce est découverte, ses jetons sont posés
         const state = glyphState(game)!;

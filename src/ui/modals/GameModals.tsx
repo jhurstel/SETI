@@ -2,6 +2,9 @@ import { EXPANSION_SETUP, isExpansion } from '../../core/expansion';
 import React, { useMemo, useRef, useState } from 'react';
 import { CardNameText } from '../components/GlyphIcon';
 import { GlyphCardSymbol } from '../components/GlyphCardSymbol';
+import { AmoebaSymbol } from '../components/AmoebaIcons';
+import { OrganelleToken } from '../components/OrganelleToken';
+import { amoebaSectionName, amoebaState, sectionOrganelles } from '../../core/amoeba';
 import { glyphRewards } from '../../core/glyphs';
 import { InteractionState, Game, AlienBoardType, FinalScore, HistoryEntry, Bonus } from '../../core/types';
 import { HistoryList } from '../HistoryBoardUI';
@@ -222,6 +225,43 @@ export const SignalTokenModal = ({ game, tokens, onCard, onSkip }: { game: Game,
     <ChoiceOption icon={<RefuseIcon size={26} />} label="Ne pas utiliser de jeton" onClick={onSkip} />
   </ChoiceModal>
 );
+
+/** Amibe (ET.74) : marqueur des pistes de l'Amibe à retirer ; chaque option montre les organites de la section de sa couleur */
+export const AmoebaMarkerModal = ({ game, interaction, onChoice }: { game: Game, interaction: Extract<InteractionState, { type: 'REMOVING_AMOEBA_MARKER' }>, onChoice: (index: number) => void }) => {
+  const board = game.board.alienBoards.find(b => b.speciesId === AlienBoardType.AMIBE);
+  const state = amoebaState(game);
+  return (
+    <ChoiceModal title="Essais en Conditions Extrêmes" subtitle="Retirez un de vos marqueurs des pistes de l'Amibe : sa case redevient libre et vous gagnez les organites de la section de sa couleur.">
+      {interaction.traceIds.map((id, index) => {
+        const trace = board?.lifeTraces.find(t => t.id === id);
+        if (!trace) return null;
+        const organelles = state ? sectionOrganelles(state, trace.type) : [];
+        return (
+          <ChoiceOption key={id}
+            icon={<span className="seti-glyph-name"><AmoebaSymbol color={trace.type} size={26} />{organelles.map(o => <OrganelleToken key={o.organelle.id} bonus={o.organelle.bonus} size={28} />)}</span>}
+            label={`Marqueur ${amoebaSectionName(trace.type)}, case ${(trace.slotIndex ?? 0) + 1}`}
+            detail={organelles.length > 0 ? organelles.map(o => ResourceSystem.formatBonus(o.organelle.bonus).join(', ')).join(' ; ') : 'Aucun organite dans la section'}
+            onClick={() => onChoice(index)} />
+        );
+      })}
+    </ChoiceModal>
+  );
+};
+
+/** Amibe : organite de la section d'un symbole Amibe de carte (son bonus, puis il mute) */
+export const OrganelleChoiceModal = ({ game, interaction, onChoice }: { game: Game, interaction: Extract<InteractionState, { type: 'CHOOSING_ORGANELLE' }>, onChoice: (index: number) => void }) => {
+  const slots = amoebaState(game)?.slots ?? [];
+  return (
+    <ChoiceModal title={<span className="seti-glyph-name"><AmoebaSymbol color={interaction.color} size={24} /> Symbole Amibe {amoebaSectionName(interaction.color)}</span>}
+      subtitle={`Choisissez un organite de la section ${amoebaSectionName(interaction.color)} : vous gagnez son bonus, puis il mute.`}>
+      {interaction.organelleIds.map((id, index) => {
+        const organelle = slots.find(o => o?.id === id);
+        if (!organelle) return null;
+        return <ChoiceOption key={id} icon={<OrganelleToken bonus={organelle.bonus} size={34} />} label={ResourceSystem.formatBonus(organelle.bonus).join(', ')} onClick={() => onChoice(index)} />;
+      })}
+    </ChoiceModal>
+  );
+};
 
 /** Carte Glyphides : choix d'un des deux groupes de symboles (chaque symbole rapporte la ressource de son emplacement déchiffré) */
 export const GlyphGroupModal = ({ game, interaction, onChoice }: { game: Game, interaction: Extract<InteractionState, { type: 'CHOOSING_GLYPH_GROUP' }>, onChoice: (index: number) => void }) => (

@@ -28,6 +28,7 @@ export const SPECIES_DOC: Record<AlienBoardType, string> = {
   [AlienBoardType.CENTAURIENS]: 'centauriens',
   [AlienBoardType.EXERTIENS]: 'exertiens',
   [AlienBoardType.GLYPHIDES]: 'glyphides',
+  [AlienBoardType.AMIBE]: 'amibe',
 };
 
 // --- Prédicats communs ---
@@ -403,4 +404,47 @@ const glyphides: TutorialChapter = {
     : undefined),
 };
 
-export const SPECIES_CHAPTERS: TutorialChapter[] = [mascamites, anomalies, oumuamua, centauriens, exertiens, glyphides];
+// --- Amibe (extension) : organites et mutation ---
+
+const amoeba: TutorialChapter = {
+  id: 'amibe',
+  seed: SEED,
+  species: AlienBoardType.AMIBE,
+  expansion: true,
+  // Après la découverte, un scan couvre le secteur de la Terre : une trace rouge, posée sur la première case de la piste
+  // rouge de l'Amibe (1 PV et les organites de la section rouge, qui mutent)
+  adjust: (game, humanId) => {
+    const updated = fillEarthSector(readyToDiscover(opponentsPassed(game, humanId), humanId, AlienBoardType.AMIBE), humanId);
+    const human = requirePlayer(updated, humanId);
+    human.credits = Math.max(human.credits, GAME_CONSTANTS.SCAN_COST_CREDITS);
+    human.energy = Math.max(human.energy, GAME_CONSTANTS.ANALYZE_COST_ENERGY + GAME_CONSTANTS.SCAN_COST_ENERGY);
+    human.signalTokens = 0;
+    return updated;
+  },
+  prepare: [],
+  steps: [
+    ...discoverySteps(AlienBoardType.AMIBE),
+    { id: 'organites', target: 'species' },
+    // Scan fait : le secteur couvert donne une trace rouge à poser (l'étape suivante s'affiche pendant ce choix)
+    {
+      id: 'scanner', target: 'actions', allowedActions: [ActionType.SCAN_SECTOR],
+      done: c => onTrack(c, LifeTraceType.RED) || (discovered(c) && c.game.interaction?.type === 'PLACING_LIFE_TRACE'),
+    },
+    { id: 'piste', target: 'species', duringChoice: 'PLACING_LIFE_TRACE', done: c => onTrack(c, LifeTraceType.RED) },
+    // La première case rapporte aussi une carte Alien de l'Amibe, à prendre (pioche ou rangée)
+    { id: 'carte', target: 'species', duringChoice: 'ACQUIRING_ALIEN_CARD', done: c => onTrack(c, LifeTraceType.RED) && c.game.interaction?.type !== 'ACQUIRING_ALIEN_CARD' },
+    { id: 'mutation', target: 'species', docLink: SPECIES_DOC[AlienBoardType.AMIBE] },
+    { id: 'conclusion', docLink: SPECIES_DOC[AlienBoardType.AMIBE] },
+  ],
+  deadEnds: [BLUE_TRACE_DEAD_END, ...scanDeadEnds(c => onTrack(c, LifeTraceType.RED))],
+  solution: [{ type: 'ANALYZE' }, { type: 'END_TURN' }, { type: 'SCAN' }],
+  // Trace rouge du scan : la première case de la piste rouge de l'Amibe ; sa carte Alien : celle de la pioche
+  answer: game => {
+    if (game.interaction?.type === 'ACQUIRING_ALIEN_CARD') return { type: 'CHOOSE', choice: { kind: 'ALIEN_CARD', cardId: 'deck' } };
+    return game.interaction?.type === 'PLACING_LIFE_TRACE' && game.board.alienBoards[0].isDiscovered
+      ? { type: 'CHOOSE', choice: { kind: 'LIFE_TRACE', boardIndex: 0, color: LifeTraceType.RED, slotType: LifeTraceLocation.SPECIES, slotIndex: 0 } }
+      : undefined;
+  },
+};
+
+export const SPECIES_CHAPTERS: TutorialChapter[] = [mascamites, anomalies, oumuamua, centauriens, exertiens, glyphides, amoeba];

@@ -3,6 +3,7 @@ import { parseGlyphGroups } from '../core/glyphs';
 import { Game, Card, ProbeState, FreeActionType, Bonus, GAME_CONSTANTS, RevenueType, InteractionState, LifeTraceType, Player, CardEffect, SectorType, SectorNumber, TechnologyCategory, CelestialObject, GlyphSymbol } from '../core/types';
 import { createRotationState, calculateAbsolutePosition, getCell, getAdjacentCells, getObjectPosition, getAllCelestialObjects, getAbsoluteSectorForProbe, RotationState } from '../core/SolarSystemPosition';
 import { ResourceSystem } from './ResourceSystem';
+import { SpeciesSystem } from './SpeciesSystem';
 import { anomaliesOf, anomalySectors, nextAnomaly } from '../core/anomalies';
 
 /** Carte 108 (SETI@home) : Médias nécessaires pour marquer la trace de vie */
@@ -56,6 +57,7 @@ const IMMEDIATE_GAINS: Record<string, (bonuses: Bonus, effect: CardEffect) => vo
   'GAIN:PROBE': (b, e) => add(b, 'probe', effectNumber(e)),
   'GAIN:TOKEN': (b, e) => add(b, 'token', effectNumber(e)),
   'GAIN:SIGNAL_TOKEN': (b, e) => add(b, 'signalToken', effectNumber(e)),
+  'GAIN:AMOEBA': (b, e) => { const { amount, scope } = effectAmount<LifeTraceType>(e); (b.amoeba ??= []).push({ color: scope, amount }); },
   'GAIN:GLYPH': (b, e) => { const { amount, scope } = effectAmount<GlyphSymbol>(e); (b.glyph ??= []).push({ symbol: scope, amount }); },
   'ACTION:ANYCARD': (b, e) => add(b, 'anycard', effectNumber(e)),
   'ACTION:ROTATION': (b, e) => add(b, 'rotation', effectNumber(e)),
@@ -126,6 +128,11 @@ const FLAG_EFFECTS: Record<string, (bonuses: Bonus, effect: CardEffect) => void>
 };
 
 const PASSIVE_HANDLERS: Record<string, PassiveHandler> = {
+  // Amibe (ET.74) : retirer un de ses marqueurs des pistes de l'Amibe, s'il en a (sinon la carte ne fait rien)
+  'REMOVE_AMOEBA_MARKER': ({ game, player, sequenceId, extraInteractions }) => {
+    const markers = SpeciesSystem.amoebaMarkers(game, player.id);
+    if (markers.length > 0) extraInteractions.push({ type: 'REMOVING_AMOEBA_MARKER', traceIds: markers.map(t => t.id), playerId: player.id, sequenceId });
+  },
   // Glyphides : le joueur choisit l'un des deux groupes de symboles de la carte
   'GLYPH_CHOICE': ({ card, sequenceId, extraInteractions }, effect) => {
     extraInteractions.push({ type: 'CHOOSING_GLYPH_GROUP', groups: parseGlyphGroups(effectString(effect)), cardName: card.name, sequenceId });

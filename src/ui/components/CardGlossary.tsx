@@ -8,7 +8,7 @@ import { CardFace } from './CardFace';
 /** Fichier de cartes de chaque espèce (public/cards/) */
 const SPECIES_FILES: Record<string, string> = {
   Mascamites: 'mascamites', Anomalies: 'anomalies', Oumuamua: 'oumuamua', Centauriens: 'centauriens', Exertiens: 'exertiens',
-  Glyphides: 'glyphides',
+  Glyphides: 'glyphides', Amibe: 'amibe',
 };
 
 /** Numéro d'une carte pour le tri (« 12 », « ET.7 ») */

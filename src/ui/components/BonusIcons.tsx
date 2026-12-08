@@ -5,6 +5,8 @@ import { ResourceIcon, LifeTraceIcon, AnyLifeTraceIcon, VictoryPointsIcon, Signa
 import { ReservationIcon, TechCategoryIcon } from './ObjectiveSymbol';
 import { HoverTooltip } from './HoverTooltip';
 import { GlyphCardSymbol } from './GlyphCardSymbol';
+import { AmoebaSymbol } from './AmoebaIcons';
+import { amoebaSectionName as sectionName } from '../../core/amoeba';
 import { GlyphRewardsContext } from '../glyphRewards';
 import { LIFE_TRACE_COLORS, LifeTraceColor } from '../styles/lifeTraceColors';
 
@@ -146,6 +148,12 @@ export const BonusIcons: React.FC<{ bonus?: Bonus | null; size?: number; empty?:
       addRepeated(`trace-${i}`, l.amount, color ? <LifeTraceIcon color={color} size={size} /> : <AnyLifeTraceIcon size={size} />, LIFE_TRACE_NAMES[l.scope]);
     });
     delete rest.lifetraces;
+    // Amibe : symbole d'une case de piste (organites de toute la section) et d'une carte (un organite au choix)
+    if (bonus.amoebaSection) add('amoebaSection', <AmoebaSymbol color={bonus.amoebaSection} size={size + 2} />, `Symbole Amibe ${sectionName(bonus.amoebaSection)} : les bonus de tous les organites de la section ${sectionName(bonus.amoebaSection)}, qui mutent ensuite`);
+    (bonus.amoeba || []).forEach((a, i) => addRepeated(`amoeba-${i}`, a.amount, <AmoebaSymbol color={a.color} size={size + 2} />, `Symbole Amibe ${sectionName(a.color)} : le bonus d'un organite de la section ${sectionName(a.color)}, au choix, qui mute ensuite`));
+    // ET.69 : PV par case vide des pistes de l'espèce
+    if (bonus.emptySlotPv) add('emptySlotPv', <span className="bonus-per-slot"><VictoryPointsIcon amount={bonus.emptySlotPv} size={size + 2} /><span className="bonus-per-slot-text">/ case vide</span></span>, `${bonus.emptySlotPv} PV par case vide des pistes de l'espèce`);
+    delete rest.amoebaSection; delete rest.amoeba; delete rest.emptySlotPv;
     // Glyphides : symbole d'une carte (ressource de l'emplacement où il est déchiffré, pas un jeton), répété autant de fois que la quantité
     (bonus.glyph || []).forEach((g, i) => addRepeated(`glyph-${i}`, g.amount, <GlyphCardSymbol symbol={g.symbol} size={size + 4} />, glyphLabel(g.symbol, glyphRewards?.[g.symbol])));
     delete rest.glyph;

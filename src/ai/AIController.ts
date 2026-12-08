@@ -350,6 +350,32 @@ export class AIController {
                 }
             }
         },
+        REMOVING_AMOEBA_MARKER: (c, interaction) => {
+            // Chaque marqueur est simulé (organites de sa section, case libérée) et le mieux évalué est gardé
+            let best: { res: ReturnType<typeof InteractionChoices.removeAmoebaMarker>; value: number } | null = null;
+            interaction.traceIds.forEach(id => {
+                const res = InteractionChoices.removeAmoebaMarker(c.updatedGame, c.player.id, { ...interaction, sequenceId: c.sequenceId }, id);
+                const value = AIEvaluator.evaluate(res.updatedGame, c.player.id);
+                if (!best || value > best.value) best = { res, value };
+            });
+            const chosen = best!.res;
+            c.updatedGame = chosen.updatedGame;
+            c.historyEntries.push(...chosen.historyEntries);
+            c.newPendingInteractions.push(...chosen.newPendingInteractions);
+        },
+        CHOOSING_ORGANELLE: (c, interaction) => {
+            // Chaque organite est simulé (son bonus, puis la mutation) et le mieux évalué est gardé
+            let best: { res: ReturnType<typeof InteractionChoices.chooseOrganelle>; value: number } | null = null;
+            interaction.organelleIds.forEach(id => {
+                const res = InteractionChoices.chooseOrganelle(c.updatedGame, c.player.id, { ...interaction, sequenceId: c.sequenceId }, id);
+                const value = AIEvaluator.evaluate(res.updatedGame, c.player.id);
+                if (!best || value > best.value) best = { res, value };
+            });
+            const chosen = best!.res;
+            c.updatedGame = chosen.updatedGame;
+            c.historyEntries.push(...chosen.historyEntries);
+            c.newPendingInteractions.push(...chosen.newPendingInteractions);
+        },
         CHOOSING_GLYPH_GROUP: (c, interaction) => {
             // Chaque groupe est simulé (ressources des symboles déchiffrés) et le mieux évalué est gardé
             let best: { res: ReturnType<typeof InteractionChoices.chooseGlyphGroup>; value: number } | null = null;

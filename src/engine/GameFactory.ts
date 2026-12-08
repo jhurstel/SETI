@@ -1,4 +1,4 @@
-import { Card, Game, GamePhase, Player, Decks, Species, DataComputer, GAME_CONSTANTS, Technology, SectorType, GameLogEntry, LifeTraceType, NEUTRAL_MILESTONES, AlienBoardType, SignalType, Planet, GameOptions, Agency, QuickStartCard } from '../core/types';
+import { Bonus, Card, Game, GamePhase, Player, Decks, Species, DataComputer, GAME_CONSTANTS, Technology, SectorType, GameLogEntry, LifeTraceType, NEUTRAL_MILESTONES, AlienBoardType, SignalType, Planet, GameOptions, Agency, QuickStartCard } from '../core/types';
 import { AgencySystem } from '../systems/AgencySystem';
 import { BoardManager } from './Board';
 import { CardSystem } from '../systems/CardSystem';
@@ -14,7 +14,7 @@ import { random, newSeed, seedRandom, getRandomState, setRandomState } from '../
 export const PLAYER_COLORS = ['#4a90e2', '#ff6b6b', '#ffd700', '#4caf50'];
 
 /** Fichiers de cartes (public/cards/<nom>.csv) */
-const CARD_FILES = ['main', 'mascamites', 'anomalies', 'oumuamua', 'centauriens', 'exertiens', 'glyphides'] as const;
+const CARD_FILES = ['main', 'mascamites', 'anomalies', 'oumuamua', 'centauriens', 'exertiens', 'glyphides', 'amibe'] as const;
 type CardFile = typeof CARD_FILES[number];
 
 /** Données de règles figées (agences, cartes Démarrage rapide) : partagées entre les copies de la partie */
@@ -25,6 +25,11 @@ function deepFrozen<T>(value: T): T {
   }
   return value;
 }
+
+/** Piste de l'Amibe d'une couleur : 1 PV, carte Alien et symbole ; carte Alien et symbole ; 1 PV et symbole ; symbole */
+const amoebaTrack = (color: LifeTraceType): Bonus[] => [
+  { pv: 1, speciesCard: 1, amoebaSection: color }, { speciesCard: 1, amoebaSection: color }, { pv: 1, amoebaSection: color }, { amoebaSection: color },
+];
 
 export class GameFactory {
   /**
@@ -492,7 +497,8 @@ export class GameFactory {
         discovered: false
       },
     ];
-    // Extension : les Glyphides (jetons Glyphe posés à la découverte, SpeciesSystem.setupGlyphides)
+    // Extension : les Glyphides (jetons Glyphe posés à la découverte, SpeciesSystem.setupGlyphides) et l'Amibe (organites,
+    // SpeciesSystem.setupAmoeba)
     if (!expansion) return base;
     return [...base, {
       id: `species-${AlienBoardType.GLYPHIDES}-${uniqueId()}`,
@@ -511,6 +517,21 @@ export class GameFactory {
         bluelifetrace: { glyphToken: true },
       },
       cards: cards.glyphides,
+      cardRow: [],
+      discovered: false,
+    }, {
+      id: `species-${AlienBoardType.AMIBE}-${uniqueId()}`,
+      name: AlienBoardType.AMIBE,
+      description: `Ce qui semblait être un simple échantillon d'astéroïde s'est révélé être une découverte d'une importance capitale :       un organisme unicellulaire vivant d'origine extraterrestre. Ressemblant aux amibes terrestres, il a captivé l'attention du monde       entier. Étudié dans des conditions de confinement très strictes, il présente une résistance adaptative, comme s'il sabotait       activement tous les efforts que nous mettons en œuvre pour le comprendre.`,
+      // 4 cases par piste, de la première marquée à la dernière ; pas d'emplacement infini. Symbole Amibe d'une case :
+      // les bonus de tous les organites de la section de sa couleur
+      fixedSlots: {
+        redlifetrace: amoebaTrack(LifeTraceType.RED),
+        yellowlifetrace: amoebaTrack(LifeTraceType.YELLOW),
+        bluelifetrace: amoebaTrack(LifeTraceType.BLUE),
+      },
+      infiniteSlots: { redlifetrace: {}, yellowlifetrace: {}, bluelifetrace: {} },
+      cards: cards.amibe,
       cardRow: [],
       discovered: false,
     }];

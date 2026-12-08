@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { actionCost, agencyPassive, hasTechAbility } from '../../core/agencyRules';
 import { AgencySystem } from '../../systems/AgencySystem';
-import { Game, ActionType, GAME_CONSTANTS, InteractionState } from '../../core/types';
+import { Game, ActionType, GAME_CONSTANTS, GamePhase, InteractionState } from '../../core/types';
 import { ProbeSystem } from '../../systems/ProbeSystem';
 import { TurnManager } from '../../engine/TurnManager';
 import { ActionValidator, MainActionType } from '../../engine/ActionValidator';
@@ -26,7 +26,8 @@ export const PlayerActions: React.FC<{
   tutorialBlock?: (action: TutorialAction) => string | null;
 }> = ({ game, playerId, interactionState, isInteractiveMode, onAction, onNextPlayer, handleTooltipHover, handleTooltipLeave, tutorialBlock }) => {
   const currentPlayer = requirePlayer(game, playerId);
-  const isCurrentTurn = game.players[game.currentPlayerIndex].id === currentPlayer.id;
+  // Partie terminée (décompte final) : plus de tour, rien n'est jouable ni ne clignote
+  const isCurrentTurn = game.phase !== GamePhase.FINAL_SCORING && game.players[game.currentPlayerIndex].id === currentPlayer.id;
   const hasPerformedMainAction = currentPlayer.hasPerformedMainAction;
 
   // Disponibilité des actions principales et raison d'un refus : calculées par le moteur

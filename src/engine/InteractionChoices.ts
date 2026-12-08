@@ -15,6 +15,7 @@ import { privateText } from '../core/historyText';
 import { PassAction } from '../actions/PassAction';
 import { requirePlayer } from '../core/players';
 import { MAX_SIGNAL_TOKENS_PER_SCAN } from '../core/expansion';
+import { amoebaSectionName, amoebaState, sectionOrganelles } from '../core/amoeba';
 
 /** Résultat d'un choix fait sur une interaction en attente. */
 export interface ChoiceResult {
@@ -246,6 +247,43 @@ export class InteractionChoices {
       historyEntries: [{ message: 'défausse 1 Jeton Signal', playerId, sequenceId: interaction.sequenceId }],
       nextInteraction: used < MAX_SIGNAL_TOKENS_PER_SCAN && tokens - 1 > 0 && scan.updatedGame.decks.cardRow.length > 0
         ? { type: 'USING_SIGNAL_TOKEN', used, sequenceId: interaction.sequenceId } : undefined,
+    };
+  }
+
+  /** Amibe (ET.74) : marqueur retiré des pistes de l'Amibe (REMOVING_AMOEBA_MARKER) ; organites de la section de sa couleur */
+  static removeAmoebaMarker(game: Game, playerId: string, interaction: Interaction<'REMOVING_AMOEBA_MARKER'>, traceId: string): ChoiceResult {
+    if (!interaction.traceIds.includes(traceId)) return refused(game, "Choisissez un de vos marqueurs de l'Amibe");
+    const updatedGame = cloneGame(game);
+    const sequenceId = interaction.sequenceId ?? '';
+    const removed = SpeciesSystem.removeAmoebaMarker(updatedGame, playerId, traceId);
+    if (!removed) return refused(game, "Choisissez un de vos marqueurs de l'Amibe");
+    const res = ResourceSystem.processBonuses(ResourceSystem.mergeBonuses(...removed.bonuses), updatedGame, playerId, 'organelle', sequenceId);
+    const gains = res.logs.length ? ` et ${res.logs.join(', ')}` : '';
+    return {
+      updatedGame: res.updatedGame,
+      historyEntries: [{ message: `${removed.log}${gains}`, playerId, sequenceId }, ...res.historyEntries],
+      newPendingInteractions: res.newPendingInteractions,
+    };
+  }
+
+  /**
+   * Amibe : organite choisi pour un symbole Amibe de carte (CHOOSING_ORGANELLE) : son bonus, puis il mute. Refusé s'il
+   * n'est plus dans la section du symbole.
+   */
+  static chooseOrganelle(game: Game, playerId: string, interaction: Interaction<'CHOOSING_ORGANELLE'>, organelleId: string): ChoiceResult {
+    const state = amoebaState(game);
+    if (!interaction.organelleIds.includes(organelleId) || !state || !sectionOrganelles(state, interaction.color).some(o => o.organelle.id === organelleId)) {
+      return refused(game, 'Choisissez un organite de la section');
+    }
+    const updatedGame = cloneGame(game);
+    const sequenceId = interaction.sequenceId ?? '';
+    const taken = SpeciesSystem.takeSectionOrganelles(updatedGame, interaction.color, [organelleId]);
+    const res = ResourceSystem.processBonuses(ResourceSystem.mergeBonuses(...taken.bonuses), updatedGame, playerId, 'organelle', sequenceId);
+    const gains = res.logs.length ? ` et ${res.logs.join(', ')}` : '';
+    return {
+      updatedGame: res.updatedGame,
+      historyEntries: [{ message: `choisit un organite de la section ${amoebaSectionName(interaction.color)}${gains}`, playerId, sequenceId }, { message: taken.log, playerId, sequenceId }, ...res.historyEntries],
+      newPendingInteractions: res.newPendingInteractions,
     };
   }
 

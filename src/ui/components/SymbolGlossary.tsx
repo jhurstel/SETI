@@ -1,6 +1,8 @@
 import React from 'react';
 import { GlyphIcon } from './GlyphIcon';
 import { GlyphCardSymbol } from './GlyphCardSymbol';
+import { AmoebaSymbol } from './AmoebaIcons';
+import { OrganelleToken } from './OrganelleToken';
 import { GLYPH_SYMBOLS } from '../../core/glyphs';
 import { AlienBoardType, Bonus, LifeTraceType, ObjectiveCategory, ObjectiveTile, TechnologyCategory, GlyphSymbol } from '../../core/types';
 import { AnomalyIcon, MascamiteIcon, TrophyIcon, ActionHexIcon, EndTurnIcon, DiscardCardIcon, CentaurienMessageIcon, CentaurienReceptionIcon, ResourceIcon, VictoryPointsIcon, LifeTraceIcon, AnyLifeTraceIcon, SignalGainIcon, RowCardIcon, RotationChevronIcon, RotationTokenIcon, ROTATION_CHEVRON_COLORS, MissionCompleteIcon, RefuseIcon, TransferDataIcon, TechTileIcon } from './GameIcons';
@@ -106,6 +108,16 @@ const SPECIES_SYMBOLS: Record<AlienBoardType, Entry[]> = {
       extra: <span className="seti-glyph-name">{GLYPH_SYMBOLS.map(symbol => <GlyphIcon key={symbol} symbol={symbol} size={22} />)}</span>,
     },
     { icon: <GlyphCardSymbol symbol={GlyphSymbol.TRIANGLE} size={26} />, name: 'Symbole sur une carte', text: "Pas un jeton : rapporte la ressource de l'emplacement du plateau Traduction où ce symbole est déchiffré, rien s'il ne l'est pas. En partie, cette ressource est dessinée en petit dans son coin ; un symbole pas encore déchiffré est estompé, avec un « ? ». Le nom d'une carte Glyphides s'écrit aussi en symboles." },
+  ],
+  [AlienBoardType.AMIBE]: [
+    {
+      icon: <OrganelleToken bonus={{ pv: 2 }} size={28} />, name: 'Organite',
+      text: "Jeton face visible du plateau des organites : 2 PV, 4 PV, 1 Média, 1 Donnée ou 1 carte piochée. À la découverte, les 5 sont mélangés et posés sur les emplacements extérieurs rouges et jaunes et sur l'emplacement intérieur bleu.",
+      extra: <span className="seti-glyph-name">{[{ pv: 2 }, { pv: 4 }, { media: 1 }, { data: 1 }, { card: 1 }].map((bonus, i) => <OrganelleToken key={i} bonus={bonus} size={24} />)}</span>,
+    },
+    { icon: <AmoebaSymbol color={LifeTraceType.RED} size={26} />, name: "Symbole Amibe d'une case", text: "Sur une case des pistes de l'Amibe : les bonus de tous les organites de la section de cette couleur, qui mutent ensuite." },
+    { icon: <AmoebaSymbol color={LifeTraceType.YELLOW} size={26} />, name: "Symbole Amibe d'une carte", text: "Le bonus d'un organite, au choix, de la section de cette couleur ; cet organite mute ensuite. Rien si la section est vide." },
+    { icon: <AmoebaSymbol color={LifeTraceType.BLUE} size={26} />, name: 'Mutation', text: "Chaque fois que des organites sont gagnés, ils avancent ensemble d'un emplacement : sens horaire sur le cercle extérieur, antihoraire sur l'intérieur, en sautant les emplacements occupés par un organite qui ne bouge pas. Un organite peut ainsi changer de section." },
   ],
 };
 

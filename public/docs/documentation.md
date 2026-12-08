@@ -455,6 +455,22 @@ Espèce de l'extension Agences spatiales : elle n'est tirée que dans une partie
 
 {{cartes-espece:Glyphides}}
 
+<!-- espece:Amibe -->
+#### Amibe
+
+Espèce de l'extension Agences spatiales : elle n'est tirée que dans une partie avec l'extension.
+
+- **R1** Le haut du plateau de l'Amibe est le **plateau des organites** : 6 emplacements sur un cercle extérieur, 3 sur un cercle intérieur, en 3 sections (rouge en bas à gauche, jaune en haut, bleue en bas à droite) de 2 emplacements extérieurs voisins et de l'emplacement intérieur en face.
+- **R2** À la découverte, les 5 **organites** (2 PV, 4 PV, 1 Média, 1 Donnée, 1 carte piochée) sont mélangés et posés face visible sur les 2 emplacements extérieurs rouges, les 2 extérieurs jaunes et l'emplacement intérieur bleu.
+- **R3** Pistes (première case marquée à la dernière, sans emplacement infini) : 1 PV, 1 carte Alien et le symbole Amibe ; 1 carte Alien et le symbole ; 1 PV et le symbole ; le symbole seul. Le **symbole Amibe d'une case** rapporte les bonus de tous les organites de la section de sa couleur.
+- **R4** Le **symbole Amibe d'une carte** rapporte le bonus d'un seul organite, au choix, de la section de sa couleur ; rien si la section est vide (le jeu prévient avant de jouer la carte).
+- **R5** **Mutation** : chaque fois que des organites sont gagnés, ils avancent ensemble d'un emplacement dans le sens des flèches (horaire sur le cercle extérieur, antihoraire sur l'intérieur), en sautant les emplacements occupés par un organite qui ne bouge pas. Un organite reste sur son cercle mais peut changer de section.
+- **R6** Survolez un emplacement du plateau des organites pour voir son bonus et comment le gagner, et une case de piste pour voir les organites qu'elle rapporterait à cet instant.
+
+{{symboles-espece:Amibe}}
+
+{{cartes-espece:Amibe}}
+
 ### 3.6 Extension : Agences
 
 {{agences}}

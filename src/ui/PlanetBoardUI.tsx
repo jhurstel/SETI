@@ -5,7 +5,7 @@ import { tutorialAllows, useTutorialFocus } from './tutorialFocus';
 import { useFoldablePanel } from './hooks/useFoldablePanel';
 import { SlotTooltipContent } from './solar/slotTooltip';
 import { findPlanet } from './solar/planets';
-import { ActionType, Game, InteractionState, Planet, ProbeState } from '../core/types';
+import { ActionType, Game, GamePhase, InteractionState, Planet, ProbeState } from '../core/types';
 import { ProbeSystem } from '../systems/ProbeSystem';
 import { PlanetIcon } from './components/PlanetIcon';
 import { Tooltip } from './Tooltip';
@@ -164,7 +164,7 @@ const PlanetBoardUIView: React.FC<PlanetBoardUIProps> = ({ game, interactionStat
 
     // Une sonde du joueur humain peut se mettre en orbite ou se poser : le panneau clignote
     const actingPlayer = game.players[game.currentPlayerIndex];
-    const canOrbitOrLand = actingPlayer.type === 'human' && !actingPlayer.hasPerformedMainAction && interactionState.type === 'IDLE'
+    const canOrbitOrLand = game.phase !== GamePhase.FINAL_SCORING && actingPlayer.type === 'human' && !actingPlayer.hasPerformedMainAction && interactionState.type === 'IDLE'
         && actingPlayer.probes.some(p => p.state === ProbeState.IN_SOLAR_SYSTEM
             && ((ProbeSystem.canOrbit(game, actingPlayer.id, p.id).canOrbit && tutorialAllows(tutorialFocus, ActionType.ORBIT))
                 || (ProbeSystem.canLand(game, actingPlayer.id, p.id).canLand && tutorialAllows(tutorialFocus, ActionType.LAND))));

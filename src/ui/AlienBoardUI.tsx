@@ -2,6 +2,9 @@ import React, { useState, useRef } from 'react';
 import { GlyphIcon } from './components/GlyphIcon';
 import { GLYPH_SYMBOLS, glyphSetPoints } from '../core/glyphs';
 import { TranslationBoard } from './components/TranslationBoard';
+import { AmoebaBoard } from './components/AmoebaBoard';
+import { OrganelleToken } from './components/OrganelleToken';
+import { sectionOrganelles } from '../core/amoeba';
 import { useFoldablePanel } from './hooks/useFoldablePanel';
 import { Game, GamePhase, InteractionState, LifeTraceType, Species, Card, AlienBoardType, Bonus, LifeTraceLocation, CardType, LifeTrace, Player, GlyphSymbol } from '../core/types';
 import { ResourceSystem } from '../systems/ResourceSystem';
@@ -54,6 +57,7 @@ const SPECIES_DOC_SECTIONS: Record<AlienBoardType, string> = {
     [AlienBoardType.CENTAURIENS]: 'centauriens',
     [AlienBoardType.EXERTIENS]: 'exertiens',
     [AlienBoardType.GLYPHIDES]: 'glyphides',
+    [AlienBoardType.AMIBE]: 'amibe',
 };
 
 const AlienTriangleSlot = ({ color, traces, game, onClick, isClickable, onMouseEnter, onMouseLeave }: { color: LifeTraceColor, traces: LifeTrace[], game: Game, onClick?: () => void, isClickable?: boolean, onMouseEnter?: (e: React.MouseEvent) => void, onMouseLeave?: () => void }) => (
@@ -490,7 +494,15 @@ const AlienBoardUIView: React.FC<AlienBoardUIProps> = ({ game, boardIndex, inter
         const handleMouseEnter = (e: React.MouseEvent) => {
             // Case sans gain (emplacement infini sans jeton) : pas de ligne Bonus
             const gains: Bonus = { ...slotBonus, token: tokenCost ? undefined : bonus.token, data: dataCost ? undefined : bonus.data };
-            const bonusText = isEmptyBonus(gains) && !glyphSymbol ? undefined : <>{!isEmptyBonus(gains) && <BonusIcons bonus={gains} />}{glyphSymbol && <GlyphIcon symbol={glyphSymbol} size={16} />}</>;
+            // Amibe : organites que rapporterait le symbole de la case à cet instant
+            const sectionTokens = bonus.amoebaSection && species?.amoeba ? sectionOrganelles(species.amoeba, bonus.amoebaSection) : undefined;
+            const bonusText = isEmptyBonus(gains) && !glyphSymbol ? undefined : <>
+                {!isEmptyBonus(gains) && <BonusIcons bonus={gains} />}
+                {glyphSymbol && <GlyphIcon symbol={glyphSymbol} size={16} />}
+                {sectionTokens && <span className="alien-slot-organelles">
+                    {sectionTokens.length > 0 ? <>= {sectionTokens.map(o => <OrganelleToken key={o.organelle.id} bonus={o.organelle.bonus} size={22} />)}</> : '(aucun organite)'}
+                </span>}
+            </>;
             const costSymbols = tokenCost || dataCost
                 ? <BonusIcons bonus={{ token: tokenCost || undefined, data: dataCost || undefined }} />
                 : null;
@@ -835,6 +847,7 @@ const AlienBoardUIView: React.FC<AlienBoardUIProps> = ({ game, boardIndex, inter
                             setActiveTooltip={pinningTooltip}
                         />
                     )}
+                    {revealed && species?.amoeba && <AmoebaBoard state={species.amoeba} />}
                     {revealed && species?.glyphs && (
                         <TranslationBoard state={species.glyphs}
                             player={onDecipher && game.players[game.currentPlayerIndex].type === 'human' && interactionState.type === 'IDLE' ? game.players[game.currentPlayerIndex] : undefined}

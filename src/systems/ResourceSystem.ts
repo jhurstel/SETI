@@ -1,5 +1,7 @@
 import { getObjectPosition } from '../core/SolarSystemPosition';
 import { glyphRewards } from '../core/glyphs';
+import { amoebaSectionName, amoebaState, sectionOrganelles } from '../core/amoeba';
+import { SpeciesSystem } from './SpeciesSystem';
 import { performRotation } from './RotationSystem';
 import { Game, GAME_CONSTANTS, Bonus, InteractionState, TechnologyCategory, SectorType, HistoryEntry, ProbeState, LifeTraceType } from '../core/types';
 import { cloneGame } from '../core/cloneGame';
@@ -128,6 +130,10 @@ export class ResourceSystem {
     if (bonus.movements) items.push(`${bonus.movements} Déplacement`);
     if (bonus.token && bonus.token > 0) items.push(`${bonus.token} Token`);
     if (bonus.signalToken) items.push(`${bonus.signalToken} Jeton Signal`);
+    // Amibe : symbole d'une case (organites de toute la section) ou d'une carte (un organite au choix)
+    if (bonus.amoebaSection) items.push(`Organites de la section ${amoebaSectionName(bonus.amoebaSection)}`);
+    bonus.amoeba?.forEach(a => items.push(`${a.amount} Amibe ${amoebaSectionName(a.color)}`));
+    if (bonus.emptySlotPv) items.push(`${bonus.emptySlotPv} PV par case vide`);
 
     return items;
   };
@@ -286,6 +292,15 @@ export class ResourceSystem {
       return `Le glyphe ${missingGlyphs.join(', ')} n'est pas encore déchiffré : il ne rapporte rien. Voulez-vous continuer ?`;
     }
 
+    // Symbole Amibe d'une section sans organite : ne rapporte rien
+    const emptySections = (bonus.amoeba ?? []).filter(({ color }) => {
+      const state = amoebaState(game);
+      return !state || sectionOrganelles(state, color).length === 0;
+    });
+    if (emptySections.length > 0) {
+      return `La section ${emptySections.map(s => amoebaSectionName(s.color)).join(', ')} de l'Amibe n'a aucun organite : le symbole ne rapporte rien. Voulez-vous continuer ?`;
+    }
+
     if (bonus.revenue && CardSystem.getHandCards(player).length === 0) {
       return "Vous n'avez aucune carte en main pour effectuer la réservation (bonus). Le bonus sera perdu. Voulez-vous continuer ?";
     }
@@ -348,6 +363,30 @@ export class ResourceSystem {
       missing.forEach(symbol => glyphNotes.push(`${symbol} non déchiffré : aucun gain`));
     }
 
+    // Symboles Amibe d'une carte : le bonus d'un organite de la section de leur couleur, au choix s'il y en a plusieurs
+    // (CHOOSING_ORGANELLE) ; l'organite gagné mute ensuite
+    const amoebaNotes: string[] = [];
+    if (bonuses.amoeba) {
+      const { amoeba, ...rest } = bonuses;
+      const gained: Bonus[] = [];
+      amoeba.forEach(({ color, amount }) => {
+        for (let i = 0; i < amount; i++) {
+          const state = amoebaState(updatedGame);
+          const present = state ? sectionOrganelles(state, color) : [];
+          if (present.length === 0) {
+            amoebaNotes.push(`aucun organite dans la section ${amoebaSectionName(color)} de l'Amibe : aucun gain`);
+          } else if (present.length === 1) {
+            const taken = SpeciesSystem.takeSectionOrganelles(updatedGame, color, [present[0].organelle.id]);
+            gained.push(...taken.bonuses);
+            amoebaNotes.push(taken.log);
+          } else {
+            newPendingInteractions.push({ type: 'CHOOSING_ORGANELLE', color, organelleIds: present.map(o => o.organelle.id), playerId, sequenceId });
+          }
+        }
+      });
+      bonuses = ResourceSystem.mergeBonuses(rest, ...gained);
+    }
+
     // Appliquer les ressources simples au joueur
     const player = updatedGame.players.find(p => p.id === playerId);
     if (player) {
@@ -364,7 +403,7 @@ export class ResourceSystem {
     passiveGains.push(...ResourceSystem.formatPassiveGains(bonuses));
     const gainsText = passiveGains.length > 0 ? `${passiveGains.join(', ')}` : '';
     if (gainsText) logs.push(`gagne ${gainsText}`);
-    logs.push(...glyphNotes);
+    logs.push(...glyphNotes, ...amoebaNotes);
     // Gains résolus ensuite (signal d'un secteur imposé, carte à choisir) : annoncés sur la ligne des gains,
     // avant les messages de leur résolution
     const laterGains: string[] = [];
@@ -416,8 +455,14 @@ export class ResourceSystem {
     }
     if (bonuses.speciesCard) {
       if (speciesId) {
-        newPendingInteractions.push({ type: 'ACQUIRING_ALIEN_CARD', count: bonuses.speciesCard, speciesId, sequenceId });
-        logs.push(`1 carte Alien`);
+        // Pioche et rangée de l'espèce vides (Amibe sans cartes, pioche épuisée) : pas de carte à prendre
+        const species = updatedGame.species.find(s => s.id === speciesId);
+        if (species && species.cards.length === 0 && species.cardRow.length === 0) {
+          logs.push(`ne prend pas de carte Alien (plus de carte ${species.name})`);
+        } else {
+          newPendingInteractions.push({ type: 'ACQUIRING_ALIEN_CARD', count: bonuses.speciesCard, speciesId, sequenceId });
+          logs.push(`1 carte Alien`);
+        }
       }
     }
 

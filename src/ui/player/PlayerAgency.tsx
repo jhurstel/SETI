@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Game, LifeTraceType, Player, XenolabTile } from '../../core/types';
 import { Command } from '../../session/commands';
 import { AgencySystem } from '../../systems/AgencySystem';
@@ -12,11 +13,10 @@ import { TechnologySystem } from '../../systems/TechnologySystem';
 import { agencyColor, agencyMissionPanel } from '../components/agencyFaceModel';
 import { MissionPanelView, RichText } from '../components/CardFace';
 import { HoverTooltip } from '../components/HoverTooltip';
-import { SlotTooltip } from '../components/SlotTooltip';
 import { CardTooltip } from '../components/CardTooltip';
-import { ActionHexIcon } from '../components/GameIcons';
-import { SLOT_COLORS } from '../styles/slotColors';
-import { ChoiceModal, ChoiceOption } from '../modals/ChoiceModal';
+import { ActionHexIcon, RefuseIcon } from '../components/GameIcons';
+import { ActionTooltip } from '../components/BoardTooltips';
+import { ChoiceModal, ChoiceOption, ChoiceFooterButton } from '../modals/ChoiceModal';
 import { ChoiceCardTile } from '../modals/CardPickModal';
 import { setActiveTooltip } from '../tooltipStore';
 
@@ -37,13 +37,10 @@ const AgencySlot: React.FC<{
   reason?: string;
   onClick?: () => void;
 }> = ({ icon, label, effect, state, reason, onClick }) => {
-  const tooltip = state === 'available'
-    ? <SlotTooltip status="Disponible" statusColor={SLOT_COLORS.available} label="Effet" value={effect} note="Cliquez pour jouer cette action gratuite" />
-    : state === 'used'
-      ? <SlotTooltip status="Utilisée" statusColor={SLOT_COLORS.neutral} label="Effet" value={effect} note="De nouveau disponible au début de la prochaine manche" />
-      : state === 'idle'
-        ? <SlotTooltip status={label} statusColor={SLOT_COLORS.neutral} label="Effet" value={effect} />
-        : <SlotTooltip status="Indisponible" statusColor={SLOT_COLORS.unavailable} label="Effet" value={effect} note={reason} />;
+  // Même infobulle que les autres actions gratuites (ActionTooltip) : nom, effet, puis le clic ou la raison
+  const hint = state === 'available' ? 'Cliquez pour jouer cette action gratuite'
+    : state === 'used' ? 'Utilisée : de nouveau disponible au début de la prochaine manche' : state === 'idle' ? undefined : reason;
+  const tooltip = <ActionTooltip title={label} bonusLabel="Effet" bonus={effect} available={state === 'available'} hint={hint} />;
   return (
     <HoverTooltip content={tooltip} className={`seti-agency-action-slot ${state === 'idle' ? '' : state}${state === 'available' ? ' seti-flash-green' : ''}`}>
       <span role="button" tabIndex={state === 'available' ? 0 : -1} aria-disabled={state !== 'available'} aria-label={label}
@@ -74,6 +71,8 @@ export const PlayerAgency: React.FC<{
 }> = ({ game, player, canAct, onCommand, children }) => {
   const [choosing, setChoosing] = useState<'swap-hand' | 'swap-row' | 'borrow' | 'park' | 'prepare' | null>(null);
   const [handCardId, setHandCardId] = useState<string>();
+  /** Carte sélectionnée dans la fenêtre de choix (validée par le bouton Sélectionner) */
+  const [selectedId, setSelectedId] = useState<string>();
   const agency = AgencySystem.agencyOf(game, player);
   if (!agency || !player.agency) return <>{children}</>;
   const state = player.agency;
@@ -84,7 +83,7 @@ export const PlayerAgency: React.FC<{
     else if (choice) setChoosing(choice);
     else onCommand({ type: 'AGENCY_ACTION' });
   };
-  const close = () => { setChoosing(null); setHandCardId(undefined); };
+  const close = () => { setChoosing(null); setHandCardId(undefined); setSelectedId(undefined); };
   const hand = CardSystem.getHandCards(player);
   // Mission de l'agence : emplacements recouverts (marqueur du joueur), réalisables (halo, clic = recouvrir)
   const mission = agencyMissionPanel(agency);
@@ -159,26 +158,37 @@ export const PlayerAgency: React.FC<{
         )}
       </div>
 
+      {/* Fenêtres de choix rendues dans la page : centrées sur la fenêtre, pas sur le plateau joueur */}
+      {choosing && createPortal(<>
       {(choosing === 'swap-hand' || choosing === 'prepare') && (
         <ChoiceModal wide title={choosing === 'prepare' ? 'Préparer une carte' : 'Échange : carte de votre main'}
-          subtitle={choosing === 'prepare' ? 'La carte quitte votre main, face visible ; le jeton Futurespan avance selon son coût.' : 'Choisissez la carte à échanger.'}>
+          subtitle={choosing === 'prepare' ? 'La carte quitte votre main, face visible ; le jeton Futurespan avance selon son coût.' : 'Choisissez la carte à échanger.'}
+          footer={<>
+            <ChoiceFooterButton secondary icon={<RefuseIcon size={20} />} onClick={close}>Annuler</ChoiceFooterButton>
+            <ChoiceFooterButton disabled={!selectedId} onClick={() => {
+              if (!selectedId) return;
+              if (choosing === 'prepare') { onCommand({ type: 'PREPARE_CARD', cardId: selectedId }); close(); }
+              else { setHandCardId(selectedId); setSelectedId(undefined); setChoosing('swap-row'); }
+            }}>Sélectionner</ChoiceFooterButton>
+          </>}>
           {hand.map(card => (
-            <ChoiceCardTile key={card.id} card={card} selected={false} highlightedAttribute="revenue" onHover={setActiveTooltip}
-              onClick={() => {
-                if (choosing === 'prepare') { onCommand({ type: 'PREPARE_CARD', cardId: card.id }); close(); }
-                else { setHandCardId(card.id); setChoosing('swap-row'); }
-              }} />
+            <ChoiceCardTile key={card.id} card={card} selected={selectedId === card.id} highlightedAttribute="revenue" onHover={setActiveTooltip}
+              onClick={() => setSelectedId(selectedId === card.id ? undefined : card.id)} />
           ))}
-          <ChoiceOption label="Annuler" onClick={close} />
         </ChoiceModal>
       )}
       {choosing === 'swap-row' && (
-        <ChoiceModal wide title="Échange : carte de la rangée" subtitle="Elle prend la place de votre carte dans la rangée.">
+        <ChoiceModal wide title="Échange : carte de la rangée" subtitle="Elle prend la place de votre carte dans la rangée."
+          footer={<>
+            <ChoiceFooterButton secondary icon={<RefuseIcon size={20} />} onClick={close}>Annuler</ChoiceFooterButton>
+            <ChoiceFooterButton disabled={!selectedId} onClick={() => {
+              if (selectedId) { onCommand({ type: 'AGENCY_ACTION', params: { handCardId, rowCardId: selectedId } }); close(); }
+            }}>Sélectionner</ChoiceFooterButton>
+          </>}>
           {game.decks.cardRow.map(card => (
-            <ChoiceCardTile key={card.id} card={card} selected={false} highlightedAttribute="revenue" onHover={setActiveTooltip}
-              onClick={() => { onCommand({ type: 'AGENCY_ACTION', params: { handCardId, rowCardId: card.id } }); close(); }} />
+            <ChoiceCardTile key={card.id} card={card} selected={selectedId === card.id} highlightedAttribute="revenue" onHover={setActiveTooltip}
+              onClick={() => setSelectedId(selectedId === card.id ? undefined : card.id)} />
           ))}
-          <ChoiceOption label="Annuler" onClick={close} />
         </ChoiceModal>
       )}
       {(choosing === 'borrow' || choosing === 'park') && (
@@ -188,9 +198,10 @@ export const PlayerAgency: React.FC<{
             <ChoiceOption key={tech.id} label={`${tech.type} ${tech.name}`} detail={tech.description}
               onClick={() => { onCommand({ type: 'AGENCY_ACTION', params: { techId: tech.id } }); close(); }} />
           ))}
-          <ChoiceOption label="Annuler" onClick={close} />
+          <ChoiceOption icon={<RefuseIcon size={26} />} label="Annuler" onClick={close} />
         </ChoiceModal>
       )}
+      </>, document.body)}
     </div>
   );
 };

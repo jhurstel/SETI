@@ -1,15 +1,19 @@
 import { GameSetup, SeatConfig } from '../src/session/GameSetup';
 import { GameSession } from '../src/session/GameSession';
 import { AITurn } from '../src/ai/AITurn';
-import { Game, GamePhase } from '../src/core/types';
+import { AlienBoardType, Game, GamePhase } from '../src/core/types';
+import { amoebaState } from '../src/core/amoeba';
 import { mockFetchFromPublic } from './helpers/gameFixture';
 
 /** Partie entre robots par la session (comme le serveur) : mise en place de l'extension comprise */
-async function playExpansionGame(seats: SeatConfig[], seed: number, maxSteps = 4000): Promise<Game> {
+async function playExpansionGame(seats: SeatConfig[], seed: number, maxSteps = 4000, species?: AlienBoardType): Promise<Game> {
   const spy = mockFetchFromPublic();
   let game: Game;
   try {
-    game = GameSession.start((await GameSetup.newGame(seats, { seed, expansion: true })).game).game;
+    const setup = (await GameSetup.newGame(seats, { seed, expansion: true })).game;
+    // Espèce imposée sur le plateau Alien de gauche (partie où elle est forcément en jeu)
+    if (species) setup.board.alienBoards[0].speciesId = species;
+    game = GameSession.start(setup).game;
   } finally {
     spy.mockRestore();
   }
@@ -43,4 +47,13 @@ describe("Parties entre robots avec l'extension", () => {
     // Les robots ont utilisé au moins une action gratuite d'agence (historique non vérifié : état de la dernière manche)
     expect(game.players.every(p => p.agency)).toBe(true);
   }, 300000);
+
+  test.each([['EASY', 31], ['MEDIUM', 32], ['EXPERT', 33]] as const)("robots %s avec l'Amibe en jeu : partie complète (graine %i)", async (level, seed) => {
+    const seats: SeatConfig[] = Array.from({ length: 2 }, (_, i) => ({ name: `R${i}`, type: 'robot', aiDifficulty: level }));
+    const game = await playExpansionGame(seats, seed, 4000, AlienBoardType.AMIBE);
+    expect(game.phase).toBe(GamePhase.FINAL_SCORING);
+    // L'Amibe a été découverte : ses organites sont sur le plateau
+    if (game.board.alienBoards[0].isDiscovered) expect(amoebaState(game)!.slots.filter(Boolean)).toHaveLength(5);
+  }, 600000);
 });
+

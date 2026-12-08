@@ -145,6 +145,8 @@ const CHOICE_HANDLERS: { [T in ChosenInteractionType]: ChoiceHandler<T> } = {
   },
   ACQUIRING_CARD: (c, active, choice) => InteractionChoices.acquireCard(c.base, c.playerId, active, choice.cardId),
   SELECTING_SCAN_CARD: (c, active, choice) => InteractionChoices.selectScanCard(c.base, active, choice.cardId ?? wrongChoice()),
+  REMOVING_AMOEBA_MARKER: (c, active, choice) => InteractionChoices.removeAmoebaMarker(c.base, c.playerId, active, active.traceIds[choice.index] ?? ''),
+  CHOOSING_ORGANELLE: (c, active, choice) => InteractionChoices.chooseOrganelle(c.base, c.playerId, active, active.organelleIds[choice.index] ?? ''),
   CHOOSING_GLYPH_GROUP: (c, active, choice) => InteractionChoices.chooseGlyphGroup(c.base, c.playerId, active, choice.index),
   USING_SIGNAL_TOKEN: (c, active, choice) => InteractionChoices.spendSignalToken(c.base, c.playerId, active, choice.cardId ?? wrongChoice()),
   RESERVING_CARD: (c, active, choice) => {

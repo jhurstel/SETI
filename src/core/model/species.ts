@@ -27,6 +27,8 @@ export interface Species {
   specimen?: MascamitesToken[];
   /** Glyphides : jetons Glyphe posés et plateau Traduction (à la découverte) */
   glyphs?: GlyphState;
+  /** Amibe : organites posés sur le plateau des organites (à la découverte) */
+  amoeba?: AmoebaState;
 }
 
 export interface AnomalieToken {
@@ -44,6 +46,20 @@ export interface CentaurienToken {
 
 export interface MascamitesToken {
   bonus: Bonus;
+}
+
+/** Organite de l'Amibe : jeton face visible, avec son bonus */
+export interface Organelle {
+  id: string;
+  bonus: Bonus;
+}
+
+/**
+ * Plateau des organites de l'Amibe : 9 emplacements, 0 à 5 sur le cercle extérieur (sens horaire en partant du haut),
+ * 6 à 8 sur le cercle intérieur ; null = emplacement vide
+ */
+export interface AmoebaState {
+  slots: (Organelle | null)[];
 }
 
 /** Jetons Glyphe des Glyphides : pile face cachée, jetons posés sur le plateau de jeu, plateau Traduction */

@@ -495,7 +495,7 @@ const SolarSystemBoardUIView: React.FC<SolarSystemBoardUIProps> = ({ game, inter
       const bodies = ProbeSystem.landerBodies(game, currentPlayer.id);
       const planetData = getPlanetData(obj.id);
       canInteract = bodies.includes(obj.id) || !!planetData?.satellites?.some(s => bodies.includes(s.id));
-    } else if (!currentPlayer.hasPerformedMainAction && !isRobot && game.phase !== GamePhase.SETUP) {
+    } else if (!currentPlayer.hasPerformedMainAction && !isRobot && game.phase !== GamePhase.SETUP && game.phase !== GamePhase.FINAL_SCORING) {
       if (obj.id === 'earth') {
         canInteract = ProbeSystem.canLaunchProbe(game, currentPlayer.id).canLaunch && tutorialAllows(tutorialFocus, ActionType.LAUNCH_PROBE);
       } else if (playerProbe) {

@@ -115,3 +115,24 @@ describe('Historique : annulation', () => {
     expect(onUndo).toHaveBeenCalled();
   });
 });
+
+describe('HistoryList : Amibe', () => {
+  const game = {
+    players: [{ id: 'player_0', name: 'Alice', color: '#4a90e2', type: 'human', cards: [], reservedCards: [], playedCards: [] }],
+    decks: { cards: [], cardRow: [], discardPile: [], roundDecks: {} },
+    board: { technologyBoard: { available: [], categorySlots: [] } },
+    species: [],
+  } as unknown as Game;
+
+  test('la section qui mute est suivie de son symbole Amibe, gains en symboles', () => {
+    const { container } = render(
+      <HistoryList game={game} setActiveTooltip={() => {}} historyLog={[
+        { id: '1', playerId: 'player_0', sequenceId: 's', message: 'place une trace de vie Rouge sur le plateau Alien gauche et gagne 3 PV' },
+        { id: '2', playerId: 'player_0', sequenceId: 's', message: 'les organites de la section bleue mutent (Amibe)' },
+      ]} />,
+    );
+    const items = container.querySelectorAll('.seti-history-item');
+    expect(items[1].textContent).toContain('les organites de la section bleue');
+    expect(items[1].querySelector('svg[aria-label="Symbole Amibe bleu"]')).toBeTruthy();
+  });
+});

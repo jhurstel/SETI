@@ -40,6 +40,10 @@ type InteractionStateVariant =
   // Action Scanner (extension) : défausser un jeton Signal pour une carte de plus de la rangée (used : jetons déjà défaussés pendant cette action, 2 au plus)
   | { type: 'USING_SIGNAL_TOKEN', used: number, sequenceId?: string }
   // Carte Glyphides : choix entre deux groupes de symboles Glyphe (ressources des symboles déchiffrés)
+  /** Amibe : organite de la section d'un symbole Amibe de carte (`organelleIds` : ceux de la section, au choix) */
+  /** Amibe (ET.74) : un de ses marqueurs des pistes de l'Amibe à retirer, pour les organites de la section de sa couleur */
+  | { type: 'REMOVING_AMOEBA_MARKER', traceIds: string[], playerId?: string, sequenceId?: string }
+  | { type: 'CHOOSING_ORGANELLE', color: LifeTraceType, organelleIds: string[], playerId?: string, sequenceId?: string }
   | { type: 'CHOOSING_GLYPH_GROUP', groups: { symbol: GlyphSymbol, amount: number }[][], cardName: string, playerId?: string, sequenceId?: string }
   /** Le joueur scanne un secteur (3ème étape : choix du secteur couleur). */
   | { type: 'SELECTING_SCAN_SECTOR', color: SectorType, noData?: boolean, onlyProbes?: boolean, anyProbe?: boolean, adjacents?: boolean, keepCardIfOnly?: boolean, sequenceId?: string, cardId?: string, message?: string, markAdjacents?: boolean, usedProbeIds?: string[], sectorId?: string, cardProcessed?: boolean }
@@ -192,6 +196,8 @@ export const INTERACTIONS = {
   PLACING_LIFE_TRACE: { ...choice('LIFE_TRACE'), label: s => `Veuillez placer trace de vie (${s.color}).` },
   PLACING_OBJECTIVE_MARKER: { ...choice('OBJECTIVE'), label: s => `Veuillez placer un marqueur d'objectif pour avoir dépassé ${s.milestone} PV.` },
   SELECTING_SCAN_CARD: { ...choice('CARD'), label: () => 'Veuillez sélectionner une carte de la rangée pour marquer un signal.' },
+  REMOVING_AMOEBA_MARKER: { ...choice('MENU'), label: () => "Choisissez un de vos marqueurs de l'Amibe à retirer." },
+  CHOOSING_ORGANELLE: { ...choice('MENU'), label: s => `Choisissez un organite de la section ${s.color === LifeTraceType.BLUE ? 'bleue' : s.color.toLowerCase()} de l'Amibe.` },
   CHOOSING_GLYPH_GROUP: { ...choice('MENU'), label: s => `Choisissez les symboles Glyphe de "${s.cardName}".` },
   USING_SIGNAL_TOKEN: {
     ...choice('CARD'),
