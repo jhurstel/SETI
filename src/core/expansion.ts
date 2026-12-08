@@ -8,8 +8,8 @@ export function isExpansion(game: Pick<Game, 'options'>): boolean {
 
 /** Mise en place avec l'extension (livret, « Jouer avec les agences ») */
 export const EXPANSION_SETUP = {
-  /** Partie en 4 manches : on joue les manches 2 à 5 */
-  FIRST_ROUND: 2,
+  /** Partie en 4 manches, numérotées 1 à 4 (piles de fin de manche pour les manches 1 à 3) */
+  ROUNDS: 4,
   /** Cartes du paquet principal distribuées à chaque joueur */
   HAND_SIZE: 4,
   /** Agences proposées à chaque joueur (il en garde 1) */

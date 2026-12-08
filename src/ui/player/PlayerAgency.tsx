@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { setLocalChoice } from '../localChoiceStore';
 import { createPortal } from 'react-dom';
 import { Game, LifeTraceType, Player, XenolabTile } from '../../core/types';
 import { Command } from '../../session/commands';
@@ -14,15 +15,23 @@ import { agencyColor, agencyMissionPanel } from '../components/agencyFaceModel';
 import { MissionPanelView, RichText } from '../components/CardFace';
 import { HoverTooltip } from '../components/HoverTooltip';
 import { CardTooltip } from '../components/CardTooltip';
-import { ActionHexIcon, RefuseIcon } from '../components/GameIcons';
+import { ActionHexIcon, RefuseIcon, ResourceIcon } from '../components/GameIcons';
 import { ActionTooltip } from '../components/BoardTooltips';
-import { ChoiceModal, ChoiceOption, ChoiceFooterButton } from '../modals/ChoiceModal';
-import { ChoiceCardTile } from '../modals/CardPickModal';
-import { setActiveTooltip } from '../tooltipStore';
+import { ChoiceModal, ChoiceOption } from '../modals/ChoiceModal';
+import { PassModal } from '../modals/PassModal';
 
 
 /** Couleur d'une trace de vie, accordée (« une trace bleue ») */
 const TRACE_NAMES: Record<string, string> = { [LifeTraceType.BLUE]: 'bleue', [LifeTraceType.YELLOW]: 'jaune', [LifeTraceType.RED]: 'rouge' };
+
+/** Étape affichée par le bandeau d'aide pendant un choix de l'agence */
+const LOCAL_CHOICE_LABELS: Record<'swap-hand' | 'swap-row' | 'borrow' | 'park' | 'prepare', string> = {
+  'swap-hand': 'Échange : choisissez la carte de votre main à échanger.',
+  'swap-row': 'Échange : choisissez la carte de la rangée à prendre.',
+  borrow: "Choisissez l'amélioration à emprunter.",
+  park: 'Choisissez la technologie à poser.',
+  prepare: 'Choisissez la carte à préparer (jeton Futurespan).',
+};
 
 /**
  * Emplacement d'une action de l'agence sur le plateau du joueur, comme ceux de l'ordinateur ou des missions : vert si
@@ -71,8 +80,11 @@ export const PlayerAgency: React.FC<{
 }> = ({ game, player, canAct, onCommand, children }) => {
   const [choosing, setChoosing] = useState<'swap-hand' | 'swap-row' | 'borrow' | 'park' | 'prepare' | null>(null);
   const [handCardId, setHandCardId] = useState<string>();
-  /** Carte sélectionnée dans la fenêtre de choix (validée par le bouton Sélectionner) */
-  const [selectedId, setSelectedId] = useState<string>();
+  // Étape du choix en cours, affichée par le bandeau d'aide (le moteur n'a pas d'interaction pendant ce choix)
+  useEffect(() => {
+    setLocalChoice(choosing ? LOCAL_CHOICE_LABELS[choosing] : null);
+    return () => setLocalChoice(null);
+  }, [choosing]);
   const agency = AgencySystem.agencyOf(game, player);
   if (!agency || !player.agency) return <>{children}</>;
   const state = player.agency;
@@ -83,7 +95,7 @@ export const PlayerAgency: React.FC<{
     else if (choice) setChoosing(choice);
     else onCommand({ type: 'AGENCY_ACTION' });
   };
-  const close = () => { setChoosing(null); setHandCardId(undefined); setSelectedId(undefined); };
+  const close = () => { setChoosing(null); setHandCardId(undefined); };
   const hand = CardSystem.getHandCards(player);
   // Mission de l'agence : emplacements recouverts (marqueur du joueur), réalisables (halo, clic = recouvrir)
   const mission = agencyMissionPanel(agency);
@@ -97,7 +109,8 @@ export const PlayerAgency: React.FC<{
       onClick: fulfillable ? () => onCommand({ type: 'CLAIM_AGENCY_SLOT', slot: slot.key }) : undefined,
     };
   });
-  const actionState = !canAct ? 'idle' : state.actionUsed ? 'used' : actionCheck.canUse ? 'available' : 'unavailable';
+  // Pendant un choix de l'agence, ses emplacements ne clignotent plus (le choix est en cours)
+  const actionState = !canAct || choosing ? 'idle' : state.actionUsed ? 'used' : actionCheck.canUse ? 'available' : 'unavailable';
   const futurespan = state.futurespan;
   const prepared = futurespan?.card;
   const playPrepared = AgencySystem.canPlayPreparedCard(game, player.id);
@@ -160,36 +173,25 @@ export const PlayerAgency: React.FC<{
 
       {/* Fenêtres de choix rendues dans la page : centrées sur la fenêtre, pas sur le plateau joueur */}
       {choosing && createPortal(<>
+      {/* Une seule carte à choisir, choix facultatif : bouton à bascule Annuler / validation (comme les autres fenêtres) */}
       {(choosing === 'swap-hand' || choosing === 'prepare') && (
-        <ChoiceModal wide title={choosing === 'prepare' ? 'Préparer une carte' : 'Échange : carte de votre main'}
+        <PassModal visible cards={hand} currentRound={game.currentRound} highlightedAttribute="revenue"
+          title={choosing === 'prepare' ? 'Préparer une carte' : 'Échange : carte de votre main'}
           subtitle={choosing === 'prepare' ? 'La carte quitte votre main, face visible ; le jeton Futurespan avance selon son coût.' : 'Choisissez la carte à échanger.'}
-          footer={<>
-            <ChoiceFooterButton secondary icon={<RefuseIcon size={20} />} onClick={close}>Annuler</ChoiceFooterButton>
-            <ChoiceFooterButton disabled={!selectedId} onClick={() => {
-              if (!selectedId) return;
-              if (choosing === 'prepare') { onCommand({ type: 'PREPARE_CARD', cardId: selectedId }); close(); }
-              else { setHandCardId(selectedId); setSelectedId(undefined); setChoosing('swap-row'); }
-            }}>Sélectionner</ChoiceFooterButton>
-          </>}>
-          {hand.map(card => (
-            <ChoiceCardTile key={card.id} card={card} selected={selectedId === card.id} highlightedAttribute="revenue" onHover={setActiveTooltip}
-              onClick={() => setSelectedId(selectedId === card.id ? undefined : card.id)} />
-          ))}
-        </ChoiceModal>
+          confirmLabel={choosing === 'prepare' ? 'Préparer' : 'Choisir'}
+          confirmIcon={choosing === 'prepare' ? <FuturespanTokenIcon size={20} /> : <ResourceIcon kind="card" amount={1} size={22} />}
+          onRefuse={close}
+          onConfirm={cardId => {
+            if (choosing === 'prepare') { onCommand({ type: 'PREPARE_CARD', cardId }); close(); }
+            else { setHandCardId(cardId); setChoosing('swap-row'); }
+          }} />
       )}
       {choosing === 'swap-row' && (
-        <ChoiceModal wide title="Échange : carte de la rangée" subtitle="Elle prend la place de votre carte dans la rangée."
-          footer={<>
-            <ChoiceFooterButton secondary icon={<RefuseIcon size={20} />} onClick={close}>Annuler</ChoiceFooterButton>
-            <ChoiceFooterButton disabled={!selectedId} onClick={() => {
-              if (selectedId) { onCommand({ type: 'AGENCY_ACTION', params: { handCardId, rowCardId: selectedId } }); close(); }
-            }}>Sélectionner</ChoiceFooterButton>
-          </>}>
-          {game.decks.cardRow.map(card => (
-            <ChoiceCardTile key={card.id} card={card} selected={selectedId === card.id} highlightedAttribute="revenue" onHover={setActiveTooltip}
-              onClick={() => setSelectedId(selectedId === card.id ? undefined : card.id)} />
-          ))}
-        </ChoiceModal>
+        <PassModal visible cards={game.decks.cardRow} currentRound={game.currentRound} highlightedAttribute="revenue"
+          title="Échange : carte de la rangée" subtitle="Elle prend la place de votre carte dans la rangée."
+          confirmLabel="Échanger" confirmIcon={<ResourceIcon kind="anyCard" amount={1} size={22} />}
+          onRefuse={close}
+          onConfirm={rowCardId => { onCommand({ type: 'AGENCY_ACTION', params: { handCardId, rowCardId } }); close(); }} />
       )}
       {(choosing === 'borrow' || choosing === 'park') && (
         <ChoiceModal title={choosing === 'borrow' ? 'Emprunter une amélioration' : 'Poser une technologie'}

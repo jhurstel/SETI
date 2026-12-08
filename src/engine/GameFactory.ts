@@ -98,8 +98,8 @@ export class GameFactory {
     const game: Game = {
       id: `game_${uniqueId()}`,
       seed,
-      currentRound: expansion ? EXPANSION_SETUP.FIRST_ROUND : 1,
-      maxRounds: GAME_CONSTANTS.MAX_ROUNDS,
+      currentRound: 1,
+      maxRounds: expansion ? EXPANSION_SETUP.ROUNDS : GAME_CONSTANTS.MAX_ROUNDS,
       currentPlayerIndex: firstPlayerIndex,
       firstPlayerIndex: firstPlayerIndex,
       phase: GamePhase.SETUP,
@@ -233,9 +233,9 @@ export class GameFactory {
     // Mélanger le deck de cartes
     updatedGame.decks.cards = ResourceSystem.shuffle(updatedGame.decks.cards);
 
-    // Créer les paquets de fin de manche (manches 1 à 4 ; avec l'extension, 2 à 4) avec des vraies cartes
+    // Créer les paquets de fin de manche (toutes les manches sauf la dernière : 1 à 4 ; avec l'extension, 1 à 3) avec des vraies cartes
     const cardsPerDeck = updatedGame.players.length + 1;
-    for (let i = updatedGame.currentRound; i <= GAME_CONSTANTS.MAX_ROUNDS - 1; i++) {
+    for (let i = updatedGame.currentRound; i <= updatedGame.maxRounds - 1; i++) {
       updatedGame.decks.roundDecks[i] = [];
       for (let j = 0; j < cardsPerDeck; j++) {
         const card = updatedGame.decks.cards.shift();

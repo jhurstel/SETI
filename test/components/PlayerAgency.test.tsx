@@ -81,12 +81,14 @@ describe("PlayerAgency (agence sur le plateau du joueur)", () => {
     const onCommand = jest.fn();
     render(<PlayerAgency game={game} player={player} canAct onCommand={onCommand} />);
     fireEvent.click(screen.getByLabelText('Préparer une carte (jeton Futurespan)'));
-    // Clic sur une carte = sélection ; « Sélectionner » en bas de la fenêtre valide, « Annuler » ferme
-    const select = screen.getByRole('button', { name: 'Sélectionner' }) as HTMLButtonElement;
-    expect(select.disabled).toBe(true);
+    // Un seul bouton en bas : « Annuler » (cercle barré) tant qu'aucune carte n'est choisie, puis « Préparer »
+    expect(screen.getByRole('button', { name: /Annuler/ })).toBeTruthy();
     fireEvent.click(document.querySelectorAll('.seti-choice-card-tile')[0]);
     expect(onCommand).not.toHaveBeenCalled();
-    fireEvent.click(select);
+    expect(screen.queryByRole('button', { name: /Annuler/ })).toBeNull();
+    const footer = document.querySelector('.seti-choice-footer-btn')!;
+    expect(footer.textContent).toContain('Préparer');
+    fireEvent.click(footer);
     expect(onCommand).toHaveBeenCalledWith({ type: 'PREPARE_CARD', cardId: player.cards[0].id });
   });
 

@@ -3,7 +3,7 @@ import { Card } from '../../core/types';
 import { CardTooltip } from '../components/CardTooltip';
 import { CardContent } from '../components/HandCard';
 import { Tooltip } from '../Tooltip';
-import { ChoiceModal, ChoiceFooterButton } from './ChoiceModal';
+import { ChoiceModal, ChoiceFooterButton, RefuseOrConfirmButton } from './ChoiceModal';
 import { useCloseTooltipOnClick } from '../hooks/useCloseTooltipOnClick';
 
 type HighlightedAttribute = 'revenue' | 'scan' | 'freeAction';
@@ -58,10 +58,12 @@ interface CardPickModalProps {
   onConfirm: () => void;
   /** Renoncement par la touche Échap (choix facultatif, ex : échange) : pas de bouton, comme les autres fenêtres */
   onCancel?: () => void;
+  /** Choix facultatif (« jusqu'à n cartes ») : sans carte sélectionnée, le bouton devient ce renoncement (cercle barré) */
+  refuseLabel?: string;
 }
 
 /** Choix de plusieurs cartes de la main dans une fenêtre centrale (défausses, échange) */
-export const CardPickModal: React.FC<CardPickModalProps> = ({ title, subtitle, cards, selectedIds, onToggle, highlightedAttribute, status, confirmLabel, confirmIcon, canConfirm, onConfirm, onCancel }) => {
+export const CardPickModal: React.FC<CardPickModalProps> = ({ title, subtitle, cards, selectedIds, onToggle, highlightedAttribute, status, confirmLabel, confirmIcon, canConfirm, onConfirm, onCancel, refuseLabel }) => {
   const [activeTooltip, setActiveTooltip] = useState<{ content: React.ReactNode, rect: DOMRect } | null>(null);
   useCloseTooltipOnClick(() => setActiveTooltip(null));
   useEffect(() => {
@@ -77,7 +79,10 @@ export const CardPickModal: React.FC<CardPickModalProps> = ({ title, subtitle, c
         title={title}
         subtitle={subtitle}
         status={status}
-        footer={<ChoiceFooterButton onClick={onConfirm} disabled={!canConfirm} icon={confirmIcon}>{confirmLabel}</ChoiceFooterButton>}
+        footer={refuseLabel
+          ? <RefuseOrConfirmButton chosen={selectedIds.length > 0} refuseLabel={refuseLabel} onRefuse={onConfirm}
+              confirmLabel={confirmLabel} confirmIcon={confirmIcon} onConfirm={onConfirm} confirmDisabled={!canConfirm} />
+          : <ChoiceFooterButton onClick={onConfirm} disabled={!canConfirm} icon={confirmIcon}>{confirmLabel}</ChoiceFooterButton>}
         wide
       >
         {cards.map(card => (

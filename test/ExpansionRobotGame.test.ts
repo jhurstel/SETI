@@ -36,7 +36,9 @@ describe("Parties entre robots avec l'extension", () => {
     const seats: SeatConfig[] = Array.from({ length: count }, (_, i) => ({ name: `R${i}`, type: 'robot', aiDifficulty: 'EASY' }));
     const game = await playExpansionGame(seats, seed);
     expect(game.phase).toBe(GamePhase.FINAL_SCORING);
-    expect(game.currentRound).toBe(5);
+    // 4 manches, numérotées 1 à 4
+    expect(game.currentRound).toBe(4);
+    expect(game.maxRounds).toBe(4);
     game.players.forEach(p => expect(p.agency).toBeDefined());
   }, 120000);
 

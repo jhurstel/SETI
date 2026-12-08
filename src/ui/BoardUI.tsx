@@ -3,6 +3,7 @@ import { Game, ActionType, DiskName, SectorNumber, GAME_CONSTANTS, Bonus, Techno
 import { ConfirmModal, MediaOrMoveModal, Observation2Modal, TokenDiscardModal, SignalTokenModal, GlyphGroupModal, OrganelleChoiceModal, AmoebaMarkerModal, Observation3Modal, Observation4Modal, BonusChoiceModal, EndGameModal, LifeTraceTrackWarning, CentaurienRewardModal, ExertienCardModal, MissionRequirementModal, SpecimenModal } from './modals/GameModals';
 import { SolarSystemBoardUI } from './SolarSystemBoardUI';
 import { GlyphRewardsContext, glyphRewardsOf } from './glyphRewards';
+import { useLocalChoice } from './localChoiceStore';
 import { TechnologyBoardUI } from './TechnologyBoardUI';
 import { PlayerBoardUI } from './PlayerBoardUI';
 import { ActionValidator } from '../engine/ActionValidator';
@@ -107,6 +108,8 @@ export const BoardUI: React.FC = () => {
 
   // États de l'interface
   const [toast, setToast] = useState<{ message: string; visible: boolean } | null>(null);
+  /** Étape d'un choix tenu par l'interface (fenêtre d'une action d'agence) : remplace le message du bandeau */
+  const localChoice = useLocalChoice();
   const showMessage = useCallback((message: string) => setToast({ message, visible: true }), []);
   // Espèces débloquées pour la première fois dans une partie locale : la bande de leur découverte (fin du tour) propose
   // leur chapitre du tutoriel (ouvert par startChapter, défini plus bas)
@@ -454,8 +457,9 @@ export const BoardUI: React.FC = () => {
         const handSize = CardSystem.getHandCards(currentPlayer).length;
         const toDiscard = CardSystem.cardsToDiscardAtPass(currentPlayer);
         // Objectifs de mission encore à valider : rappelés en tête de la confirmation
-        const missionWarning = CardSystem.unclaimedMissionWarning(game, currentPlayer.id, 'PASS');
-        const reminder = missionWarning ? `${missionWarning}\n\n` : '';
+        // Revenus en Médias ou en Données qui seraient perdus (ressource au maximum) : un paragraphe par avertissement
+        const warnings = [CardSystem.unclaimedMissionWarning(game, currentPlayer.id, 'PASS'), ResourceSystem.lostRevenueWarning(game, currentPlayer.id)].filter(Boolean);
+        const reminder = warnings.map(w => `${w}\n\n`).join('');
         if (toDiscard > 0) {
           // Avertir avant de passer : le joueur ne jouera plus de la manche et perdra des cartes
           setConfirmModalState({
@@ -971,6 +975,7 @@ export const BoardUI: React.FC = () => {
           status={`Sélectionnées : ${interactionState.selectedCards.length} / ${interactionState.count}`}
           confirmLabel="Défausser"
           confirmIcon={<SignalGainIcon badge="discard" size={22} />}
+          refuseLabel="Ne pas défausser"
           canConfirm
           onConfirm={h.handleConfirmDiscard}
         />
@@ -1017,20 +1022,20 @@ export const BoardUI: React.FC = () => {
 
       {/* Modale pour Observation 2 (Scanner un secteur) */}
       {interactionState.type === 'CHOOSING_OBS2_ACTION' && (
-        <Observation2Modal onChoice={(accepted: boolean) => choose({ kind: 'ACCEPT', accepted })} />
+        <Observation2Modal onChoice={(accepted: boolean) => choose({ kind: 'ACCEPT', accepted })} reason={ScanSystem.observationAvailability(game, actingPlayer(game).id).obs2} />
       )}
 
       {/* Modale pour Observation 3 (Scanner un secteur) */}
       {interactionState.type === 'CHOOSING_OBS3_ACTION' && (
-        <Observation3Modal onChoice={(accepted: boolean) => choose({ kind: 'ACCEPT', accepted })} />
+        <Observation3Modal onChoice={(accepted: boolean) => choose({ kind: 'ACCEPT', accepted })} reason={ScanSystem.observationAvailability(game, actingPlayer(game).id).obs3} />
       )}
 
       {/* Modale pour Observation 4 (Scanner un secteur) */}
       {interactionState.type === 'CHOOSING_OBS4_ACTION' && (() => {
-        const canLaunch = currentPlayer.energy >= 1 && ProbeSystem.canLaunchProbe(game, currentPlayer.id, false).canLaunch;
-        const canMove = ProbeSystem.hasMovablePiece(currentPlayer);
+        const available = ScanSystem.observationAvailability(game, actingPlayer(game).id);
         return (
-          <Observation4Modal onChoice={(choice: 'PROBE' | 'MOVE') => choose({ kind: 'OBS4', choice })} canLaunch={canLaunch} canMove={canMove} />
+          <Observation4Modal onChoice={(choice: 'PROBE' | 'MOVE') => choose({ kind: 'OBS4', choice })} onRefuse={() => run({ type: 'SKIP' })}
+            probeReason={available.obs4Probe} moveReason={available.obs4Move} />
         );
       })()}
 
@@ -1042,6 +1047,7 @@ export const BoardUI: React.FC = () => {
         interactionState={interactionState}
         onChoice={h.handleMenuChoice}
         onFinish={() => run({ type: 'SKIP' })}
+        unavailable={state => ScanSystem.observationUnavailable(game, actingPlayer(game).id, state)}
       />
 
 
@@ -1194,7 +1200,7 @@ export const BoardUI: React.FC = () => {
                 <span className="seti-toast-spinner" />{waitingText} · plateau consultable
               </div>
             ) : toast && toast.visible && !settingsVisible && (
-              <div className="seti-toast">{toast.message}</div>
+              <div className="seti-toast">{localChoice ?? toast.message}</div>
             )}
           </div>
           <div className="seti-right-board">

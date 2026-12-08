@@ -464,8 +464,9 @@ export class ScanSystem {
     if (currentPlayer.signalTokens > 0) newPendingInteractions.push({ type: 'USING_SIGNAL_TOKEN', used: 0, sequenceId });
 
     // 3. Signal depuis Mercure
+    const available = this.observationAvailability(updatedGame, currentPlayer.id);
     if (hasObs2) {
-      if (currentPlayer.mediaCoverage > 0) {
+      if (!available.obs2) {
         newPendingInteractions.push({ type: 'CHOOSING_OBS2_ACTION', sequenceId });
       } else {
         historyEntries.push({ message: "ne peut pas utiliser Observation II (manque de Média)", playerId: currentPlayer.id, sequenceId });
@@ -474,7 +475,7 @@ export class ScanSystem {
 
     // 4. Signal depuis carte de la main (Obs3)
     if (hasObs3) {
-      if (currentPlayer.cards.length > 0) {
+      if (!available.obs3) {
         newPendingInteractions.push({ type: 'CHOOSING_OBS3_ACTION', sequenceId });
       } else {
         historyEntries.push({ message: "ne peut pas utiliser Observation III (manque de cartes en main)", playerId: currentPlayer.id, sequenceId });
@@ -483,10 +484,7 @@ export class ScanSystem {
 
     // 5. Lancer une Sonde pour 1 Energie ou 1 Déplacement
     if (hasObs4) {
-      const canLaunch = currentPlayer.energy >= 1 && ProbeSystem.canLaunchProbe(updatedGame, currentPlayer.id, false).canLaunch;
-      const canMove = currentPlayer.probes.some(p => p.state === ProbeState.IN_SOLAR_SYSTEM);
-
-      if (canLaunch || canMove) {
+      if (!available.obs4Probe || !available.obs4Move) {
         newPendingInteractions.push({ type: 'CHOOSING_OBS4_ACTION', sequenceId });
       } else {
         historyEntries.push({ message: "ne peut pas utiliser Observation IV (conditions non remplies)", playerId: currentPlayer.id, sequenceId });
@@ -762,6 +760,33 @@ export class ScanSystem {
   /**
    * Observation II : payer 1 Média pour marquer un signal dans le secteur de Mercure
    */
+  /**
+   * Bonus des technologies Observation II à IV possibles maintenant : pour chaque option, la raison qui l'empêche, ou
+   * undefined si elle est possible (fenêtres de choix : option grisée avec sa raison ; création des choix du scan)
+   */
+  static observationAvailability(game: Game, playerId: string): { obs2?: string; obs3?: string; obs4Probe?: string; obs4Move?: string } {
+    const player = requirePlayer(game, playerId);
+    const launch = ProbeSystem.canLaunchProbe(game, playerId, false);
+    return {
+      obs2: player.mediaCoverage < 1 ? 'Aucun Média à défausser' : undefined,
+      obs3: CardSystem.getHandCards(player).length === 0 ? 'Aucune carte en main' : undefined,
+      obs4Probe: player.energy < 1 ? 'Énergie insuffisante' : !launch.canLaunch ? (launch.reason || 'Lancement impossible') : undefined,
+      obs4Move: player.probes.some(p => p.state === ProbeState.IN_SOLAR_SYSTEM) ? undefined : 'Aucune sonde dans le système solaire',
+    };
+  }
+
+  /**
+   * Raison pour laquelle un bonus Observation du menu des récompenses ne peut plus servir (grisé) : Observation II sans
+   * Média, III sans carte en main, IV sans énergie ni sonde (une seule des deux suffit) ; undefined sinon
+   */
+  static observationUnavailable(game: Game, playerId: string, state: InteractionState): string | undefined {
+    const available = this.observationAvailability(game, playerId);
+    if (state.type === 'CHOOSING_OBS2_ACTION') return available.obs2;
+    if (state.type === 'CHOOSING_OBS3_ACTION') return available.obs3;
+    if (state.type === 'CHOOSING_OBS4_ACTION' && available.obs4Probe && available.obs4Move) return `${available.obs4Probe} ; ${available.obs4Move.charAt(0).toLowerCase()}${available.obs4Move.slice(1)}`;
+    return undefined;
+  }
+
   static applyObservation2(game: Game, playerId: string, sequenceId: string): { updatedGame: Game, historyEntries: HistoryEntry[], newPendingInteractions: InteractionState[], error?: string } {
     const player = game.players.find(p => p.id === playerId);
     if (!player || player.mediaCoverage < 1) {

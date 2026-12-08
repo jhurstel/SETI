@@ -312,7 +312,10 @@ box-shadow: 0 0 15px rgba(74, 158, 255, 0.5);
 }
 
 /* Minimize Modal Button */
-.seti-minimize-modal-btn {
+/* Bouton « Voir le plateau » / « Revenir au choix » : même style pour toutes les fenêtres, qu'elles soient rendues dans le
+   plateau (.seti-root, dont la règle générique des boutons l'emporterait) ou dans la page */
+.seti-minimize-modal-btn,
+.seti-root .seti-minimize-modal-btn {
   position: fixed;
   top: 20px;
   left: 50%;
@@ -330,7 +333,13 @@ box-shadow: 0 0 15px rgba(74, 158, 255, 0.5);
   transition: all 0.2s ease;
 }
 
-.seti-minimize-modal-btn.minimized {
+.seti-root .seti-minimize-modal-btn:hover,
+.seti-minimize-modal-btn:hover {
+  background-color: rgba(40, 40, 50, 0.8);
+}
+
+.seti-minimize-modal-btn.minimized,
+.seti-root .seti-minimize-modal-btn.minimized {
   background-color: rgba(33, 150, 243, 0.9);
 }
 

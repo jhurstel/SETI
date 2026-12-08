@@ -211,7 +211,7 @@ export const INTERACTIONS = {
   CHOOSING_MEDIA_OR_MOVE: { ...choice('MEDIA_OR_MOVE'), label: () => 'Veuillez sélectionner le bonus de la carte 19.' },
   CHOOSING_OBS2_ACTION: { ...choice('ACCEPT'), label: () => 'Veuillez sélectionner le bonus de technologie Observation II.' },
   CHOOSING_OBS3_ACTION: { ...choice('ACCEPT'), label: () => 'Veuillez sélectionner le bonus de technologie Observation III.' },
-  CHOOSING_OBS4_ACTION: { ...choice('OBS4'), label: () => 'Veuillez sélectionner le bonus de technologie Observation IV.' },
+  CHOOSING_OBS4_ACTION: { ...choice('OBS4'), label: () => 'Veuillez sélectionner le bonus de technologie Observation IV.', skippable: always },
   DISCARDING_DRAWN_CARD: {
     ...choice('CARD'),
     label: s => (s.step === 'FREE_ACTION'

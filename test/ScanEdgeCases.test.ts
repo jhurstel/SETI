@@ -1,6 +1,7 @@
 import { ScanSystem } from '../src/systems/ScanSystem';
 import { createRotationState, getObjectPosition } from '../src/core/SolarSystemPosition';
-import { Game, Mission, SectorType } from '../src/core/types';
+import { Game, GamePhase, Mission, SectorType } from '../src/core/types';
+import { GameSession } from '../src/session/GameSession';
 import { createTestGame, getPlayer } from './helpers/gameFixture';
 
 const P1 = 'player_0';
@@ -104,5 +105,46 @@ describe('Scan et couverture de secteur : cas limites', () => {
       expect(ScanSystem.validateScanSectorSelection(game, P1, scan, marsSector).valid).toBe(true);
       expect(ScanSystem.validateScanSectorSelection(game, P1, scan, other).valid).toBe(false);
     });
+  });
+});
+
+describe('bonus Observation II à IV : disponibilité et renoncement', () => {
+  test('chaque option impossible donne sa raison ; possible : rien', async () => {
+    const game = await createTestGame();
+    const p = getPlayer(game, 'player_0');
+    Object.assign(p, { mediaCoverage: 0, energy: 0, cards: [], probes: [] });
+    expect(ScanSystem.observationAvailability(game, 'player_0')).toEqual({
+      obs2: 'Aucun Média à défausser', obs3: 'Aucune carte en main', obs4Probe: 'Énergie insuffisante', obs4Move: 'Aucune sonde dans le système solaire',
+    });
+    const full = await createTestGame();
+    Object.assign(getPlayer(full, 'player_0'), { mediaCoverage: 2, energy: 2 });
+    const available = ScanSystem.observationAvailability(full, 'player_0');
+    expect([available.obs2, available.obs3, available.obs4Probe]).toEqual([undefined, undefined, undefined]);
+  });
+
+  test('menu des récompenses : Observation III grisée sans carte en main, IV seulement sans énergie ni sonde', async () => {
+    const game = await createTestGame();
+    const p = getPlayer(game, 'player_0');
+    Object.assign(p, { mediaCoverage: 1, energy: 0, cards: [], probes: [] });
+    const reason = (type: 'CHOOSING_OBS2_ACTION' | 'CHOOSING_OBS3_ACTION' | 'CHOOSING_OBS4_ACTION') => ScanSystem.observationUnavailable(game, 'player_0', { type, sequenceId: 's' });
+    expect(reason('CHOOSING_OBS2_ACTION')).toBeUndefined();
+    expect(reason('CHOOSING_OBS3_ACTION')).toBe('Aucune carte en main');
+    expect(reason('CHOOSING_OBS4_ACTION')).toBe('Énergie insuffisante ; aucune sonde dans le système solaire');
+    // Une seule des deux conditions suffit
+    p.energy = 2;
+    expect(reason('CHOOSING_OBS4_ACTION')).toBeUndefined();
+    expect(ScanSystem.observationUnavailable(game, 'player_0', { type: 'SELECTING_SCAN_CARD', sequenceId: 's' })).toBeUndefined();
+  });
+
+  test("Observation IV : le joueur peut y renoncer (SKIP), sans rien gagner", async () => {
+    const game = await createTestGame();
+    game.phase = GamePhase.PLAYING;
+    game.currentPlayerIndex = 0;
+    const interaction = { type: 'CHOOSING_OBS4_ACTION' as const, sequenceId: 'seq' };
+    const before = getPlayer(game, 'player_0');
+    const res = GameSession.dispatch({ ...game, interaction }, 'player_0', { type: 'SKIP' });
+    expect(res.error).toBeUndefined();
+    expect(res.game.interaction?.type).not.toBe('CHOOSING_OBS4_ACTION');
+    expect(getPlayer(res.game, 'player_0').energy).toBe(before.energy);
   });
 });

@@ -189,7 +189,7 @@ Les cartes sont dessinées comme sur le plateau joueur, l'attribut utile en surb
 - **Carte de fin de manche** : après avoir passé, le joueur découvre la pile de la manche, sélectionne une carte puis **Choisir**.
 - **Échanger 2 cartes** (action gratuite) : 2 cartes de la main contre 1 crédit, 1 énergie ou 1 carte (le bouton **Échanger** montre la ressource gagnée) ; la touche Échap renonce à l'échange.
 - **Défausser pour des signaux** (effet de carte) : jusqu'au nombre indiqué de cartes, chacune marquant un signal dans un secteur de sa couleur (en surbrillance).
-- **Une seule carte à choisir** : quand le choix n'est pas obligatoire, un seul bouton bascule entre le renoncement (cercle barré) et la validation.
+- **Une seule carte à choisir** : quand le choix n'est pas obligatoire, un seul bouton bascule entre le renoncement (cercle barré) et la validation : cartes Exertiens (**Ne pas jouer** / **Jouer**), actions des agences (échange de Deep Sky Survey, carte préparée de Futurespan : **Annuler** / **Choisir**, **Échanger** ou **Préparer**).
 
 #### Choix du bonus
 
@@ -211,6 +211,7 @@ Une tuile par bonus possible, toutes de même taille sur une ligne. Même fenêt
 #### Confirmations
 
 - **Attention** : finir son tour ou passer alors qu'une mission peut encore être recouverte demande confirmation (**Annuler** ou **Continuer quand même**).
+- **Revenus perdus** : passer alors que vos revenus en Médias ou en Données dépasseront le maximum à la fin de la manche demande confirmation (la part perdue est annoncée, puis notée dans l'historique avec les revenus).
 - **Piste d'espèce indisponible** : quand une trace de vie est à placer et que la piste des espèces découvertes ne peut pas la recevoir (emplacements occupés, ou coût impayable), un avertissement rappelle qu'il reste les emplacements de découverte et excédentaires (triangles).
 - **Bonus perdu** : jouer une carte dont un effet ne peut pas s'appliquer (aucune sonde à retirer…) demande confirmation.
 
@@ -260,7 +261,7 @@ Ce chapitre pose une sonde sur Mars, place la trace de vie jaune gagnée et ach�
 Ce chapitre scanne le ciel, pose des signaux, couvre un secteur et gagne des données.
 
 - **R1** Scanner (action principale) coûte 1 crédit et 2 énergies : un signal dans le secteur de la Terre (ou un secteur adjacent avec Observation I), puis un signal dans le secteur de la couleur d'une carte choisie dans la rangée, qui est défaussée.
-- **R2** Après le scan, chaque technologie Observation acquise propose son bonus : Observation II, payer 1 Média pour un signal sur Mercure ; Observation III, défausser une carte pour un signal de sa couleur ; Observation IV, payer 1 énergie pour lancer une sonde, ou gagner 1 déplacement.
+- **R2** Après le scan, chaque technologie Observation acquise propose son bonus : Observation II, payer 1 Média pour un signal sur Mercure ; Observation III, défausser une carte pour un signal de sa couleur ; Observation IV, payer 1 énergie pour lancer une sonde, ou gagner 1 déplacement. Dans la fenêtre Récompenses, un bonus devenu impossible est grisé avec sa raison (Observation II sans Média, III sans carte en main, IV sans énergie ni sonde) ; chaque fenêtre d'Observation permet d'y renoncer. Annuler (↩) après ces bonus annule tout le scan.
 - **R3** Chaque secteur a une couleur (jaune, rouge, bleu, noir) et un nombre de cases ; un signal pose un marqueur et, si la case le prévoit, rapporte une **donnée** (réserve de 6 au plus).
 - **R4** Un secteur plein est résolu une seule fois, à la fin des actions en cours ; les signaux posés avant (emplacement en pointillé) comptent pour la majorité.
 - **R5** Le joueur majoritaire (en cas d'égalité, le dernier à avoir posé un marqueur, pointillé compris) reçoit la récompense du secteur : celle du premier à le couvrir, puis celle des suivants (souvent une trace de vie) ; chaque joueur présent gagne le bonus de présence.
@@ -339,7 +340,7 @@ Ce chapitre franchit un palier de score, pose un marqueur sur une tuile objectif
 
 Option de la partie (Nouvelle partie, Partie en ligne) ; sans elle, rien de ce qui suit ne s'applique.
 
-- **R1** **4 manches** : on joue les manches 2 à 5 ; piles de fin de manche pour les manches 2, 3 et 4. Tous commencent avec une couverture médiatique de 0, les PV de départ suivant l'ordre du tour.
+- **R1** **4 manches**, numérotées 1 à 4 ; piles de fin de manche pour les manches 1, 2 et 3. Tous commencent avec une couverture médiatique de 0, les PV de départ suivant l'ordre du tour.
 - **R2** **Mise en place** : chacun reçoit 2 agences, 3 cartes Démarrage rapide et 4 cartes du paquet, et garde 1 agence et 2 cartes Démarrage rapide ; les choix restent secrets jusqu'à ce que tous aient choisi (les robots choisissent aussitôt).
 - **R3** Puis, dans l'ordre du tour : les **cartes Démarrage rapide** (moitié haute, posée sans gagner les bonus : orbiteur, signaux, ou trace de vie sur l'emplacement Découverte de sa couleur du plateau Alien de droite ; moitié basse : ressources, PV, revenu glissé sous vos revenus, dont la ressource est gagnée aussitôt), les **ressources de départ de l'agence**, puis ses **réservations** (chacune donne aussitôt la ressource de la carte réservée).
 - **R4** L'**agence** remplace la carte Revenus de départ : ses revenus s'ajoutent à ceux des cartes réservées au début des manches 3, 4 et 5. Sa capacité passive s'applique toute la partie ; son **action gratuite** se joue une fois par manche, pendant votre tour, et redevient disponible avec les revenus.

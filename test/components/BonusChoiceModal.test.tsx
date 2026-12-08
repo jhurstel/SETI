@@ -40,4 +40,14 @@ describe('fenêtre Récompenses', () => {
     expect(tiles(container)).toHaveLength(2);
     expect(container.ownerDocument.body.textContent).toContain('Terminer');
   });
+
+  test('récompense devenue impossible : grisée avec sa raison, sans effet au clic', () => {
+    const onChoice = jest.fn();
+    const unavailable = (state: InteractionState) => (state.type === 'CHOOSING_OBS3_ACTION' ? 'Aucune carte en main' : undefined);
+    const { container } = render(<BonusChoiceModal interactionState={menu([false, false])} onChoice={onChoice} onFinish={() => {}} unavailable={unavailable} />);
+    const all = tiles(container);
+    expect([all[0].disabled, all[1].disabled]).toEqual([false, true]);
+    fireEvent.click(all[1]);
+    expect(onChoice).not.toHaveBeenCalled();
+  });
 });

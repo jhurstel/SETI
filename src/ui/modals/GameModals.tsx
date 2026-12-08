@@ -1,4 +1,3 @@
-import { EXPANSION_SETUP, isExpansion } from '../../core/expansion';
 import React, { useMemo, useRef, useState } from 'react';
 import { CardNameText } from '../components/GlyphIcon';
 import { GlyphCardSymbol } from '../components/GlyphCardSymbol';
@@ -14,7 +13,7 @@ import { historyTimeline } from '../../core/historyTimeline';
 import { ScoreManager } from '../../engine/ScoreManager';
 import { ResourceSystem } from '../../systems/ResourceSystem';
 import { CardSystem } from '../../systems/CardSystem';
-import { ChoiceModal, ChoiceOption, ChoiceFooterButton } from './ChoiceModal';
+import { ChoiceModal, ChoiceOption, ChoiceFooterButton, RefuseOrConfirmButton } from './ChoiceModal';
 import { HoverTooltip } from '../components/HoverTooltip';
 import { BonusIcons } from '../components/BonusIcons';
 import { interactionSymbol } from '../components/InteractionSymbol';
@@ -161,18 +160,13 @@ export const ExertienCardModal = ({ game, interactionState, onChoice }: { game: 
           ? `Vous avez ${count} marqueurs de découverte : vous pouvez jouer jusqu'à ${count} cartes Exertiens face cachée. Leur DANGER s'ajoute au vôtre (actuellement ${player.danger || 0}).`
           : `Vous pouvez jouer une de vos cartes Exertiens face cachée${cost > 0 ? `, pour ${cost} crédit` : ''}. Son DANGER s'ajoute au vôtre (actuellement ${player.danger || 0}).`}
         status={count > 1 ? `Sélectionnées : ${selectedIds.length} / ${count}` : undefined}
-        footer={selectedIds.length === 0
-          // Un seul bouton : « Ne pas jouer » tant qu'aucune carte n'est choisie, puis « Jouer »
-          ? <ChoiceFooterButton secondary onClick={() => choose([])} icon={<RefuseIcon size={20} />}>Ne pas jouer</ChoiceFooterButton>
-          : (
-            <ChoiceFooterButton onClick={() => choose(selectedIds)} disabled={!canPay}
-              icon={<>
-                <ResourceIcon kind="card" amount={selectedIds.length} size={22} />
-                {cost > 0 && <ResourceIcon kind="credit" amount={-cost * selectedIds.length} size={22} />}
-              </>}>
-              Jouer
-            </ChoiceFooterButton>
-          )}
+        // Un seul bouton : « Ne pas jouer » tant qu'aucune carte n'est choisie, puis « Jouer »
+        footer={<RefuseOrConfirmButton chosen={selectedIds.length > 0} refuseLabel="Ne pas jouer" onRefuse={() => choose([])}
+          confirmLabel="Jouer" onConfirm={() => choose(selectedIds)} confirmDisabled={!canPay}
+          confirmIcon={<>
+            <ResourceIcon kind="card" amount={selectedIds.length} size={22} />
+            {cost > 0 && <ResourceIcon kind="credit" amount={-cost * selectedIds.length} size={22} />}
+          </>} />}
         wide
       >
         {cards.map(card => (
@@ -198,16 +192,17 @@ export const MediaOrMoveModal = ({ onChoice }: { onChoice: (choice: 'MEDIA' | 'M
   </ChoiceModal>
 );
 
-export const Observation2Modal = ({ onChoice }: { onChoice: (accepted: boolean) => void }) => (
+/** Observation II : option grisée avec sa raison quand elle est impossible (ScanSystem.observationAvailability) */
+export const Observation2Modal = ({ onChoice, reason }: { onChoice: (accepted: boolean) => void, reason?: string }) => (
   <ChoiceModal title="Observation II" subtitle="Défausser un Média pour marquer un signal supplémentaire dans le secteur de Mercure ?">
-    <ChoiceOption icon={<TechTileIcon techId="observation-2" width={30} height={42} />} label="Oui" detail="−1 Média, +1 signal (Mercure)" onClick={() => onChoice(true)} />
+    <ChoiceOption icon={<TechTileIcon techId="observation-2" width={30} height={42} />} label="Oui" detail="−1 Média, +1 signal (Mercure)" onClick={() => onChoice(true)} disabled={!!reason} disabledReason={reason} />
     <ChoiceOption icon={<RefuseIcon size={26} />} label="Non" onClick={() => onChoice(false)} />
   </ChoiceModal>
 );
 
-export const Observation3Modal = ({ onChoice }: { onChoice: (accepted: boolean) => void }) => (
+export const Observation3Modal = ({ onChoice, reason }: { onChoice: (accepted: boolean) => void, reason?: string }) => (
   <ChoiceModal title="Observation III" subtitle="Défausser une carte de votre main pour marquer un signal supplémentaire ?">
-    <ChoiceOption icon={<TechTileIcon techId="observation-3" width={30} height={42} />} label="Oui" detail="une carte de la main pour son signal" onClick={() => onChoice(true)} />
+    <ChoiceOption icon={<TechTileIcon techId="observation-3" width={30} height={42} />} label="Oui" detail="une carte de la main pour son signal" onClick={() => onChoice(true)} disabled={!!reason} disabledReason={reason} />
     <ChoiceOption icon={<RefuseIcon size={26} />} label="Non" onClick={() => onChoice(false)} />
   </ChoiceModal>
 );
@@ -304,10 +299,12 @@ export const LifeTraceTrackWarning = ({ game, interactionState }: { game: Game, 
   return <ConfirmModal visible={!!warning && dismissedKey !== key} message={warning ?? ''} onConfirm={close} onCancel={close} />;
 };
 
-export const Observation4Modal = ({ onChoice, canLaunch, canMove }: { onChoice: (choice: 'PROBE' | 'MOVE') => void, canLaunch: boolean, canMove: boolean }) => (
+/** Observation IV : chaque bonus grisé avec sa raison s'il est impossible ; on peut y renoncer */
+export const Observation4Modal = ({ onChoice, onRefuse, probeReason, moveReason }: { onChoice: (choice: 'PROBE' | 'MOVE') => void, onRefuse: () => void, probeReason?: string, moveReason?: string }) => (
   <ChoiceModal title="Observation IV" subtitle="Choisissez votre bonus.">
-    <ChoiceOption icon={<ActionHexIcon kind="launch" size={26} />} label="Lancer une sonde" detail="−1 Énergie" onClick={() => onChoice('PROBE')} disabled={!canLaunch} disabledReason="Pas assez d'énergie ou limite de sondes atteinte" />
-    <ChoiceOption icon={<ResourceIcon kind="movement" amount={1} size={28} />} label="1 Déplacement" onClick={() => onChoice('MOVE')} disabled={!canMove} disabledReason="Aucune sonde dans le système solaire" />
+    <ChoiceOption icon={<ActionHexIcon kind="launch" size={26} />} label="Lancer une sonde" detail="−1 Énergie" onClick={() => onChoice('PROBE')} disabled={!!probeReason} disabledReason={probeReason} />
+    <ChoiceOption icon={<ResourceIcon kind="movement" amount={1} size={28} />} label="1 Déplacement" onClick={() => onChoice('MOVE')} disabled={!!moveReason} disabledReason={moveReason} />
+    <ChoiceOption icon={<RefuseIcon size={26} />} label="Non" onClick={onRefuse} />
   </ChoiceModal>
 );
 
@@ -319,7 +316,7 @@ const splitBonus = (bonus?: Bonus): Bonus[] => {
     : [{ [key]: value } as Bonus]));
 };
 
-export const BonusChoiceModal =({ interactionState, onChoice, onFinish }: { interactionState: InteractionState, onChoice: (idx: number) => void, onFinish: () => void }) => {
+export const BonusChoiceModal =({ interactionState, onChoice, onFinish, unavailable }: { interactionState: InteractionState, onChoice: (idx: number) => void, onFinish: () => void, unavailable?: (state: InteractionState) => string | undefined }) => {
   if (interactionState.type !== 'CHOOSING_BONUS_ACTION') return null;
   const allDone = interactionState.choices.every(c => c.done);
   return (
@@ -333,9 +330,12 @@ export const BonusChoiceModal =({ interactionState, onChoice, onFinish }: { inte
         <ChoiceOption key={`auto-${idx}`} icon={<BonusIcons bonus={gain} size={26} empty={null} />} label={ResourceSystem.formatBonus(gain).join(', ')}
           detail="Gagné automatiquement" onClick={() => {}} done />
       ))}
-      {interactionState.choices.map((choice, idx) => (
-        <ChoiceOption key={choice.id} icon={interactionSymbol(choice.state)} label={choice.label} onClick={() => onChoice(idx)} done={choice.done} />
-      ))}
+      {/* Récompense devenue impossible (Observation III sans carte en main…) : grisée, avec sa raison */}
+      {interactionState.choices.map((choice, idx) => {
+        const reason = choice.done ? undefined : unavailable?.(choice.state);
+        return <ChoiceOption key={choice.id} icon={interactionSymbol(choice.state)} label={choice.label} onClick={() => onChoice(idx)} done={choice.done}
+          disabled={!!reason} disabledReason={reason} />;
+      })}
       {/* Renoncer aux récompenses qui restent */}
       {!allDone && <ChoiceOption icon={<RefuseIcon size={26} />} label="Ne rien faire d'autre" detail="Renoncer aux récompenses restantes" onClick={onFinish} />}
     </ChoiceModal>
@@ -502,7 +502,7 @@ export const EndGameModal = ({ game, historyLog, setActiveTooltip }: { game: Gam
           {/* Titre puis résumé de la partie (barre des tours), au-dessus du séparateur */}
           <div className="seti-endgame-history-title">
             Historique de la partie
-            <HistoryProgressBar rounds={timeline} maxRounds={game.maxRounds} firstRound={isExpansion(game) ? EXPANSION_SETUP.FIRST_ROUND : 1} players={game.players} onSelect={scrollToEntry} />
+            <HistoryProgressBar rounds={timeline} maxRounds={game.maxRounds} players={game.players} onSelect={scrollToEntry} />
           </div>
           <div className="seti-endgame-history-content seti-thin-scroll" ref={historyRef}>
             <HistoryList historyLog={historyLog} game={game} setActiveTooltip={setActiveTooltip} />

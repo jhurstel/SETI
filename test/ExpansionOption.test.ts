@@ -33,13 +33,13 @@ describe("Option de l'extension Agences spatiales", () => {
     expect(a.rngState).toBe(b.rngState);
   });
 
-  test('avec option : 4 manches (2 à 5), piles 2 à 4, 4 cartes, ressources et couverture à 0', async () => {
+  test('avec option : 4 manches (1 à 4), piles 1 à 3, 4 cartes, ressources et couverture à 0', async () => {
     const game = await createExpansionGame();
     expect(isExpansion(game)).toBe(true);
     expect(game.phase).toBe(GamePhase.SETUP);
-    expect(game.currentRound).toBe(2);
-    expect(game.maxRounds).toBe(5);
-    expect(Object.keys(game.decks.roundDecks).map(Number)).toEqual([2, 3, 4]);
+    expect(game.currentRound).toBe(1);
+    expect(game.maxRounds).toBe(4);
+    expect(Object.keys(game.decks.roundDecks).map(Number)).toEqual([1, 2, 3]);
     game.players.forEach(p => {
       expect(p.cards).toHaveLength(4);
       expect([p.credits, p.energy, p.mediaCoverage, p.revenueCredits, p.revenueEnergy, p.revenueCards]).toEqual([0, 0, 0, 0, 0, 0]);

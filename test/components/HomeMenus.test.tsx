@@ -25,11 +25,10 @@ describe('barre de progression de la partie', () => {
     expect(tooltipOnHover(container)).toBe(1);
   });
 
-  test("fin de partie avec l'extension : une ligne par manche, numérotées de 2 à 5", () => {
-    const expansionRounds: TimelineRound[] = [{ ...rounds[0], round: 2 }];
-    const { container } = render(<HistoryProgressBar rounds={expansionRounds} maxRounds={5} firstRound={2} players={players} />);
+  test("fin de partie avec l'extension : une ligne par manche, numérotées de 1 à 4", () => {
+    const { container } = render(<HistoryProgressBar rounds={rounds} maxRounds={4} players={players} />);
     const labels = [...container.querySelectorAll('.seti-progress-round-label')].map(label => label.textContent);
-    expect(labels).toEqual(['Manche 2', 'Manche 3', 'Manche 4', 'Manche 5']);
+    expect(labels).toEqual(['Manche 1', 'Manche 2', 'Manche 3', 'Manche 4']);
   });
 });
 

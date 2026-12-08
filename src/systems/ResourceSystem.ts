@@ -281,6 +281,22 @@ export class ResourceSystem {
   }
 
   /**
+   * Revenus de fin de manche en Médias ou en Données qui dépasseraient le maximum (ressource déjà au plafond ou presque) :
+   * avertissement de la passe, ou null. Calculé sur la situation au moment de passer.
+   */
+  static lostRevenueWarning(game: Game, playerId: string): string | null {
+    const player = requirePlayer(game, playerId);
+    const lost = (revenue: number, current: number, max: number) => Math.max(0, Math.min(revenue, current + revenue - max));
+    const parts = [
+      { lost: lost(player.revenueMedia || 0, player.mediaCoverage, GAME_CONSTANTS.MAX_MEDIA_COVERAGE), key: 'MEDIA' },
+      { lost: lost(player.revenueData || 0, player.data, GAME_CONSTANTS.MAX_DATA), key: 'DATA' },
+    ].filter(p => p.lost > 0);
+    if (parts.length === 0) return null;
+    const what = parts.map(p => ResourceSystem.formatResource(p.lost, p.key)).join(' et ');
+    return `Vos revenus de fin de manche dépassent le maximum : ${what} ${parts.length > 1 || parts[0].lost > 1 ? 'seront perdus' : 'sera perdu'}. Passer quand même ?`;
+  }
+
+  /**
    * Gain annoncé qui serait perdu (données ou médias au maximum, rien à réserver, aucune sonde à déplacer…) :
    * message d'avertissement à confirmer par le joueur, ou null si tout le gain est utilisable.
    */

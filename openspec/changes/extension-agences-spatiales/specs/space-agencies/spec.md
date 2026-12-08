@@ -5,14 +5,14 @@ Partie avec l'extension « Agences spatiales » : déroulement en 4 manches, cho
 ## ADDED Requirements
 
 ### Requirement: Partie en 4 manches
-Avec l'extension, la partie SHALL se jouer en 4 manches, numérotées 2 à 5 ; les piles de fin de manche SHALL être préparées pour les manches 2, 3 et 4 seulement ; tous les joueurs commencent avec une couverture médiatique de 0 et les PV de départ suivent l'ordre du tour.
+Avec l'extension, la partie SHALL se jouer en 4 manches, numérotées 1 à 4 ; les piles de fin de manche SHALL être préparées pour les manches 1, 2 et 3 seulement ; tous les joueurs commencent avec une couverture médiatique de 0 et les PV de départ suivent l'ordre du tour.
 
 #### Scenario: Début de partie
 - **WHEN** une partie avec l'extension commence
 - **THEN** l'historique annonce la manche 2 sur 5 et il existe trois piles de fin de manche (2, 3 et 4)
 
 #### Scenario: Fin de partie
-- **WHEN** tous les joueurs passent pendant la manche 5
+- **WHEN** tous les joueurs passent pendant la manche 4
 - **THEN** le décompte final a lieu, après quatre manches jouées
 
 ### Requirement: Distribution de la mise en place

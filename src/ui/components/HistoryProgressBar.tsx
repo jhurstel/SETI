@@ -9,8 +9,6 @@ import './HistoryProgressBar.css';
 interface Props {
   rounds: TimelineRound[];
   maxRounds: number;
-  /** Première manche jouée (2 avec l'extension Agences spatiales : manches 2 à 5) */
-  firstRound?: number;
   players: { id: string; name: string; color: string }[];
   /** Clic sur un tour ou une manche : indice de l'entrée de l'historique (séparateur du tour ou de la manche). Absent : non cliquable */
   onSelect?: (entryIndex: number) => void;
@@ -52,9 +50,7 @@ const actionPhrase = (turn: TimelineTurn): string | undefined => {
  * à venir gardent la place des tours attendus (estimés d'après les manches terminées) : la barre montre où en est la partie.
  * Sinon (fin de partie) : une ligne par manche, les tours alignés en colonnes.
  */
-export const HistoryProgressBar: React.FC<Props> = ({ rounds, maxRounds, firstRound = 1, players, onSelect, compact, tooltips = true }) => {
-  // Nombre de manches de la partie (4 avec l'extension : 2 à 5)
-  const roundTotal = maxRounds - firstRound + 1;
+export const HistoryProgressBar: React.FC<Props> = ({ rounds, maxRounds, players, onSelect, compact, tooltips = true }) => {
   const finished = rounds.filter(r => r.complete && r.turns.length > 0);
   const expectedTurns = finished.length > 0 ? finished.reduce((sum, r) => sum + r.turns.length, 0) / finished.length : players.length * 4;
 
@@ -79,7 +75,7 @@ export const HistoryProgressBar: React.FC<Props> = ({ rounds, maxRounds, firstRo
   };
 
   if (!compact) {
-    const roundCount = Math.max(roundTotal, rounds.length, 1);
+    const roundCount = Math.max(maxRounds, rounds.length, 1);
     const columns = Math.max(players.length, ...rounds.map(r => r.turns.length));
     return (
       <div className="seti-progress-rounds">
@@ -89,7 +85,7 @@ export const HistoryProgressBar: React.FC<Props> = ({ rounds, maxRounds, firstRo
             <div key={r} className={`seti-progress-round ${round ? '' : 'future'}`}>
               {round && onSelect
                 ? <button type="button" className="seti-progress-round-label" onClick={e => { e.stopPropagation(); onSelect(round.entryIndex); }}>Manche {round.round}</button>
-                : <span className="seti-progress-round-label">Manche {round?.round ?? firstRound + r}</span>}
+                : <span className="seti-progress-round-label">Manche {round?.round ?? r + 1}</span>}
               <div className="seti-progress-round-turns" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 64px))` }}>
                 {round?.turns.map(turn => (
                   <HoverTooltip key={turn.entryIndex} content={turnTooltip(turn)} className="seti-progress-chip">
@@ -106,7 +102,7 @@ export const HistoryProgressBar: React.FC<Props> = ({ rounds, maxRounds, firstRo
 
   // Nombre de tours de chaque manche (attendus pour la manche en cours et celles à venir) : même largeur pour chaque tour
   const roundSlots = rounds.map(round => round.complete ? round.turns.length : Math.max(round.turns.length, Math.round(expectedTurns)));
-  const futureSlots = Math.max(0, roundTotal - rounds.length) * Math.round(expectedTurns);
+  const futureSlots = Math.max(0, maxRounds - rounds.length) * Math.round(expectedTurns);
   const totalSlots = roundSlots.reduce((sum, n) => sum + n, 0) + futureSlots;
   const turnWidth = totalSlots > 0 ? 100 / totalSlots : 0;
   const starts = roundSlots.map((_, r) => roundSlots.slice(0, r).reduce((sum, n) => sum + n, 0));
