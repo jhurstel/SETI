@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 import { GlyphIcon } from './components/GlyphIcon';
 import { GLYPH_SYMBOLS, glyphSetPoints } from '../core/glyphs';
 import { TranslationBoard } from './components/TranslationBoard';
@@ -148,6 +148,7 @@ const SpeciesCardArea: React.FC<{
             {row.map(card => (
                 <div key={card.id}
                     onClick={(e) => { e.stopPropagation(); onCardClick(species.id, card.id); }}
+                    data-tap-tooltip
                     onMouseEnter={(e) => handleCardHover(e, card)}
                     onMouseLeave={scheduleClose}
                     className={`seti-common-card seti-row-card alien-small-card ${isAcquiring ? 'acquiring' : 'default'}`}
@@ -250,6 +251,7 @@ const ExertienDangerTooltip: React.FC<{
                                                     const held = p.cards.some(c => c.id === card.id);
                                                     return (
                                                         <div key={card.id} className={`seti-common-card alien-danger-card ${held ? 'held' : 'played'}`}
+                                                            data-tap-tooltip
                                                             onMouseEnter={(e) => setHoveredCard({ card, rect: e.currentTarget.getBoundingClientRect() })}
                                                             onMouseLeave={() => setHoveredCard(null)}
                                                         >
@@ -387,11 +389,12 @@ const AlienBoardUIView: React.FC<AlienBoardUIProps> = ({ game, boardIndex, inter
         }
     };
 
-    // Infobulle où la souris peut entrer (cartes Alien de la rangée) : le plateau reste ouvert tant qu'elle est affichée
-    const pinningTooltip = (tooltip: ActiveTooltip | null) => {
+    // Cartes de la rangée de l'espèce : leur infobulle, où la souris peut entrer (pointerEvents 'auto'), garde le plateau
+    // ouvert tant qu'elle est affichée ; elle sort du plateau, qui se replierait sinon en quittant le survol
+    const setCardTooltip = useCallback((tooltip: ActiveTooltip | null) => {
         setIsPinnedTooltipOpen(tooltip?.pointerEvents === 'auto');
         setActiveTooltip(tooltip);
-    };
+    }, [setActiveTooltip]);
 
     if (!board) return null;
 
@@ -844,7 +847,7 @@ const AlienBoardUIView: React.FC<AlienBoardUIProps> = ({ game, boardIndex, inter
                             species={species}
                             interactionState={interactionState}
                             onCardClick={onSpeciesCardClick}
-                            setActiveTooltip={pinningTooltip}
+                            setActiveTooltip={setCardTooltip}
                         />
                     )}
                     {revealed && species?.amoeba && <AmoebaBoard state={species.amoeba} />}

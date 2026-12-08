@@ -164,7 +164,7 @@ export const ExertienCardModal = ({ game, interactionState, onChoice }: { game: 
         footer={<RefuseOrConfirmButton chosen={selectedIds.length > 0} refuseLabel="Ne pas jouer" onRefuse={() => choose([])}
           confirmLabel="Jouer" onConfirm={() => choose(selectedIds)} confirmDisabled={!canPay}
           confirmIcon={<>
-            <ResourceIcon kind="card" amount={selectedIds.length} size={22} />
+            <ResourceIcon kind="anyCard" amount={selectedIds.length} size={22} />
             {cost > 0 && <ResourceIcon kind="credit" amount={-cost * selectedIds.length} size={22} />}
           </>} />}
         wide

@@ -249,10 +249,17 @@ const CometSvgBase: React.FC<{ length: number }> = ({ length }) => {
           <stop offset="100%" stopColor="#8fd2ff" stopOpacity={0} />
         </radialGradient>
       </defs>
-      {/* Queue de poussière, élargie et légèrement courbée */}
-      <path d={`M${h} -2.5 Q${h * 0.1} ${-w * 0.55} ${-h} ${-w} L${-h} ${w * 0.15} Q${h * 0.1} 1.5 ${h} 2.5 Z`} fill={`url(#dust-${uid})`} filter={`url(#soft-${uid})`} />
-      {/* Queue d'ions, fine et rectiligne */}
-      <path d={`M${h} -0.8 L${-h - 2} ${w * 0.45} L${-h - 2} ${w * 0.45 + 1.8} L${h} 0.8 Z`} fill={`url(#ion-${uid})`} filter={`url(#soft-${uid})`} />
+      {/* Queues animées (classes de SolarSystemBoardUI.css) : chaque groupe animé a son origine sur le noyau */}
+      <g transform={`translate(${h} 0)`}>
+        {/* Queue de poussière, élargie et légèrement courbée */}
+        <g className="seti-comet-tail-dust">
+          <path transform={`translate(${-h} 0)`} d={`M${h} -2.5 Q${h * 0.1} ${-w * 0.55} ${-h} ${-w} L${-h} ${w * 0.15} Q${h * 0.1} 1.5 ${h} 2.5 Z`} fill={`url(#dust-${uid})`} filter={`url(#soft-${uid})`} />
+        </g>
+        {/* Queue d'ions, fine et rectiligne */}
+        <g className="seti-comet-tail-ion">
+          <path transform={`translate(${-h} 0)`} d={`M${h} -0.8 L${-h - 2} ${w * 0.45} L${-h - 2} ${w * 0.45 + 1.8} L${h} 0.8 Z`} fill={`url(#ion-${uid})`} filter={`url(#soft-${uid})`} />
+        </g>
+      </g>
       <circle cx={h} r={6.5} fill={`url(#coma-${uid})`} />
       <circle cx={h} r={2.2} fill="#fff" />
     </svg>
@@ -300,8 +307,11 @@ const AsteroidFieldSvgBase: React.FC<{ width: number; height: number; count: num
       {dust.map((p, i) => <circle key={`d${i}`} cx={p.x} cy={p.y} r={p.r} fill="#9c8f80" opacity={0.6} />)}
       {rocks.map((p, i) => (
         <g key={i} transform={`translate(${p.x} ${p.y})`}>
-          <path d={rockPath(p.r, seed + i * 13, p.rot)} fill={`url(#rock-${uid})`} stroke="rgba(0, 0, 0, 0.5)" strokeWidth={0.4} />
-          <circle cx={p.r * 0.2} cy={p.r * 0.15} r={p.r * 0.22} fill="rgba(30, 25, 20, 0.45)" />
+          {/* Dérive lente (SolarSystemBoardUI.css), sur un rythme propre à chaque rocher ; sens alterné */}
+          <g className="seti-asteroid-drift" style={{ animationDuration: `${7 + seeded(seed + i + 600) * 6}s`, animationDelay: `${-seeded(seed + i + 700) * 10}s`, animationDirection: i % 2 ? 'reverse' : 'normal' }}>
+            <path d={rockPath(p.r, seed + i * 13, p.rot)} fill={`url(#rock-${uid})`} stroke="rgba(0, 0, 0, 0.5)" strokeWidth={0.4} />
+            <circle cx={p.r * 0.2} cy={p.r * 0.15} r={p.r * 0.22} fill="rgba(30, 25, 20, 0.45)" />
+          </g>
         </g>
       ))}
     </svg>
@@ -365,15 +375,16 @@ const OumuamuaSvgBase: React.FC<{ width: number; height: number }> = ({ width, h
   );
 };
 
+/** Granulation du Soleil : petites cellules claires réparties de façon stable (calculées une fois) */
+const SUN_GRAINS = Array.from({ length: 70 }, (_, i) => {
+  const a = seeded(i + 1) * Math.PI * 2;
+  const d = Math.sqrt(seeded(i + 101)) * 44;
+  return { x: Math.cos(a) * d, y: Math.sin(a) * d, r: 1.6 + seeded(i + 201) * 2.4 };
+});
+
 /** Soleil : photosphère granuleuse assombrie au bord, facules, protubérances et couronne diffuse */
 const SunSvgBase: React.FC = () => {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
-  // Granulation : petites cellules claires réparties de façon stable
-  const grains = Array.from({ length: 70 }, (_, i) => {
-    const a = seeded(i + 1) * Math.PI * 2;
-    const d = Math.sqrt(seeded(i + 101)) * 44;
-    return { x: Math.cos(a) * d, y: Math.sin(a) * d, r: 1.6 + seeded(i + 201) * 2.4 };
-  });
   // Protubérances : arcs lumineux au bord du disque
   const prominences = [20, 140, 255];
   return (
@@ -398,17 +409,20 @@ const SunSvgBase: React.FC = () => {
       </defs>
       {/* Couronne */}
       <circle r={96} fill={`url(#sun-corona-${uid})`} />
-      {prominences.map(deg => (
-        <g key={deg} transform={`rotate(${deg})`}>
-          <path d="M-6 -45 Q0 -60 6 -45" fill="none" stroke="#ff8a3d" strokeWidth={2.5} opacity={0.75} filter={`url(#sun-blur-${uid})`} />
-        </g>
-      ))}
+      {/* Un seul flou par groupe, pas un par élément (75 auparavant) : le zoom du navigateur redessine chaque filtre */}
+      <g filter={`url(#sun-blur-${uid})`}>
+        {prominences.map(deg => (
+          <path key={deg} transform={`rotate(${deg})`} d="M-6 -45 Q0 -60 6 -45" fill="none" stroke="#ff8a3d" strokeWidth={2.5} opacity={0.75} />
+        ))}
+      </g>
       <circle r={46} fill={`url(#sun-disk-${uid})`} />
       <g clipPath={`url(#sun-clip-${uid})`}>
-        {grains.map((g, i) => <circle key={i} cx={g.x} cy={g.y} r={g.r} fill="#fff4c2" opacity={0.18} filter={`url(#sun-blur-${uid})`} />)}
-        {/* Facules */}
-        <ellipse cx={-16} cy={14} rx={9} ry={4} fill="#fff6d0" opacity={0.35} filter={`url(#sun-blur-${uid})`} />
-        <ellipse cx={15} cy={-12} rx={7} ry={3} fill="#fff6d0" opacity={0.25} filter={`url(#sun-blur-${uid})`} />
+        <g filter={`url(#sun-blur-${uid})`}>
+          {SUN_GRAINS.map((g, i) => <circle key={i} cx={g.x} cy={g.y} r={g.r} fill="#fff4c2" opacity={0.18} />)}
+          {/* Facules */}
+          <ellipse cx={-16} cy={14} rx={9} ry={4} fill="#fff6d0" opacity={0.35} />
+          <ellipse cx={15} cy={-12} rx={7} ry={3} fill="#fff6d0" opacity={0.25} />
+        </g>
       </g>
     </svg>
   );

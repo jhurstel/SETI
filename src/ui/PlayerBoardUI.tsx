@@ -4,6 +4,7 @@ import type { Command } from '../session/commands';
 import { isExpansion } from '../core/expansion';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Bonus, Game, GamePhase, QuickStartCard, ActionType, GAME_CONSTANTS, Card, Mission, InteractionState, CardType } from '../core/types';
+import { createPortal } from 'react-dom';
 import { CardSystem } from '../systems/CardSystem';
 import { PlayerComputer } from './components/PlayerComputer';
 import { HandCard } from './components/HandCard';
@@ -22,6 +23,7 @@ import { AgencySystem } from '../systems/AgencySystem';
 import { ExplorationTrack, ObservationTrack } from './player/PlayerTracks';
 import './PlayerBoardUI.css';
 import { useSpeciesMask } from './speciesMask';
+import { MOBILE_LAYOUT_QUERY, useMediaQuery } from './hooks/useMediaQuery';
 
 /** Revenus de départ du jeu de base (carte Revenus de départ) et revenus vides (extension, avant la mise en place) */
 const BASE_START_REVENUE: Bonus = { credits: GAME_CONSTANTS.INITIAL_REVENUE_CREDITS, energy: GAME_CONSTANTS.INITIAL_REVENUE_ENERGY, card: GAME_CONSTANTS.INITIAL_REVENUE_CARDS };
@@ -56,9 +58,14 @@ interface PlayerBoardUIProps {
   highlightPlayableCards?: boolean;
   /** Commandes de l'agence (extension) : action gratuite, tuiles Xenolab, carte préparée */
   onAgencyCommand?: (command: Command) => void;
+  /** Mobile : zone sous le système solaire où s'affichent les actions et la main (jouables sans changer d'écran) */
+  mobileDock?: HTMLElement | null;
 }
 
-const PlayerBoardUIView: React.FC<PlayerBoardUIProps> = ({ game, playerId, interactionState, onViewPlayer, onAction, onCardClick, onDiscardCardAction, onPlayCard, onBuyCardAction, onTradeCardAction, onTransferData, onComputerSlotSelect, onNextPlayer, onDirectTradeAction, setActiveTooltip, onSettingsClick, onDocumentationClick, onMissionClick, onConfirmAction, highlightPlayableCards = false, remoteHumanIds = [], tutorialBlock, onAgencyCommand }) => {
+const PlayerBoardUIView: React.FC<PlayerBoardUIProps> = ({ game, playerId, interactionState, onViewPlayer, onAction, onCardClick, onDiscardCardAction, onPlayCard, onBuyCardAction, onTradeCardAction, onTransferData, onComputerSlotSelect, onNextPlayer, onDirectTradeAction, setActiveTooltip, onSettingsClick, onDocumentationClick, onMissionClick, onConfirmAction, highlightPlayableCards = false, remoteHumanIds = [], tutorialBlock, onAgencyCommand, mobileDock = null }) => {
+  const isMobile = useMediaQuery(MOBILE_LAYOUT_QUERY);
+  // Mobile : actions et main sous le système solaire (portail), plus dans le plateau joueur
+  const dock = isMobile ? mobileDock : null;
   // Cartes d'une espèce masquée (chapitre « Traces de vie et espèces ») : montrées de dos
   const speciesMaskValue = useSpeciesMask();
   // Symbole d'espèce au dos d'une carte Alien, sauf pour l'espèce masquée par le chapitre du tutoriel
@@ -262,6 +269,44 @@ const PlayerBoardUIView: React.FC<PlayerBoardUIProps> = ({ game, playerId, inter
   const showHandModal = handSnapshot !== null && handSnapshot.playerId === currentPlayer.id && handCards.length > 0
     && handSnapshot.ids.every(id => handIdSet.has(id));
 
+  // Ressources et revenus (actions gratuites dans leurs infobulles) : dans le plateau, ou sous le système solaire sur mobile
+  const resourcesSection = (
+    <PlayerResources player={currentPlayer} expansion={isExpansion(game)} startRevenue={startRevenue} tuckedQuickStarts={tuckedQuickStarts} handCount={handCards.length} isRobot={isRobot} isCurrentTurn={isCurrentTurn}
+      isInteractiveMode={isInteractiveMode} onDirectTradeAction={onDirectTradeAction} onTradeCardAction={onTradeCardAction}
+      onBuyCardAction={onBuyCardAction} setActiveTooltip={setActiveTooltip} showInteractiveTooltip={showInteractiveTooltip}
+      scheduleTooltipClose={scheduleTooltipClose} />
+  );
+
+  // Les 8 actions principales en hexagones, puis la fin du tour dans son propre cadre (dans le plateau, ou sous le système solaire sur mobile)
+  const actionsSection = !isRobot && (
+    <PlayerActions game={game} playerId={currentPlayer.id} interactionState={interactionState} isInteractiveMode={isInteractiveMode}
+      onAction={onAction} onNextPlayer={onNextPlayer} handleTooltipHover={handleTooltipHover} handleTooltipLeave={handleTooltipLeave}
+      tutorialBlock={tutorialBlock} />
+  );
+
+  // Main (cartes réduites, bouton « main en grand ») : dans le plateau, ou sous le système solaire sur mobile
+  const handSection = (
+    <div className="seti-player-section" data-tutorial="hand">
+      {/* Main en grand, dans une fenêtre (bouton dans le coin de la section) */}
+      <div className="seti-hand-expand-corner">
+        <button className="seti-hand-expand-btn" aria-label="Voir la main en grand" aria-disabled={handCards.length === 0}
+          onClick={() => { if (handCards.length > 0) setHandSnapshot({ playerId: currentPlayer.id, ids: handCards.map(c => c.id) }); }}
+          onMouseEnter={e => handleTooltipHover(e, <SlotTooltip status="Voir la main en grand" statusColor="#9fb2da" note={handCards.length > 0 ? 'Les cartes en grande taille, avec leurs boutons' : 'Aucune carte en main'} />)}
+          onMouseLeave={handleTooltipLeave}>
+          <ExpandIcon size={14} />
+        </button>
+      </div>
+      <div className="seti-player-list seti-cards-list seti-thin-scroll" ref={cardsListRef}>
+        {handContent}
+      </div>
+    </div>
+  );
+
+  // Ressources et actions, dans le cadre de l'agence avec l'extension
+  const statsSection = currentPlayer.agency && onAgencyCommand
+    ? <PlayerAgency game={game} player={currentPlayer} canAct={!isRobot && isCurrentTurn && interactionState.type === 'IDLE'} onCommand={onAgencyCommand}>{resourcesSection}{actionsSection}</PlayerAgency>
+    : <>{resourcesSection}{actionsSection}</>;
+
   return (
     <div className="seti-player-board-container">
       {/* Onglets des joueurs */}
@@ -276,29 +321,10 @@ const PlayerBoardUIView: React.FC<PlayerBoardUIProps> = ({ game, playerId, inter
           {/* Sections Ressources (tuiles symbole + valeur, revenus) et Actions (actions principales, fin du tour) */}
           {/* Ressources, puis les 8 actions principales en hexagones et la fin du tour dans son propre cadre ; avec
               l'extension, dans le cadre de l'agence (son nom, sa face en infobulle), suivies de la ligne de ses missions et
-              actions gratuites */}
-          {(() => {
-            const content = (
-              <>
-                <PlayerResources player={currentPlayer} expansion={isExpansion(game)} startRevenue={startRevenue} tuckedQuickStarts={tuckedQuickStarts} handCount={handCards.length} isRobot={isRobot} isCurrentTurn={isCurrentTurn}
-                  isInteractiveMode={isInteractiveMode} onDirectTradeAction={onDirectTradeAction} onTradeCardAction={onTradeCardAction}
-                  onBuyCardAction={onBuyCardAction} setActiveTooltip={setActiveTooltip} showInteractiveTooltip={showInteractiveTooltip}
-                  scheduleTooltipClose={scheduleTooltipClose} />
-                {!isRobot && (
-                  <PlayerActions game={game} playerId={currentPlayer.id} interactionState={interactionState} isInteractiveMode={isInteractiveMode}
-                    onAction={onAction} onNextPlayer={onNextPlayer} handleTooltipHover={handleTooltipHover} handleTooltipLeave={handleTooltipLeave}
-                    tutorialBlock={tutorialBlock} />
-                )}
-              </>
-            );
-            return (
-              <div className="seti-stats-bar">
-                {currentPlayer.agency && onAgencyCommand
-                  ? <PlayerAgency game={game} player={currentPlayer} canAct={!isRobot && isCurrentTurn && interactionState.type === 'IDLE'} onCommand={onAgencyCommand}>{content}</PlayerAgency>
-                  : content}
-              </div>
-            );
-          })()}
+              actions gratuites (sous le système solaire sur mobile) */}
+          <div className="seti-stats-bar">
+            {!dock && statsSection}
+          </div>
 
           {/* Exploration et Observation sur une ligne (l'une sous l'autre si le plateau est trop étroit) */}
           <div className="seti-player-row">
@@ -336,21 +362,7 @@ const PlayerBoardUIView: React.FC<PlayerBoardUIProps> = ({ game, playerId, inter
             </div>
           </div>
 
-          {/* Main (cartes réduites, bouton « main en grand ») */}
-          <div className="seti-player-section" data-tutorial="hand">
-            {/* Main en grand, dans une fenêtre (bouton dans le coin de la section) */}
-            <div className="seti-hand-expand-corner">
-              <button className="seti-hand-expand-btn" aria-label="Voir la main en grand" aria-disabled={handCards.length === 0}
-                onClick={() => { if (handCards.length > 0) setHandSnapshot({ playerId: currentPlayer.id, ids: handCards.map(c => c.id) }); }}
-                onMouseEnter={e => handleTooltipHover(e, <SlotTooltip status="Voir la main en grand" statusColor="#9fb2da" note={handCards.length > 0 ? 'Les cartes en grande taille, avec leurs boutons' : 'Aucune carte en main'} />)}
-                onMouseLeave={handleTooltipLeave}>
-                <ExpandIcon size={14} />
-              </button>
-            </div>
-            <div className="seti-player-list seti-cards-list seti-thin-scroll" ref={cardsListRef}>
-              {handContent}
-            </div>
-          </div>
+          {!dock && handSection}
 
           {/* Missions */}
           <div className="seti-player-section" data-tutorial="missions">
@@ -420,6 +432,8 @@ const PlayerBoardUIView: React.FC<PlayerBoardUIProps> = ({ game, playerId, inter
 
         </div>
       </div>
+      {/* Mobile : ressources, actions puis main, sous le système solaire */}
+      {dock && createPortal(<>{statsSection}{handSection}</>, dock)}
       {showHandModal && (
         <HandModal title={currentPlayer.id === viewerId ? 'Votre main' : `Main de ${currentPlayer.name}`} onClose={closeHandModal}>
           {handContent}

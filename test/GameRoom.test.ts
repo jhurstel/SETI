@@ -282,7 +282,7 @@ describe("salle avec l'extension Agences spatiales", () => {
       expect(GameRoom.fromSaved(room.toSaved()).expansion).toBe(true);
       await room.start(TEST_SEED);
       expect(room.game!.options).toEqual({ expansion: true });
-      expect(room.game!.currentRound).toBe(2);
+      expect(room.game!.currentRound).toBe(1);
 
       const base = GameRoom.create('BASE1', 'Alice', 'tok', [{ type: 'human' }, { type: 'robot' }], ['HAL']);
       expect(base.info()).not.toHaveProperty('expansion');

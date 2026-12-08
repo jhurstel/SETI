@@ -59,7 +59,7 @@
   border: 1px solid #4a9eff;
   border-radius: 6px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
-  font-size: 0.85rem;
+  font-size: 0.75rem;
   font-weight: bold;
   /* Sous le voile des fenêtres de choix : grisé comme le reste tant que la fenêtre est ouverte */
   pointer-events: none;
@@ -571,4 +571,76 @@ box-shadow: 0 0 15px rgba(74, 158, 255, 0.5);
 @keyframes seti-anomaly-spin {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
+}
+
+/* Mobile : actions et main du plateau joueur sous le système solaire (PlayerBoardUI, portail), pour jouer sans changer
+   d'écran ; le système solaire prend la hauteur qui reste. Ailleurs, la zone est vide et masquée. */
+.seti-mobile-dock {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .seti-mobile-dock {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  .seti-mobile-dock:empty {
+    display: none;
+  }
+
+  .seti-mobile-dock .seti-player-section {
+    padding: 4px 6px;
+  }
+
+  /* Plateaux repliés dans les coins (objectifs, technologies, rangée, planètes, historique, Alien) : un peu plus petits */
+  .seti-right-board .seti-icon-panel.collapsed {
+    zoom: 0.8;
+  }
+
+  /* Icônes à 10 px du bord du plateau, comme l'historique et les plateaux Alien (conteneur décalé de -5 px) */
+  .seti-side-panels-container {
+    padding: 15px;
+  }
+}
+
+/* Mobile : pas de bouton « main en grand » sous le système solaire (la main y est déjà à la largeur de l'écran) */
+@media (max-width: 600px) {
+  .seti-mobile-dock .seti-hand-expand-btn {
+    display: none;
+  }
+}
+
+/* Mobile : un message encore trop long pour la largeur de l'écran (erreur du moteur, nom de joueur long) passe sur
+   deux lignes au lieu d'être coupé ; la barre grandit d'autant */
+@media (max-width: 600px) {
+  .seti-toast-bar {
+    flex: 0 0 auto;
+    min-height: 30px;
+  }
+
+  .seti-root-inner .seti-toast {
+    white-space: normal;
+    text-overflow: clip;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    padding: 3px 8px;
+    line-height: 1.25;
+  }
+
+  .seti-right-panel.seti-waiting .seti-toast {
+    display: flex;
+  }
+}
+
+/* Mobile : pas de titre (Ressources, Actions, Main) sous le système solaire, la place va aux plateaux */
+@media (max-width: 600px) {
+  .seti-mobile-dock .seti-player-section-title {
+    display: none;
+  }
 }

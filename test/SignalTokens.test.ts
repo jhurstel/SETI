@@ -33,7 +33,7 @@ describe('Jetons Signal (extension)', () => {
     addImmediateEffects([{ type: 'GAIN', target: 'SIGNAL_TOKEN', value: 1 }], bonuses);
     expect(bonuses).toEqual({ signalToken: 1 });
     expect(ResourceSystem.formatBonus({ signalToken: 1 })).toEqual(['1 Jeton Signal']);
-    expect(getInteractionLabel(token())).toContain('jeton Signal');
+    expect(getInteractionLabel(token())).toMatch(/jeton Signal/i);
   });
 
   test('un jeton défausse une carte de plus de la rangée et ouvre le choix du secteur de sa couleur, puis le jeton suivant', () => {

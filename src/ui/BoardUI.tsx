@@ -110,6 +110,8 @@ export const BoardUI: React.FC = () => {
   const [toast, setToast] = useState<{ message: string; visible: boolean } | null>(null);
   /** Étape d'un choix tenu par l'interface (fenêtre d'une action d'agence) : remplace le message du bandeau */
   const localChoice = useLocalChoice();
+  // Zone sous le système solaire où le plateau joueur affiche ses actions et sa main sur mobile
+  const [mobileDock, setMobileDock] = useState<HTMLDivElement | null>(null);
   const showMessage = useCallback((message: string) => setToast({ message, visible: true }), []);
   // Espèces débloquées pour la première fois dans une partie locale : la bande de leur découverte (fin du tour) propose
   // leur chapitre du tutoriel (ouvert par startChapter, défini plus bas)
@@ -163,9 +165,9 @@ export const BoardUI: React.FC = () => {
     if (interactionState.type === 'IDLE') {
       // (tour d'un autre joueur : le message d'attente remplace celui-ci à l'affichage)
       if (game?.players[game.currentPlayerIndex].hasPerformedMainAction) {
-        setToast({ message: 'Action principale effectuée. Veuillez effectuer une action gratuite ou passer au prochain joueur.', visible: true });
+        setToast({ message: 'Action faite : action gratuite ou fin du tour.', visible: true });
       } else {
-        setToast({ message: "Veuillez sélectionner une action gratuite ou votre action principale.", visible: true });
+        setToast({ message: 'Choisissez une action principale ou gratuite.', visible: true });
       }
     } else {
       setToast({ message: getInteractionLabel(interactionState), visible: true });
@@ -282,11 +284,13 @@ export const BoardUI: React.FC = () => {
 
   const checkBonusAndConfirm = useCallback((bonus: Bonus, onConfirm: () => void, cardId: string | null = null): boolean => {
     if (!game) return false;
-    const warning = ResourceSystem.lostBonusWarning(game, game.players[game.currentPlayerIndex].id, bonus);
+    // Joueur qui reçoit le gain : celui de l'interaction (mission déclenchée hors de son tour…), sinon le joueur actif
+    const receiver = game.players.find(p => p.id === interactionState.playerId) ?? game.players[game.currentPlayerIndex];
+    const warning = ResourceSystem.lostBonusWarning(game, receiver.id, bonus);
     if (!warning) return false;
     setConfirmModalState({ visible: true, cardId, message: warning, onConfirm });
     return true;
-  }, [game]);
+  }, [game, interactionState.playerId]);
 
   // --- Annulation ---
 
@@ -311,7 +315,7 @@ export const BoardUI: React.FC = () => {
       return;
     }
     showNotifications(result.notifications);
-    if (step.step.kind === 'END_TURN_DONE') setToast({ message: "Au tour du joueur suivant. Patientez...", visible: true });
+    if (step.step.kind === 'END_TURN_DONE') setToast({ message: 'Au tour du joueur suivant…', visible: true });
   });
 
   // --- Tour ---
@@ -324,13 +328,13 @@ export const BoardUI: React.FC = () => {
 
   const handleNextPlayer = async () => {
     if (!game || !GameSession.canEndTurn(game)) {
-      setToast({ message: "Terminez d'abord l'action en cours avant de finir votre tour.", visible: true });
+      setToast({ message: "Terminez d'abord l'action en cours.", visible: true });
       return;
     }
     const before = game.currentPlayerIndex;
     const endTurn = async () => {
       if (await run({ type: 'END_TURN' }) && gameRef.current?.currentPlayerIndex !== before) {
-        setToast({ message: "Au tour du joueur suivant. Patientez...", visible: true });
+        setToast({ message: 'Au tour du joueur suivant…', visible: true });
       }
     };
     // Objectifs de mission à valider, 2e palier Exertien atteint sans crédit pour y jouer sa carte : confirmation
@@ -426,15 +430,15 @@ export const BoardUI: React.FC = () => {
         break;
       case ActionType.ORBIT:
         setActionFocus('orbit');
-        setToast({ message: "Veuillez sélectionner un emplacement d'orbite sur une planète.", visible: true });
+        setToast({ message: "Choisissez un emplacement d'orbite.", visible: true });
         break;
       case ActionType.LAND:
         setActionFocus('land');
-        setToast({ message: "Veuillez sélectionner un emplacement d'atterrissage sur une planète.", visible: true });
+        setToast({ message: "Choisissez un emplacement d'atterrissage.", visible: true });
         break;
       case ActionType.PLAY_CARD:
         setActionFocus('card');
-        setToast({ message: "Veuillez sélectionner une carte.", visible: true });
+        setToast({ message: 'Choisissez une carte.', visible: true });
         break;
       case ActionType.RESEARCH_TECH:
         run({ type: 'RESEARCH_TECH' });
@@ -468,7 +472,7 @@ export const BoardUI: React.FC = () => {
             message: `${reminder}Passer définitivement ? Vous ne pourrez plus agir avant la prochaine manche. Vous avez ${handSize} cartes en main : vous devrez en défausser ${toDiscard} pour n'en garder que ${GAME_CONSTANTS.HAND_SIZE_AFTER_PASS}.`,
             onConfirm: () => {
               setLocalMode({ type: 'DISCARDING_CARD', count: toDiscard, selectedCards: [] });
-              setToast({ message: `Veuillez défausser pour ne garder que ${GAME_CONSTANTS.HAND_SIZE_AFTER_PASS} cartes en main.`, visible: true });
+              setToast({ message: `Défaussez jusqu'à ${GAME_CONSTANTS.HAND_SIZE_AFTER_PASS} cartes en main.`, visible: true });
             }
           });
           return;
@@ -546,7 +550,7 @@ export const BoardUI: React.FC = () => {
     }
     const moving = gameRef.current?.interaction;
     if (moving?.type === 'MOVING_PROBE') {
-      setToast({ message: `Encore ${moving.count} déplacement${moving.count > 1 ? 's' : ''} gratuit${moving.count > 1 ? 's' : ''}. Sélectionnez une sonde à déplacer.`, visible: true });
+      setToast({ message: `${moving.count} déplacement${moving.count > 1 ? 's' : ''} gratuit${moving.count > 1 ? 's' : ''} : choisissez une sonde.`, visible: true });
     }
   };
 
@@ -561,7 +565,12 @@ export const BoardUI: React.FC = () => {
     if (interactionState.type === 'SELECTING_SCAN_CARD') {
       if (cardId) choose({ kind: 'CARD', cardId });
     } else if (interactionState.type === 'ACQUIRING_CARD') {
-      choose({ kind: 'CARD', cardId });
+      const pick = () => { choose({ kind: 'CARD', cardId }); };
+      // Carte révélée dont on gagne l'action gratuite (donnée, média…) : avertissement si le gain serait perdu
+      const card = interactionState.triggerFreeAction && cardId ? game?.decks.cardRow.find(c => c.id === cardId) : undefined;
+      const gain = card ? CardSystem.freeActionGain(card.freeAction) : undefined;
+      if (gain && checkBonusAndConfirm(gain, pick)) return;
+      pick();
     }
   };
 
@@ -580,7 +589,12 @@ export const BoardUI: React.FC = () => {
   };
 
   const handlePlaceLifeTrace = (boardIndex: number, color: LifeTraceType, slotType: LifeTraceLocation, slotIndex?: number) => {
-    if (interactionState.type === 'PLACING_LIFE_TRACE') choose({ kind: 'LIFE_TRACE', boardIndex, color, slotType, slotIndex });
+    if (interactionState.type !== 'PLACING_LIFE_TRACE' || !game) return;
+    const place = () => { choose({ kind: 'LIFE_TRACE', boardIndex, color, slotType, slotIndex }); };
+    // Emplacement dont le bonus serait perdu en partie (donnée de la piste bleue des Exertiens au maximum…)
+    const bonus = SpeciesSystem.lifeTraceSlotBonus(game, boardIndex, color, slotType, slotIndex);
+    if (bonus && checkBonusAndConfirm(bonus, place)) return;
+    place();
   };
 
   const handleSpeciesCardClick = (speciesId: string, cardId: string) => {
@@ -588,7 +602,11 @@ export const BoardUI: React.FC = () => {
   };
 
   const handleCentaurienRewardClick = (tokenIndex: number) => {
-    if (interactionState.type === 'CHOOSING_CENTAURIEN_REWARD') choose({ kind: 'CENTAURIEN', tokenIndex });
+    if (interactionState.type !== 'CHOOSING_CENTAURIEN_REWARD' || !game) return;
+    const claim = () => { choose({ kind: 'CENTAURIEN', tokenIndex }); };
+    const bonus = SpeciesSystem.centaurienRewardBonus(game, tokenIndex);
+    if (bonus && checkBonusAndConfirm(bonus, claim)) return;
+    claim();
   };
 
   /** Cartes Exertiens jouées (une par marqueur de découverte) : un choix par carte, aucune pour renoncer */
@@ -607,12 +625,31 @@ export const BoardUI: React.FC = () => {
     }
   };
 
+  /**
+   * Validation d'un objectif de mission (clic sur le cercle, fenêtre d'une mission déclenchée, menu des actions bonus) :
+   * avertissement si sa récompense serait perdue en partie (données ou médias au maximum…)
+   */
+  const confirmMissionReward = (missionId: string, requirementId: string, onConfirm: () => void) => {
+    if (!game) return;
+    const bonus = CardSystem.missionRequirementBonus(game, actingPlayer(game).id, missionId, requirementId);
+    if (bonus && checkBonusAndConfirm(bonus, onConfirm)) return;
+    onConfirm();
+  };
+
   const handleMissionRequirementChoice = (missionId?: string, requirementId?: string) => {
-    if (interactionState.type === 'CHOOSING_MISSION_REQUIREMENT') choose({ kind: 'MISSION', missionId, requirementId });
+    if (interactionState.type !== 'CHOOSING_MISSION_REQUIREMENT') return;
+    const pick = () => { choose({ kind: 'MISSION', missionId, requirementId }); };
+    // Sans mission choisie : le joueur renonce, rien à perdre
+    if (missionId && requirementId) confirmMissionReward(missionId, requirementId, pick);
+    else pick();
   };
 
   const handleMenuChoice = (index: number) => {
-    if (interactionState.type === 'CHOOSING_BONUS_ACTION') choose({ kind: 'MENU', index });
+    if (interactionState.type !== 'CHOOSING_BONUS_ACTION') return;
+    const pick = () => { choose({ kind: 'MENU', index }); };
+    const state = interactionState.choices[index]?.state;
+    if (state?.type === 'CLAIMING_MISSION_REQUIREMENT') confirmMissionReward(state.missionId, state.requirementId, pick);
+    else pick();
   };
 
   // --- Actions gratuites ---
@@ -639,7 +676,7 @@ export const BoardUI: React.FC = () => {
   };
 
   const handleMissionClick = (missionId: string, requirementId: string) => {
-    run({ type: 'CLAIM_MISSION', missionId, requirementId });
+    confirmMissionReward(missionId, requirementId, () => { run({ type: 'CLAIM_MISSION', missionId, requirementId }); });
   };
 
   // Partie chargée ou nouvelle partie (locale : on quitte la partie en ligne, qui reste reprenable)
@@ -888,7 +925,7 @@ export const BoardUI: React.FC = () => {
           onConfirm={(cardId) => choose({ kind: 'CARD', cardId })}
           currentRound={interactionState.round}
           confirmLabel="Choisir"
-          confirmIcon={<ResourceIcon kind="card" amount={1} size={22} />}
+          confirmIcon={<ResourceIcon kind="anyCard" amount={1} size={22} />}
         />
       )}
 
@@ -1188,6 +1225,7 @@ export const BoardUI: React.FC = () => {
               onConfirmAction={h.confirmAction}
               tutorialBlock={tutorial.block}
               onAgencyCommand={h.handleAgencyCommand}
+              mobileDock={mobileDock}
             />
           </div>
         </div>
@@ -1290,6 +1328,8 @@ export const BoardUI: React.FC = () => {
             forceOpen={interactionState.type === 'ACQUIRING_ALIEN_CARD' && game.species.find(s => s.id === interactionState.speciesId)?.name === game.board.alienBoards[1].speciesId}
           />
           </div>
+          {/* Mobile : actions et main du plateau joueur, sous le système solaire (portail de PlayerBoardUI) */}
+          <div className="seti-mobile-dock" ref={setMobileDock} />
         </div>
       </div>
     </div>
