@@ -10,6 +10,7 @@ import { effectAmount, effectNumber, effectString } from '../../core/cardEffects
 import { CardSystem } from '../../systems/CardSystem';
 import { parseGlyphGroups } from '../../core/glyphs';
 import { freeActionBonus, revenueBonus } from './cardBonus';
+import type { ResourceIconKind } from './GameIcons';
 
 /** Couleur d'une étiquette ou d'un secteur (triangle du coin, étiquettes de mission) */
 export type FaceColor = 'red' | 'yellow' | 'blue' | 'black';
@@ -41,6 +42,8 @@ export type ConditionSymbol =
   | { kind: 'tech'; category?: TechnologyCategory; count?: number }
   | { kind: 'covered'; color?: FaceColor; count?: number }
   | { kind: 'bonus'; bonus: Bonus }
+  /** Ressource sans gain : nom seul (« média, donnée ou déplacement ») ou quantité nulle (« 0 Énergie »), nombre incrusté */
+  | { kind: 'resource'; resource: ResourceIconKind; amount?: number }
   /** Jeton Mascamite ; `resolved` : coche verte, on gagne la récompense du spécimen */
   | { kind: 'specimen'; resolved?: boolean }
   /** Jeton Glyphide face cachée (décompte des cartes Glyphides) */
@@ -113,6 +116,10 @@ export interface CardFaceModel {
   textGains?: Bonus[];
   /** Mot écrit devant ces gains (« Puis », ET.25) */
   textGainsLead?: string;
+  /** Phrases qui précèdent les gains dessinés (EXT.18 : « Mettez votre média à 0. » au-dessus de la ligne d'effet) */
+  leadText?: string;
+  /** Cartes de l'extension : ressources nommées sans quantité et catégories de technologie dessinées dans le texte */
+  resourceWords?: boolean;
 }
 
 const SECTOR_COLORS: Partial<Record<SectorType, FaceColor>> = {
@@ -148,11 +155,15 @@ const IMMEDIATE: Partial<Record<string, (effect: CardEffect) => Bonus>> = {
   'GAIN:PROBE': e => ({ probe: effectNumber(e) }),
   'GAIN:TOKEN': e => ({ token: effectNumber(e) }),
   'GAIN:SIGNAL_TOKEN': e => ({ signalToken: effectNumber(e) }),
+  'GAIN:EXPLORATION_MINOR': e => ({ explorationMinor: effectNumber(e) }),
+  'GAIN:EXPLORATION_MAJOR': e => ({ explorationMajor: effectNumber(e) }),
   'GAIN:AMOEBA': e => { const { amount, scope } = effectAmount<LifeTraceType>(e); return { amoeba: [{ color: scope, amount }] }; },
   'GAIN:GLYPH': e => { const { amount, scope } = effectAmount<GlyphSymbol>(e); return { glyph: [{ symbol: scope, amount }] }; },
   'ACTION:ANYCARD': e => ({ anycard: effectNumber(e) }),
   'ACTION:ROTATION': e => ({ rotation: effectNumber(e) }),
   'ACTION:LAND': e => ({ landing: effectNumber(e) }),
+  'ACTION:ORBIT': e => ({ orbit: effectNumber(e) }),
+  'GAIN:RESERVATION': e => ({ revenue: effectNumber(e) }),
   'ACTION:MOVEMENT': e => ({ movements: effectNumber(e) }),
   'ACTION:SCAN': e => ({ scan: effectNumber(e) }),
   'ACTION:TECH': e => ({ technologies: [effectAmount<TechnologyCategory>(e)] }),
@@ -214,6 +225,8 @@ export const EFFECT_SYMBOLS: Partial<Record<string, SegmentOf>> = {
   GAIN_SATELLITE_LANDING_AND_SPECIMEN: () => ({ kind: 'bonus', bonus: { landing: 1 } }),
   GAIN_ORBIT_OR_LAND_AND_SPECIMEN: () => ({ kind: 'symbols', symbols: [{ kind: 'action', action: 'orbit' }, { kind: 'text', text: '/' }, { kind: 'action', action: 'land' }] }),
   REVEAL_AND_TRIGGER_FREE_ACTION: () => ({ kind: 'bonus', bonus: { anycard: 1 } }),
+  // ET.74 : organites de la section de la couleur du marqueur retiré (symbole de section, couleur quelconque)
+  REMOVE_AMOEBA_MARKER: () => ({ kind: 'bonus', bonus: { amoebaSection: LifeTraceType.ANY } }),
 };
 
 /**
@@ -223,8 +236,15 @@ export const EFFECT_SYMBOLS: Partial<Record<string, SegmentOf>> = {
 const SENTENCE_EFFECTS = new Set([
   'VISIT_BONUS', 'VISIT_UNIQUE', 'VISIT_ASTEROID', 'VISIT_COMET', 'SAME_DISK_MOVE', 'GAIN_LIFETRACE_IF_ASTEROID', 'BONUS_IF_COVERED',
   'MEDIA_IF_SHARED_TECH', 'LAND_BONUS', 'DISCARD_TOKEN_FOR', 'DISCARD_TOKENS_THEN_LAND', 'OUMUAMUA_SIGNAL_BONUS', 'GAIN_LIFETRACE_IF_ALREADY',
-  'GAIN_LIFETRACE_IF_MEDIA', 'GAIN_SIGNAL_ADJACENTS', 'ANY_PROBE', 'REMOVE_AMOEBA_MARKER',
+  'GAIN_LIFETRACE_IF_MEDIA', 'GAIN_SIGNAL_ADJACENTS', 'ANY_PROBE',
 ]);
+
+/** Condition du retour en main (EXT.1, 5, 14) */
+const KEEP_CARD_TEXT: Record<string, string> = {
+  land_landed_planet: 'Planète avec atterrisseur : carte reprise',
+  probe_adjacent_earth: 'Sonde voisine de la Terre : carte reprise',
+  opponent_probe_on_earth: 'Sonde adverse sur Terre : carte reprise',
+};
 
 /** Effets sans symbole : texte court affiché dans la ligne d'effet (le texte complet reste celui de la carte) */
 export const TEXT_EFFECTS: Partial<Record<string, SegmentOf>> = {
@@ -260,6 +280,27 @@ export const TEXT_EFFECTS: Partial<Record<string, SegmentOf>> = {
   GAIN_MOVE_IF_ANOMALY: text('GAIN_MOVE_IF_ANOMALY', 'Déplacement si Terre sur une anomalie'),
   GAIN_REWARD_NEXT_ANOMALY: text('GAIN_REWARD_NEXT_ANOMALY', 'Récompense de la prochaine anomalie'),
   SCORE_PER_ANOMALY: (e) => ({ kind: 'text', text: `${effectNumber(e)} PV par signal sur une anomalie`, effectType: 'SCORE_PER_ANOMALY' }),
+  // Cartes de l'extension (main_ext1.csv) : effets sans symbole du jeu, résumés en quelques mots
+  KEEP_CARD_IF: (e) => ({ kind: 'text', text: KEEP_CARD_TEXT[e.target ?? ''] ?? 'Carte reprise en main', effectType: 'KEEP_CARD_IF' }),
+  REVEAL_SYMBOL_CARDS_FOR_BONUS: text('REVEAL_SYMBOL_CARDS_FOR_BONUS', 'Cartes d\'un symbole révélées'),
+  SIGNAL_IN_LANDED_SECTOR: text('SIGNAL_IN_LANDED_SECTOR', 'Signal dans le secteur de l\'atterrissage'),
+  VISIT_DISTINCT_PLANETS: (e) => ({ kind: 'text', text: `${effectNumber(e)} PV si ${e.target} planètes visitées`, effectType: 'VISIT_DISTINCT_PLANETS' }),
+  TECH_TILE_BONUS_TWICE: text('TECH_TILE_BONUS_TWICE', 'Bonus de la tuile gagné deux fois'),
+  SPEND_CREDITS_FOR: (e) => ({ kind: 'text', text: `Par crédit dépensé : ${effectNumber(e)} PV et ${effectNumber(e)} Médias`, effectType: 'SPEND_CREDITS_FOR' }),
+  SET_MEDIA_ZERO: text('SET_MEDIA_ZERO', 'Médias à 0'),
+  SHARED_TECH_ONLY: text('SHARED_TECH_ONLY', 'Technologie déjà prise'),
+  ORBITER_TO_PROBE: text('ORBITER_TO_PROBE', 'Un orbiteur redevient une sonde'),
+  DISCARD_FOR_FREE_ACTION_X3: text('DISCARD_FOR_FREE_ACTION_X3', 'Carte défaussée : action gratuite ×3'),
+  // Signaux quelconques dessinés ; où les marquer : à droite, écrit (« dans un secteur où vous avez… »)
+  SIGNAL_IN_SECTOR_WITH: (e) => ({ kind: 'symbols', symbols: [{ kind: 'signal', count: effectNumber(e) > 1 ? effectNumber(e) : undefined }] }),
+  ENERGY_PER_PROBE_IF_NO_ENERGY: text('ENERGY_PER_PROBE_IF_NO_ENERGY', 'Sans énergie : 1 énergie par sonde'),
+  DISCARD_FOR_REVENUES: text('DISCARD_FOR_REVENUES', 'Cartes défaussées pour leur revenu'),
+  TAKE_BACK_MISSION: text('TAKE_BACK_MISSION', 'Mission non accomplie reprise en main'),
+  DATA_PER_TECH: text('DATA_PER_TECH', 'Donnée par technologie Informatique'),
+  DISCARD_HAND: text('DISCARD_HAND', 'Main défaussée'),
+  CARD_PER_MAX_TECH_TYPE: text('CARD_PER_MAX_TECH_TYPE', 'Carte par technologie du type le plus possédé'),
+  SIGNAL_IN_EACH_SIGNALED_SECTOR: () => ({ kind: 'symbols', symbols: [{ kind: 'signal' }] }),
+  PV_IF_SHARED_CELL: (e) => ({ kind: 'text', text: `${effectNumber(e)} PV si case partagée`, effectType: 'PV_IF_SHARED_CELL' }),
 };
 
 /** Texte du panneau de réception des cartes Centauriens */
@@ -279,6 +320,8 @@ const SCORE_EFFECTS: Partial<Record<string, (effect: CardEffect) => Bonus>> = {
   END_CONDITION: e => ({ pv: parseInt(effectString(e).split(':').pop() ?? '', 10) || 0 }),
   GLYPH_MOST_SYMBOL: e => ({ pv: effectNumber(e) }),
   GLYPH_LARGEST_SET: e => ({ pv: effectNumber(e) }),
+  SCORE_PER_RESERVE: e => ({ pv: effectNumber(e) }),
+  SCORE_PER_PLANET: e => ({ pv: effectNumber(e) }),
 };
 const RECEPTION_EFFECTS: Partial<Record<string, (effect: CardEffect, card: Card) => Bonus>> = {
   RECEPTION: e => rewardsOf(effectString(e)),
@@ -290,6 +333,10 @@ const RECEPTION_EFFECTS: Partial<Record<string, (effect: CardEffect, card: Card)
 
 /** Déclencheur d'une mission déclenchable : intitulé commun (seulement s'il est nécessaire), onglet dessiné, libellé */
 function triggerOf(type: string): { intro?: string; symbols: ConditionSymbol[]; label: string; color?: FaceColor; noCriterion?: boolean } | null {
+  // Extension : visite d'une planète où le joueur a un orbiteur (EXT.21), passe (EXT.33)
+  // L'orbiteur est dessiné dans l'onglet au-dessus de chaque cercle (« … une planète avec : [orbiteur] »)
+  if (type === 'GAIN_ON_VISIT_ORBITED') return { intro: 'Lorsque vous visitez une planète avec :', symbols: [{ kind: 'orbiter' }], label: 'Planète avec orbiteur' };
+  if (type === 'GAIN_ON_PASS') return { intro: 'Lorsque vous passez :', symbols: [], label: 'Passe', noCriterion: true };
   const visit = type.match(/^GAIN_ON_VISIT_(\w+)$/);
   if (visit) {
     const place = PLACES[visit[1].toLowerCase()] ?? visit[1];
@@ -343,6 +390,21 @@ const onPlace = (target: string | undefined, chunk: string): ConditionSymbol[] =
   ...(/lunes comprises/i.test(chunk) ? [{ kind: 'break' } as ConditionSymbol, words('(lunes comprises)')] : []),
 ];
 
+/** EXT.16, EXT.28 : ressources à zéro */
+/** Ressources à zéro d'une condition (EXT.16, EXT.28) : « 0 » incrusté dans le symbole ; la main vide reste en mots */
+const ZERO_RESOURCES: Record<string, ResourceIconKind> = { media: 'media', credits: 'credit', energy: 'energy' };
+const zeroSymbols = (target: string | undefined): ConditionSymbol[] => {
+  // Ressources à 0 sur une ligne (« Avoir [0 Crédit] et [0 Énergie] »), la main vide à la ligne (EXT.28)
+  const parts = (target ?? '').split('&');
+  const resources = parts.filter(part => ZERO_RESOURCES[part]);
+  const others = parts.filter(part => !ZERO_RESOURCES[part]);
+  return [
+    words('Avoir'),
+    ...resources.flatMap((part, i): ConditionSymbol[] => [...(i > 0 ? [words('et')] : []), { kind: 'resource', resource: ZERO_RESOURCES[part], amount: 0 }]),
+    ...others.flatMap((part): ConditionSymbol[] => [...(resources.length > 0 ? [{ kind: 'break' } as ConditionSymbol, words('et')] : []), words(part === 'hand' ? 'aucune carte en main' : part)]),
+  ];
+};
+
 /** Condition d'une mission conditionnelle en symboles (comme la FAQ : « Amener le [spécimen] sur Terre ») ; null : texte de la carte */
 function conditionSymbols(type: string, target: string | undefined, chunk: string): { symbols: ConditionSymbol[]; color?: FaceColor } | null {
   const color = COLOR_NAMES[target ?? '']?.color;
@@ -357,6 +419,8 @@ function conditionSymbols(type: string, target: string | undefined, chunk: strin
     case 'GAIN_IF_LANDER': return { symbols: [{ kind: 'lander' }, ...onPlace(target, chunk)] };
     case 'GAIN_IF_COVERED':
       if (target === 'same') return { symbols: [{ kind: 'covered', count: 2 }, words('même secteur')] };
+      // EXT.9 : 3 couvertures, secteurs quelconques
+      if (target === 'any3') return { symbols: [{ kind: 'covered', count: 3 }] };
       return { symbols: [{ kind: 'covered', color, count: /2 secteurs/i.test(chunk) ? 2 : undefined }], color };
     case 'GAIN_IF_4_SIGNALS': return { symbols: [{ kind: 'signal' }, words('dans 4 secteurs différents')] };
     case 'GAIN_IF_8_MEDIA': return { symbols: [words('Avoir au moins'), { kind: 'bonus', bonus: { media: 8 } }] };
@@ -370,7 +434,16 @@ function conditionSymbols(type: string, target: string | undefined, chunk: strin
     case 'GAIN_IF_3_LIFETRACES': return target === 'different' ? { symbols: [...RGB_TRACES, { kind: 'break' }, words('pour une même espèce')] } : { symbols: [{ kind: 'lifetrace', color: trace, count: 3 }], color };
     case 'GAIN_IF_2_LIFETRACES': return { symbols: [{ kind: 'lifetrace', color: trace, count: 2 }, words('pour cette espèce')], color };
     case 'GAIN_IF_LIFETRACE_BOTH_SPECIES': return { symbols: [{ kind: 'lifetrace', color: trace }, words('sur chaque espèce')], color };
-    case 'GAIN_IF_LIFETRACES_ALL_COLORS': return { symbols: [...RGB_TRACES, words('pour cette espèce')] };
+    // ET.69 : les emplacements Découverte ne comptent pas
+    case 'GAIN_IF_LIFETRACES_ALL_COLORS': return { symbols: [...RGB_TRACES, words('pour cette espèce'), { kind: 'break' }, words('(hors découverte)')] };
+    // Extension
+    // Sondes dans l'espace : en mots (le symbole hexagonal est celui de l'action Lancer une sonde)
+    case 'GAIN_IF_PROBES_ON_PLANETS': return { symbols: [words(`Avoir ${target} sondes sur ${target} planètes différentes (hors Terre)`)] };
+    case 'GAIN_IF_PROBE_ON_ANY_ASTEROID': return { symbols: [words('Avoir une sonde sur un champ d\'astéroïdes')] };
+    case 'GAIN_IF_ZERO': return { symbols: zeroSymbols(target) };
+    case 'GAIN_IF_DATA_TOTAL': return { symbols: [words('Avoir au total'), { kind: 'bonus', bonus: { data: Number(target) } }, words('(ordinateur et réserve)')] };
+    case 'GAIN_IF_SIGNAL_COLORS': return { symbols: (['yellow', 'red', 'blue', 'black'] as const).map(c => ({ kind: 'signal', color: c }) as ConditionSymbol) };
+    case 'GAIN_IF_EVERY_SECTOR': return { symbols: [{ kind: 'signal' }, words('/'), { kind: 'covered' }, words('dans chaque secteur')] };
     default: return null;
   }
 }
@@ -391,6 +464,9 @@ function scoreSymbols(effect: CardEffect, chunk: string): ConditionSymbol[] | nu
     // Glyphides : jeton Glyphide face cachée à la place de « jeton Glyphe »
     case 'GLYPH_MOST_SYMBOL': return [each, { kind: 'glyphToken' }, words('du type que vous possédez le plus')];
     case 'GLYPH_LARGEST_SET': return [each, { kind: 'glyphToken' }, words('dans votre plus grande série')];
+    // Extension : ressource restante en réserve, planètes (hors lunes) avec 2 atterrisseurs ou un orbiteur/atterrisseur
+    case 'SCORE_PER_RESERVE': return [each, { kind: 'bonus', bonus: target === 'data' ? { data: 1 } : { media: 1 } }, words('restant')];
+    case 'SCORE_PER_PLANET': return [words('pour chaque planète où vous avez'), target === 'landers2' ? { kind: 'lander', count: 2 } : { kind: 'orbiterOrLander' }, words('(hors lunes)')];
     case 'END_CONDITION': {
       const [param, threshold] = effectString(effect).split(':');
       const n = Number(threshold) || undefined;
@@ -437,17 +513,37 @@ const SIGNAL_WORD_COLORS: Partial<Record<string, FaceColor>> = { rouge: 'red', j
  * atterrisseurs et jetons Mascamites deviennent les symboles du glossaire ; le reste reste en mots. `techs` (faces des agences) :
  * les catégories de technologie (« Exploration », « d'observation », « informatique ») deviennent aussi leur symbole.
  */
-export function richText(value: string, options: { techs?: boolean } = {}): ConditionSymbol[] {
+/** Ressource nommée sans quantité (« média, donnée ou déplacement », cartes de l'extension) */
+const RESOURCE_WORDS = /\b(médias?|données?|déplacements?|crédits?|[eé]nergies?)\b/;
+const resourceOfWord = (word: string): ResourceIconKind => {
+  const key = word.toLowerCase();
+  return key.startsWith('méd') ? 'media' : key.startsWith('donn') ? 'data' : key.startsWith('dépl') ? 'movement' : key.startsWith('créd') ? 'credit' : 'energy';
+};
+/** Ressource d'un gain chiffré, pour dessiner une quantité nulle (« 0 Énergie ») */
+const RESOURCE_OF_BONUS: Partial<Record<keyof Bonus, ResourceIconKind>> = {
+  data: 'data', media: 'media', credits: 'credit', energy: 'energy', card: 'card', anycard: 'anyCard', movements: 'movement', signalToken: 'signalToken',
+};
+
+export function richText(value: string, options: { techs?: boolean; resourceWords?: boolean } = {}): ConditionSymbol[] {
   const base = /\n|\b(\d+|une?|chaque)\s+Signa(?:l|ux)\b(?:\s+dans un secteur (Rouge|Jaune|Bleu|Noir)\b)?|(\d+)\s*(PVs?|Jetons? signal|Données?|Médias?|Crédits?|[EÉ]nergies?|Cartes?|Pioches?|Déplacements?|Atterrissages?|Tokens?)\b|(?:(\d+|une?)\s+)?Traces? de Vie(?:\s+(Rouges?|Jaunes?|Bleue?s?))?|\b(orbiteurs?|atterrisseurs?)\b|(?:jetons|spécimen|specimen)s? Mascamites?/gi;
-  const pattern = options.techs ? new RegExp(`${base.source}|(?:d')?\\b(exploration|observation|informatique)\\b`, 'gi') : base;
+  // Catégories en mots (faces des agences) ; sinon groupe qui ne trouve jamais rien, pour garder la place des captures
+  const techAlt = options.techs ? `(?:d')?\\b(exploration|observation|informatique)\\b` : '(\\b\\B)';
+  // Cartes de l'extension : « Technologie Informatique » et les ressources nommées sans quantité deviennent leur symbole
+  const extra = options.resourceWords ? `|\\bTechnologies? (Exploration|Observation|Informatique)\\b|${RESOURCE_WORDS.source}` : '';
+  const pattern = new RegExp(`${base.source}|${techAlt}${extra}`, 'gi');
   const symbols: ConditionSymbol[] = [];
   let last = 0;
   for (const match of value.matchAll(pattern)) {
     const before = value.slice(last, match.index).trim();
     if (before) symbols.push(words(before));
     last = match.index! + match[0].length;
-    const [whole, signalCount, signalColor, amount, resource, traceCount, traceColor, piece, techWord] = match;
-    if (techWord) {
+    const [whole, signalCount, signalColor, amount, resource, traceCount, traceColor, piece, techWord, techName, resourceWord] = match;
+    if (techName) {
+      const word = techName.toLowerCase();
+      symbols.push({ kind: 'tech', category: word === 'exploration' ? TechnologyCategory.EXPLORATION : word === 'observation' ? TechnologyCategory.OBSERVATION : TechnologyCategory.COMPUTING });
+    } else if (resourceWord) {
+      symbols.push({ kind: 'resource', resource: resourceOfWord(resourceWord) });
+    } else if (techWord) {
       const word = techWord.toLowerCase();
       symbols.push({ kind: 'tech', category: word === 'exploration' ? TechnologyCategory.EXPLORATION : word === 'observation' ? TechnologyCategory.OBSERVATION : TechnologyCategory.COMPUTING });
     } else if (whole === '\n') {
@@ -469,7 +565,9 @@ export function richText(value: string, options: { techs?: boolean } = {}): Cond
       const bonus: Bonus = key.startsWith('pv') ? { pv: n } : key.startsWith('jeton') ? { signalToken: n } : key.startsWith('donn') ? { data: n } : key.startsWith('méd') ? { media: n }
         : key.startsWith('créd') ? { credits: n } : /^[eé]ner/.test(key) ? { energy: n } : key.startsWith('pioch') ? { card: n }
         : key.startsWith('carte') ? { anycard: n } : key.startsWith('dépl') ? { movements: n } : key.startsWith('atter') ? { landing: n } : { token: n };
-      symbols.push({ kind: 'bonus', bonus });
+      // Quantité nulle (« Si vous avez 0 Énergie ») : le symbole avec « 0 », qu'un gain ne dessinerait pas
+      const zeroKind = n === 0 ? RESOURCE_OF_BONUS[Object.keys(bonus)[0] as keyof Bonus] : undefined;
+      symbols.push(zeroKind ? { kind: 'resource', resource: zeroKind, amount: 0 } : { kind: 'bonus', bonus });
     } else if (piece) {
       symbols.push({ kind: piece.toLowerCase().startsWith('orbit') ? 'orbiter' : 'lander' });
     } else if (/mascamite/i.test(whole)) {
@@ -559,7 +657,7 @@ const isGainsOnly = (sentence: string): boolean => {
   const bare = sentence.replace(/^Puis,?\s+/i, '').replace(DRAWN_QUALIFIERS, '').trim();
   if (/^DANGER \d+$/i.test(bare)) return true;
   if (!/^(Gagn?e?z|Gagez|Piochez|Marquez également)\s+(\d+|un|une)\s/i.test(bare)) return false;
-  return !/\b(si|sur|même|pour chaque|chaque fois|lorsque|quand|après|puis|où|que|qui|ce tour|sans|grâce)\b|qu'/i.test(bare);
+  return !/\b(si|sur|même|pour chaque|chaque fois|fois|lorsque|quand|après|puis|où|que|qui|ce tour|sans|grâce)\b|qu'/i.test(bare);
 };
 
 /** Texte propre à la carte : phrases de l'introduction qui ne répètent ni les gains dessinés ni un gain sous condition */
@@ -571,25 +669,38 @@ export function specificText(card: Card): string {
  * Phrases propres à la carte. Une phrase qui commence par un gain déjà dessiné suivi de sa précision
  * (« Gagnez 1 Atterrissage sur une planète ou une lune… ») perd le gain : la précision s'écrit à droite du symbole (`inline`).
  */
-function specificSentences(intro: string): { text: string; inline?: string } {
+function specificSentences(intro: string): { text: string; inline?: string; lead?: string; thenGains?: Bonus[] } {
   let inline: string | undefined;
-  const sentences = intro
+  let lead: string | undefined;
+  let thenGains: Bonus[] | undefined;
+  const all = intro
     .replace(/\.(?=\S)/g, '. ')
     .split(/(?<=\.)\s+/)
     .map(sentence => sentence.trim())
+    .filter(Boolean);
+  const kept: string[] = [];
+  all.forEach((sentence, index) => {
     // Signal là où se trouve une sonde : la phrase reste, le signal y est dessiné
     // Atterrissage gagné après un autre effet (« Puis gagnez 1 Atterrissage », ET.25) : la phrase reste, le symbole y est dessiné
-    .filter(sentence => sentence && (PROBE_SIGNAL_SENTENCE.test(sentence) || /^Puis gagnez \d+ Atterrissage/.test(sentence) || !isGainsOnly(sentence.replace(/\.$/, ''))))
-    .filter((sentence, index) => {
-      // Première phrase : gain dessiné suivi de sa précision (« sur une planète… », « qu'un autre joueur possède déjà »)
-      const gainThenDetail = index === 0 ? sentence.match(/^(Gagnez \d+ .+?)\s+((?:sur |qu'un ).+)$/i) : null;
-      if (gainThenDetail && isGainsOnly(gainThenDetail[1])) {
-        inline = gainThenDetail[2];
-        return false;
-      }
-      return true;
-    });
-  return { text: sentences.map((sentence, i) => lineBreaks(withoutDrawnVerb(sentence), i === sentences.length - 1)).join(' '), inline };
+    if (PROBE_SIGNAL_SENTENCE.test(sentence) || /^Puis gagnez \d+ Atterrissage/.test(sentence)) { kept.push(sentence); return; }
+    // Gains annoncés après une autre phrase (« Puis gagnez 1 Jeton Signal », EXT.13 ; EXT.32) : à la ligne, derrière « Puis gagnez : »
+    const then = index > 0 ? sentence.match(/^Puis,?\s+gagnez\s+(.+?)\.?$/i) : null;
+    if (then && isGainsOnly(sentence.replace(/\.$/, ''))) {
+      thenGains = richText(then[1]).flatMap(p => (p.kind === 'bonus' ? [p.bonus] : []));
+      return;
+    }
+    // Gain dessiné suivi de sa précision (« sur une planète… », « qu'un autre joueur possède déjà », « dans un secteur où… ») :
+    // la précision à droite du symbole ; les phrases d'avant passent au-dessus de la ligne d'effet (EXT.18)
+    const gainThenDetail = !inline ? sentence.match(/^(Gagnez \d+ .+?)\s+((?:sur |qu'un |dans (?:un|chaque) secteur où ).+)$/i) : null;
+    if (gainThenDetail && isGainsOnly(gainThenDetail[1])) {
+      inline = gainThenDetail[2];
+      if (kept.length > 0) lead = kept.splice(0).join(' ');
+      return;
+    }
+    if (isGainsOnly(sentence.replace(/\.$/, ''))) return;
+    kept.push(sentence);
+  });
+  return { text: kept.map((sentence, i) => lineBreaks(withoutDrawnVerb(sentence), i === kept.length - 1)).join(' '), inline, lead, thenGains };
 }
 
 /** Phrase qui donne un signal là où se trouve une sonde (« … où se trouve l'une de vos sondes », « … dans son secteur ») */
@@ -602,7 +713,8 @@ const PROBE_SIGNAL_SENTENCE = /signa(?:l|ux)\b.*(?:l'une de vos sondes|dans son 
 const lineBreaks = (sentence: string, last: boolean): string => {
   // Seulement si la première partie est courte : « Si vous visitez un champ d'astéroïdes ce tour-ci, » reste suivi de « gagnez » (123)
   const broken = sentence.replace(/^(.{0,32}ce tour-ci,)\s+(gagnez)/i, '$1\n$2');
-  return last ? broken.replace(/\s+(\([^)]*\)\.?)$/, '\n$1') : broken;
+  // Parenthèse finale à la ligne, sauf « (si vous en avez) », qui suit son mot (EXT.32)
+  return last ? broken.replace(/\s+(\((?!si vous en avez)[^)]*\)\.?)$/, '\n$1') : broken;
 };
 
 /**
@@ -640,8 +752,9 @@ function splitTechChoice(effects: EffectSegment[]): EffectSegment[] {
 }
 
 /** Texte propre et sa place (à droite du gain qu'il précise, ou dessous) */
-function specificTextOf(card: Card): { text: string; inlineText?: string; textGains?: Bonus[]; textGainsLead?: string } {
-  const { text, inline } = specificSentences(descriptionChunks(card.description)[0].content);
+function specificTextOf(card: Card): { text: string; inlineText?: string; textGains?: Bonus[]; textGainsLead?: string; leadText?: string } {
+  const { text, inline, lead, thenGains } = specificSentences(descriptionChunks(card.description)[0].content);
+  if (thenGains?.length) return { text, inlineText: inline, leadText: lead, textGains: thenGains, textGainsLead: 'Puis gagnez :' };
   // « … pour gagner 3 PVs, 1 Donnée, 1 Carte. » : la phrase s'arrête à « pour gagner : », les gains passent à la ligne en symboles
   const tail = text.match(/^(.*\bpour gagner)\s+([^.]+)\.?$/);
   if (tail) {
@@ -650,16 +763,16 @@ function specificTextOf(card: Card): { text: string; inlineText?: string; textGa
     if (onlyGains && parts.some(p => p.kind === 'bonus')) {
       // Un gain par symbole, dans l'ordre du texte
       const textGains = parts.flatMap(p => (p.kind === 'bonus' ? [p.bonus] : []));
-      return { text: `${tail[1]} :`, inlineText: inline, textGains };
+      return { text: `${tail[1]} :`, inlineText: inline, leadText: lead, textGains };
     }
   }
   // « … Puis 1 Atterrissage. » (ET.25) : « Puis » et l'atterrissage en grand, à la ligne
   const then = text.match(/^(.*?)\s*Puis (\d+) Atterrissages?\.$/);
-  if (then) return { text: then[1], inlineText: inline, textGains: [{ landing: Number(then[2]) }], textGainsLead: 'Puis' };
+  if (then) return { text: then[1], inlineText: inline, leadText: lead, textGains: [{ landing: Number(then[2]) }], textGainsLead: 'Puis' };
   // Carte de mission dont la seule phrase précise l'atterrissage dessiné (« Si vous posez une sonde… », ET.30) : à droite du symbole
   const isMission = card.type === CardType.CONDITIONAL_MISSION || card.type === CardType.TRIGGERED_MISSION;
   if (!inline && isMission && /^Si vous posez une sonde[^.]*\.$/.test(text)) return { text: '', inlineText: text };
-  return { text, inlineText: inline };
+  return { text, inlineText: inline, leadText: lead };
 }
 
 /** Décompte lu comme une phrase après ses PV (« 3 PV pour chaque… », « 13 PV si vous avez… ») : première lettre en minuscule */
@@ -721,6 +834,15 @@ export function describeCard(card: Card): CardFaceModel {
     for (const effect of card.permanentEffects) effects.push({ kind: 'text', text: effect.type, effectType: effect.type });
   }
 
+  // Gains annoncés par « Puis gagnez » (EXT.13, EXT.32) : dessinés à la ligne, derrière le texte, plus dans la ligne d'effet
+  const specific = specificTextOf(card);
+  if (specific.textGainsLead === 'Puis gagnez :') {
+    for (const gain of specific.textGains ?? []) {
+      const index = effects.findIndex(s => s.kind === 'bonus' && Object.keys(s.bonus).join() === Object.keys(gain).join());
+      if (index !== -1) effects.splice(index, 1);
+    }
+  }
+
   return {
     id: card.id,
     name: card.name,
@@ -736,7 +858,8 @@ export function describeCard(card: Card): CardFaceModel {
     effects,
     mission,
     scorePanel,
-    ...specificTextOf(card),
+    ...specific,
+    ...(card.id.startsWith('EXT.') ? { resourceWords: true } : {}),
   };
 }
 

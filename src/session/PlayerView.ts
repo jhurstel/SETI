@@ -7,6 +7,8 @@ import { ScoreManager } from '../engine/ScoreManager';
 
 /** Identifiant affiché à la place d'une espèce pas encore découverte (son plateau est face cachée) */
 export const HIDDEN_SPECIES = 'Inconnue' as AlienBoardType;
+/** Carte Exploration d'Arkhos face cachée (paquet, cartes mises de côté) */
+export const HIDDEN_EXPLORATION = 'EXP.?';
 
 /** Carte face cachée : seule sa présence est connue (et son type, pour une carte Exertien jouée) */
 function hiddenCard(index: number, type: CardType = CardType.ACTION): Card {
@@ -74,6 +76,11 @@ export function viewFor(game: Game, viewerId: string): Game {
   // Pile face cachée des jetons Glyphe : seulement leur nombre
   view.species.forEach(species => {
     if (species.glyphs) species.glyphs = { ...species.glyphs, pile: species.glyphs.pile.map(() => GlyphSymbol.LUNE) };
+    // Arkhos : paquet Exploration et cartes mises de côté face cachée (leur nombre seulement) ; la défausse reste visible
+    if (species.arkhos) {
+      const back = () => ({ id: HIDDEN_EXPLORATION, minor: {}, major: {} });
+      species.arkhos = { ...species.arkhos, deck: species.arkhos.deck.map(back), aside: species.arkhos.aside.map(back) };
+    }
   });
 
   // Spécimens Mascamites face cachée sur Jupiter et Saturne : visibles seulement par un joueur qui les a regardés

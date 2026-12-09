@@ -496,6 +496,14 @@ export class ProbeSystem {
         player.activeBuffs = player.activeBuffs.filter(buff => !(buff.type === 'VISIT_BONUS' && buff.target === planetId));
       }
 
+      // EXT.12 : PV une fois le nombre de planètes différentes visitées ce tour-ci atteint
+      const distinctBuffs = player.activeBuffs.filter(buff => buff.type === 'VISIT_DISTINCT_PLANETS' && player.visitedPlanetsThisTurn.length >= Number(buff.target));
+      distinctBuffs.forEach(buff => {
+        bonus.pv = (bonus.pv || 0) + effectNumber(buff);
+        message += ` et gagne ${ResourceSystem.formatResource(effectNumber(buff), 'PV')} ("${buff.source}")`;
+      });
+      if (distinctBuffs.length > 0) player.activeBuffs = player.activeBuffs.filter(buff => !distinctBuffs.includes(buff));
+
       // Appliquer les bonus de visite unique (ex: Voile Solaire)
       if (isNewVisit) {
         const uniqueBuffs = player.activeBuffs.filter(buff => buff.type === 'VISIT_UNIQUE');
@@ -558,6 +566,9 @@ export class ProbeSystem {
       if (targetCell && targetCell.hasPlanet && targetCell.planetId) {
         if (buff.type === `GAIN_ON_VISIT_${targetCell.planetId.toUpperCase()}`) return true;
         if (buff.type === 'GAIN_ON_VISIT_PLANET' && targetCell.planetId !== 'earth') return true;
+        // EXT.21 : planète où le joueur a un orbiteur
+        const planetId = targetCell.planetId;
+        if (buff.type === 'GAIN_ON_VISIT_ORBITED' && player.probes.some(p => p.state === ProbeState.IN_ORBIT && p.planetId === planetId)) return true;
       }
       // Astéroïdes
       if (targetCell && targetCell.hasAsteroid && buff.type === 'GAIN_ON_VISIT_ASTEROID') {
@@ -1111,6 +1122,32 @@ export class ProbeSystem {
       updatedGame: res.updatedGame,
       historyEntries: res.historyEntries,
       newPendingInteractions: res.newPendingInteractions
+    };
+  }
+
+  /**
+   * EXT.19 (Nouvelle Mission) : un orbiteur du joueur quitte la planète et redevient une sonde sur la case de cette planète
+   * (la limite de sondes ne compte pas). Sans gain.
+   */
+  static orbiterToProbe(game: Game, playerId: string, planetId: string, sequenceId: string): { updatedGame: Game; historyEntries: HistoryEntry[]; newPendingInteractions: InteractionState[] } {
+    const updatedGame = cloneGame(game);
+    const player = requirePlayer(updatedGame, playerId);
+    const planet = updatedGame.board.planets.find(p => p.id === planetId);
+    const index = planet ? planet.orbiters.findIndex(p => p.ownerId === playerId) : -1;
+    if (!planet || index === -1) throw new Error("Impossible de retirer l'orbiteur.");
+    const [orbiter] = planet.orbiters.splice(index, 1);
+    const solar = updatedGame.board.solarSystem;
+    const rotationState = createRotationState(solar.rotationAngleLevel1, solar.rotationAngleLevel2, solar.rotationAngleLevel3);
+    const pos = getObjectPosition(planetId, solar.rotationAngleLevel1, solar.rotationAngleLevel2, solar.rotationAngleLevel3, solar.extraCelestialObjects)!;
+    const level = getVisibleLevel(pos.disk, pos.absoluteSector, rotationState, solar.extraCelestialObjects);
+    const solarPosition = { disk: pos.disk, sector: rotateSector(pos.absoluteSector, -levelAngle(rotationState, level)), level };
+    const probe: Probe = { ...orbiter, state: ProbeState.IN_SOLAR_SYSTEM, isOrbiter: false, planetId: undefined, solarPosition };
+    player.probes = player.probes.map(p => (p.id === orbiter.id ? probe : p));
+    solar.probes.push({ ...probe });
+    return {
+      updatedGame,
+      historyEntries: [{ message: `retire son orbiteur de ${planet.name} : une sonde est posée sur la case de la planète`, playerId, sequenceId }],
+      newPendingInteractions: [],
     };
   }
 

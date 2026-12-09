@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
 import { Game, ActionType, DiskName, SectorNumber, GAME_CONSTANTS, Bonus, Technology, LifeTraceType, InteractionState, GamePhase, SignalType, getInteractionLabel, LifeTraceLocation, GlyphSymbol } from '../core/types';
-import { ConfirmModal, MediaOrMoveModal, Observation2Modal, TokenDiscardModal, SignalTokenModal, GlyphGroupModal, OrganelleChoiceModal, AmoebaMarkerModal, Observation3Modal, Observation4Modal, BonusChoiceModal, EndGameModal, LifeTraceTrackWarning, CentaurienRewardModal, ExertienCardModal, MissionRequirementModal, SpecimenModal } from './modals/GameModals';
+import { ConfirmModal, MediaOrMoveModal, Observation2Modal, TokenDiscardModal, SignalTokenModal, GlyphGroupModal, OrganelleChoiceModal, AmoebaMarkerModal, SecurityDeactivationModal, FreeActionSymbolModal, SpendCreditsModal, OrbiterToProbeModal, TakeBackMissionModal, DiscardForRevenuesModal, Observation3Modal, Observation4Modal, BonusChoiceModal, EndGameModal, LifeTraceTrackWarning, CentaurienRewardModal, ExertienCardModal, MissionRequirementModal, SpecimenModal } from './modals/GameModals';
 import { SolarSystemBoardUI } from './SolarSystemBoardUI';
 import { GlyphRewardsContext, glyphRewardsOf } from './glyphRewards';
 import { useLocalChoice } from './localChoiceStore';
@@ -56,6 +56,7 @@ import { markHintShown, setContextHelp, tutorialProgress } from './tutorialProgr
 import { isChapterUnlocked, NO_SPECIES_MASK, speciesMask } from '../tutorial/unlock';
 import { SpeciesMaskContext } from './speciesMask';
 import { uniqueId } from '../core/ids';
+import { playCardWarning, tripleActionCards } from '../core/expansionCards';
 import { CONTEXT_HINTS_TEXT_ID, nextContextHint } from '../tutorial/contextHints';
 import { wakeServer } from './serverWake';
 import { listErrors } from './errorLog';
@@ -492,6 +493,12 @@ export const BoardUI: React.FC = () => {
     if (!game) return;
     const card = game.players[game.currentPlayerIndex].cards.find(c => c.id === cardId);
     if (!card) return;
+    // Carte de l'extension qui ne rapporterait rien maintenant (EXT.19, 20, 27, 29)
+    const useless = !force && playCardWarning(game, game.players[game.currentPlayerIndex], card);
+    if (useless) {
+      setConfirmModalState({ visible: true, cardId, message: useless, onConfirm: () => handlePlayCardRequest(cardId, true) });
+      return;
+    }
     if (!force && checkBonusAndConfirm(CardSystem.previewImmediateBonuses(card), () => handlePlayCardRequest(cardId, true), cardId)) return;
     run({ type: 'PLAY_CARD', cardId });
   };
@@ -1030,6 +1037,39 @@ export const BoardUI: React.FC = () => {
           // Au nom du joueur qui choisit, même quand un robot a la main (premier joueur) : tous choisissent en même temps
           <SetupChoiceModal game={game} player={chooser} onConfirm={(agencyId, quickStartIds) => run({ type: 'SETUP_CHOICE', agencyId, quickStartIds }, chooser.id)} />
         );
+      })()}
+
+      {/* Arkhos : désactivation d'une carte Sécurité après un emplacement excédentaire */}
+      {interactionState.type === 'DEACTIVATING_SECURITY' && (
+        <SecurityDeactivationModal game={game} interaction={interactionState} onChoice={accepted => accepted ? choose({ kind: 'ACCEPT', accepted: true }) : run({ type: 'SKIP' })} />
+      )}
+
+      {/* Cartes de l'extension : choix des cartes 2, 17, 19, 20, 28, 29 */}
+      {actingPlayer(game).type === 'human' && (() => {
+        const playerId = actingPlayer(game).id;
+        switch (interactionState.type) {
+          case 'CHOOSING_FREE_ACTION_SYMBOL': return <FreeActionSymbolModal game={game} playerId={playerId} onChoice={index => choose({ kind: 'MENU', index })} />;
+          case 'SPENDING_CREDITS': return <SpendCreditsModal game={game} playerId={playerId} interaction={interactionState} onChoice={index => choose({ kind: 'MENU', index })} />;
+          case 'ORBITER_TO_PROBE': return <OrbiterToProbeModal game={game} playerId={playerId} onChoice={planetId => choose({ kind: 'PLANET', planetId })} />;
+          case 'TAKING_BACK_MISSION': return <TakeBackMissionModal game={game} playerId={playerId} interaction={interactionState} onChoice={missionId => choose({ kind: 'MISSION', missionId })} onSkip={() => run({ type: 'SKIP' })} />;
+          case 'DISCARDING_FOR_REVENUES': return <DiscardForRevenuesModal cards={CardSystem.getHandCards(actingPlayer(game))} onConfirm={cardIds => choose({ kind: 'CARDS', cardIds })} />;
+          case 'DISCARDING_FOR_TRIPLE_ACTION': return (
+            <PassModal
+              visible
+              cards={tripleActionCards(actingPlayer(game))}
+              onConfirm={cardId => choose({ kind: 'CARD', cardId })}
+              currentRound={game.currentRound}
+              title="Mission Accomplie"
+              subtitle={`Défaussez une carte (non extraterrestre) de votre main : vous gagnez ${interactionState.times} fois son action gratuite.`}
+              confirmLabel="Défausser"
+              confirmIcon={<DiscardCardIcon size={20} />}
+              highlightedAttribute="freeAction"
+              onRefuse={() => run({ type: 'SKIP' })}
+              refuseLabel="Ne rien défausser"
+            />
+          );
+          default: return null;
+        }
       })()}
 
       {/* Amibe (ET.74) : marqueur à retirer des pistes de l'Amibe */}

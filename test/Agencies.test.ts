@@ -249,6 +249,14 @@ describe('Agences (extension)', () => {
     const mission = game.decks.cards.find(c => c.type === CardType.TRIGGERED_MISSION)!;
     const gain = AgencySystem.onPlayCard(game, getPlayer(cloneGame(game), P1), mission);
     expect(gain.bonus.media).toBe(1);
+    // Carte Mission jouée en action principale : le Média de l'agence s'ajoute à la carte
+    const played = cloneGame(game);
+    const handMission = giveCard(played, P1, mission.id);
+    getPlayer(played, P1).credits = 10;
+    getPlayer(played, P1).mediaCoverage = 0;
+    const res0 = GameSession.dispatch(played, P1, { type: 'PLAY_CARD', cardId: handMission.id });
+    expect(res0.entries.some(e => e.message.includes('Mission Relay, carte Mission'))).toBe(true);
+    expect(getPlayer(played, P1).mediaCoverage).toBe(0);
     getPlayer(game, P1).mediaCoverage = 3;
     const res = agencyAction(game);
     expect(res.error).toBeUndefined();

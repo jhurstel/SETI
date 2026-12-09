@@ -14,9 +14,6 @@
   box-sizing: border-box;
 }
 .seti-amoeba-empty { width: 40%; height: 40%; border-radius: 50%; border: 1px dashed rgba(255, 255, 255, 0.35); }
-.seti-amoeba-tooltip { max-width: 240px; text-align: left; }
-.seti-amoeba-tooltip-title { display: flex; align-items: center; gap: 4px; font-weight: bold; margin-bottom: 2px; }
-.seti-amoeba-tooltip-hint { margin-top: 3px; font-size: 0.85em; font-style: italic; color: #bbb; }
 /* Organite : jeton rond à membrane claire, bonus au centre */
 .seti-organelle-token {
   display: inline-flex;
@@ -28,3 +25,6 @@
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
   flex-shrink: 0;
 }
+
+/* Contour arrondi d'une section (ses trois emplacements), fin, à sa couleur */
+.seti-amoeba-section { fill: none; stroke-width: 1.2; stroke-opacity: 0.75; }

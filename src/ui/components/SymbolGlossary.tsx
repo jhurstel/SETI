@@ -1,8 +1,9 @@
 import React from 'react';
 import { GlyphIcon } from './GlyphIcon';
 import { GlyphCardSymbol } from './GlyphCardSymbol';
-import { AmoebaSymbol } from './AmoebaIcons';
+import { AmoebaSectionSymbol, AmoebaSymbol } from './AmoebaIcons';
 import { OrganelleToken } from './OrganelleToken';
+import { ExplorationSymbol, PadlockIcon } from './ArkhosIcons';
 import { GLYPH_SYMBOLS } from '../../core/glyphs';
 import { AlienBoardType, Bonus, LifeTraceType, ObjectiveCategory, ObjectiveTile, TechnologyCategory, GlyphSymbol } from '../../core/types';
 import { AnomalyIcon, MascamiteIcon, TrophyIcon, ActionHexIcon, EndTurnIcon, DiscardCardIcon, CentaurienMessageIcon, CentaurienReceptionIcon, ResourceIcon, VictoryPointsIcon, LifeTraceIcon, AnyLifeTraceIcon, SignalGainIcon, RowCardIcon, RotationChevronIcon, RotationTokenIcon, ROTATION_CHEVRON_COLORS, MissionCompleteIcon, RefuseIcon, TransferDataIcon, TechTileIcon } from './GameIcons';
@@ -12,6 +13,11 @@ import { ANOMALY_COLORS } from '../styles/anomalyColors';
 import { HumanIcon, LevelStrength } from './PlayerKindIcon';
 import { ResolvedSpecimenIcon } from './CardFace';
 import { BonusIcons } from './BonusIcons';
+import { ResourceSystem } from '../../systems/ResourceSystem';
+import { HoverTooltip } from './HoverTooltip';
+
+/** Couleurs des symboles Amibe, dans l'ordre du glossaire */
+const AMOEBA_COLORS_ORDER = [LifeTraceType.RED, LifeTraceType.YELLOW, LifeTraceType.BLUE];
 
 interface Entry {
   icon: React.ReactNode;
@@ -111,13 +117,29 @@ const SPECIES_SYMBOLS: Record<AlienBoardType, Entry[]> = {
   ],
   [AlienBoardType.AMIBE]: [
     {
-      icon: <OrganelleToken bonus={{ pv: 2 }} size={28} />, name: 'Organite',
-      text: "Jeton face visible du plateau des organites : 2 PV, 4 PV, 1 Média, 1 Donnée ou 1 carte piochée. À la découverte, les 5 sont mélangés et posés sur les emplacements extérieurs rouges et jaunes et sur l'emplacement intérieur bleu.",
-      extra: <span className="seti-glyph-name">{[{ pv: 2 }, { pv: 4 }, { media: 1 }, { data: 1 }, { card: 1 }].map((bonus, i) => <OrganelleToken key={i} bonus={bonus} size={24} />)}</span>,
+      icon: <OrganelleToken bonus={{ pv: 2 }} size={28} />, name: 'Jeton Organite',
+      text: "Les 5 jetons du plateau des organites : chacun rapporte le bonus qu'il porte.",
+      // Les 5 jetons sous le texte, chacun avec son bonus en infobulle (comme les spécimens Mascamites)
+      extra: <span className="seti-glyph-name">{[{ pv: 2 }, { pv: 4 }, { media: 1 }, { data: 1 }, { card: 1 }].map((bonus, i) => (
+        <HoverTooltip key={i} content={ResourceSystem.formatBonus(bonus).join(', ')} nested className="symbol-help"><OrganelleToken bonus={bonus} size={24} /></HoverTooltip>
+      ))}</span>,
     },
-    { icon: <AmoebaSymbol color={LifeTraceType.RED} size={26} />, name: "Symbole Amibe d'une case", text: "Sur une case des pistes de l'Amibe : les bonus de tous les organites de la section de cette couleur, qui mutent ensuite." },
-    { icon: <AmoebaSymbol color={LifeTraceType.YELLOW} size={26} />, name: "Symbole Amibe d'une carte", text: "Le bonus d'un organite, au choix, de la section de cette couleur ; cet organite mute ensuite. Rien si la section est vide." },
-    { icon: <AmoebaSymbol color={LifeTraceType.BLUE} size={26} />, name: 'Mutation', text: "Chaque fois que des organites sont gagnés, ils avancent ensemble d'un emplacement : sens horaire sur le cercle extérieur, antihoraire sur l'intérieur, en sautant les emplacements occupés par un organite qui ne bouge pas. Un organite peut ainsi changer de section." },
+    {
+      icon: <span className="seti-glossary-icons">{AMOEBA_COLORS_ORDER.map(color => <AmoebaSymbol key={color} color={color} size={22} />)}</span>, name: 'Symbole Amibe simple',
+      text: "Sur les cartes : le bonus d'un organite, au choix, de la section de sa couleur. L'organite mute ensuite.",
+    },
+    {
+      icon: <span className="seti-glossary-icons">{AMOEBA_COLORS_ORDER.map(color => <AmoebaSectionSymbol key={color} color={color} size={24} />)}</span>, name: 'Symbole Amibe de section',
+      text: "Sur les cases des pistes : les bonus de tous les organites de la section de sa couleur. Ils mutent ensuite.",
+    },
+  ],
+  [AlienBoardType.ARKHOS]: [
+    { icon: <ExplorationSymbol kind="minor" size={26} />, name: 'Exploration mineure', text: "Révélez la carte du dessus du paquet Exploration et gagnez sa récompense du haut." },
+    { icon: <ExplorationSymbol kind="major" size={26} />, name: 'Exploration majeure', text: "Révélez la carte du dessus du paquet Exploration et gagnez sa récompense du bas (sonde hors limite)." },
+    {
+      icon: <span className="seti-glossary-icons"><PadlockIcon size={22} /><PadlockIcon size={22} open /></span>, name: 'Cadenas et cartes Sécurité',
+      text: "Une case de niveau N demande N cadenas. Chaque carte Sécurité désactivée (posez une trace de sa couleur dans l'emplacement Découverte) ouvre un cadenas et entre dans votre main.",
+    },
   ],
 };
 

@@ -145,6 +145,7 @@ const CHOICE_HANDLERS: { [T in ChosenInteractionType]: ChoiceHandler<T> } = {
   },
   ACQUIRING_CARD: (c, active, choice) => InteractionChoices.acquireCard(c.base, c.playerId, active, choice.cardId),
   SELECTING_SCAN_CARD: (c, active, choice) => InteractionChoices.selectScanCard(c.base, active, choice.cardId ?? wrongChoice()),
+  DEACTIVATING_SECURITY: (c, active, choice) => InteractionChoices.deactivateSecurity(c.base, c.playerId, active, choice.accepted),
   REMOVING_AMOEBA_MARKER: (c, active, choice) => InteractionChoices.removeAmoebaMarker(c.base, c.playerId, active, active.traceIds[choice.index] ?? ''),
   CHOOSING_ORGANELLE: (c, active, choice) => InteractionChoices.chooseOrganelle(c.base, c.playerId, active, active.organelleIds[choice.index] ?? ''),
   CHOOSING_GLYPH_GROUP: (c, active, choice) => InteractionChoices.chooseGlyphGroup(c.base, c.playerId, active, choice.index),
@@ -172,6 +173,13 @@ const CHOICE_HANDLERS: { [T in ChosenInteractionType]: ChoiceHandler<T> } = {
   CHOOSING_OBS3_ACTION: (c, active, choice) => InteractionChoices.observation3(c.base, active, choice.accepted),
   CHOOSING_OBS4_ACTION: (c, active, choice) => InteractionChoices.observation4(c.base, c.playerId, active, choice.choice),
   SELECTING_SCAN_SECTOR: (c, active, choice) => ({ game: scanSector(c.base, c.playerId, active, choice.sectorId, c.outcome) }),
+  // Cartes du paquet principal de l'extension
+  CHOOSING_FREE_ACTION_SYMBOL: (c, active, choice) => InteractionChoices.revealSymbolCards(c.base, c.playerId, active, choice.index),
+  SPENDING_CREDITS: (c, active, choice) => InteractionChoices.spendCredits(c.base, c.playerId, active, choice.index),
+  ORBITER_TO_PROBE: (c, active, choice) => InteractionChoices.orbiterToProbe(c.base, c.playerId, active, choice.planetId),
+  DISCARDING_FOR_TRIPLE_ACTION: (c, active, choice) => InteractionChoices.discardForTripleAction(c.base, c.playerId, active, choice.cardId ?? wrongChoice()),
+  DISCARDING_FOR_REVENUES: (c, active, choice) => InteractionChoices.discardForRevenues(c.base, c.playerId, active, choice.cardIds),
+  TAKING_BACK_MISSION: (c, active, choice) => InteractionChoices.takeBackMission(c.base, c.playerId, active, choice.missionId ?? wrongChoice()),
 };
 
 /**

@@ -49,7 +49,8 @@ export class CardValue {
    * GAIN_IF_…) ou carte Fin de partie compte comme une mission ouverte, plus sa récompense × missionChance
    */
   static playGain(card: Card, w: EvaluatorWeights): number {
-    const immediate = card.immediateEffects.reduce((sum, effect) => sum + this.effectValue(effect, w), 0);
+    const immediate = card.immediateEffects.reduce((sum, effect) => sum + this.effectValue(effect, w), 0)
+      + card.passiveEffects.reduce((sum, effect) => sum + this.expansionEffectValue(effect, w), 0);
     const circles = [...new Map([...card.passiveEffects, ...card.permanentEffects]
       .filter(e => /^GAIN_(ON|IF)_/.test(e.type))
       .map(e => [`${e.type}:${String(e.target)}:${JSON.stringify(e.value)}`, e])).values()];
@@ -84,6 +85,7 @@ export class CardValue {
       + amount(bonus.lifetraces) * w.lifeTrace
       + amount(bonus.technologies) * w.technology
       + (bonus.landing ?? 0) * Math.max(0, w.lander - w.probeOnPlanet)
+      + (bonus.orbit ?? 0) * Math.max(0, w.orbiter - w.probeOnPlanet)
       // Une réservation : un revenu de plus, compté pour deux manches en moyenne
       + (bonus.revenue ?? 0) * 2 * w.incomePerRound;
   }
@@ -112,10 +114,48 @@ export class CardValue {
       case 'SCAN': return effectNumber(effect) * 2 * (w.signal + w.data);
       // Un atterrissage gratuit transforme une sonde arrivée sur une planète en atterrisseur
       case 'LAND': return effectNumber(effect) * Math.max(0, w.lander - w.probeOnPlanet);
+      case 'ORBIT': return effectNumber(effect) * Math.max(0, w.orbiter - w.probeOnPlanet);
+      case 'RESERVATION': return effectNumber(effect) * 2 * w.incomePerRound;
       case 'TECH': return effectAmount(effect).amount * w.technology;
       case 'LIFETRACE': return effectAmount(effect).amount * w.lifeTrace;
+      // Arkhos : espérance d'une carte Exploration inconnue (les simulations jouent la vraie carte, d'un paquet redistribué)
+      case 'EXPLORATION_MINOR': return effectNumber(effect) * CardValue.explorationMinorValue(w);
+      case 'EXPLORATION_MAJOR': return effectNumber(effect) * (w.technology + w.lifeTrace);
       default: return 0;
     }
+  }
+
+  /**
+   * Cartes de l'extension (main_ext1.csv) : espérance grossière des effets calculés au moment de jouer (la main n'est
+   * qu'estimée ; jouer la carte est simulé avec le vrai moteur). Aucun effet sur les cartes du jeu de base.
+   */
+  private static expansionEffectValue(effect: CardEffect, w: EvaluatorWeights): number {
+    const n = typeof effect.value === 'number' ? effect.value : 1;
+    switch (effect.type) {
+      case 'KEEP_CARD_IF': return w.card / 2;
+      case 'REVEAL_SYMBOL_CARDS_FOR_BONUS': return 2 * w.media;
+      case 'SIGNAL_IN_LANDED_SECTOR': return w.signal;
+      case 'VISIT_DISTINCT_PLANETS': return n / 2;
+      case 'TECH_TILE_BONUS_TWICE': return 2;
+      case 'SPEND_CREDITS_FOR': return Math.max(0, n * (1 + w.media) - w.credit);
+      case 'SET_MEDIA_ZERO': return -3 * w.media;
+      case 'ORBITER_TO_PROBE': return w.probeInSystem;
+      case 'DISCARD_FOR_FREE_ACTION_X3': return Math.max(0, 3 * w.media - w.card);
+      case 'SIGNAL_IN_SECTOR_WITH': return n * w.signal / 2;
+      case 'ENERGY_PER_PROBE_IF_NO_ENERGY': return w.energy;
+      case 'TAKE_BACK_MISSION': return n * w.data;
+      case 'DATA_PER_TECH': return w.data;
+      case 'DISCARD_HAND': return -2 * w.card;
+      case 'CARD_PER_MAX_TECH_TYPE': return 2 * w.card;
+      case 'SIGNAL_IN_EACH_SIGNALED_SECTOR': return 2 * w.signal;
+      case 'PV_IF_SHARED_CELL': return n / 3;
+      default: return 0;
+    }
+  }
+
+  /** Arkhos : valeur moyenne d'une récompense mineure (environ 2 PV et une ressource) */
+  private static explorationMinorValue(w: EvaluatorWeights): number {
+    return 2 + w.media;
   }
 
   /** Valeur de l'action gratuite obtenue en défaussant la carte */
@@ -127,6 +167,7 @@ export class CardValue {
       case FreeActionType.PV_MOVEMENT: return 1 + w.probeStep;
       case FreeActionType.PV_DATA: return 1 + w.data;
       case FreeActionType.TWO_MEDIA: return 2 * w.media;
+      case FreeActionType.EXPLORATION_MINOR: return CardValue.explorationMinorValue(w);
       default: return 0;
     }
   }

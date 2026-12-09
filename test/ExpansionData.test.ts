@@ -61,7 +61,7 @@ describe("Données de l'extension", () => {
       expect(material.quickStarts).toHaveLength(1);
       expect(errors).toHaveBeenCalledWith('Extension : élément non reconnu (A : 1 Licorne)');
       DataLoader.setReader(async () => { throw new Error('absent'); });
-      expect(await DataLoader.loadExpansion()).toEqual({ agencies: [], quickStarts: [] });
+      expect(await DataLoader.loadExpansion()).toEqual({ agencies: [], quickStarts: [], explorations: [] });
     } finally {
       errors.mockRestore();
       DataLoader.setReader(async p => fs.readFileSync(path.join(__dirname, '../public', p), 'utf8'));

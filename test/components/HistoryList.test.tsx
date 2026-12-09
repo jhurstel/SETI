@@ -124,7 +124,7 @@ describe('HistoryList : Amibe', () => {
     species: [],
   } as unknown as Game;
 
-  test('la section qui mute est suivie de son symbole Amibe, gains en symboles', () => {
+  test('la section qui mute est suivie de son symbole Amibe de section, gains en symboles', () => {
     const { container } = render(
       <HistoryList game={game} setActiveTooltip={() => {}} historyLog={[
         { id: '1', playerId: 'player_0', sequenceId: 's', message: 'place une trace de vie Rouge sur le plateau Alien gauche et gagne 3 PV' },
@@ -133,6 +133,6 @@ describe('HistoryList : Amibe', () => {
     );
     const items = container.querySelectorAll('.seti-history-item');
     expect(items[1].textContent).toContain('les organites de la section bleue');
-    expect(items[1].querySelector('svg[aria-label="Symbole Amibe bleu"]')).toBeTruthy();
+    expect(items[1].querySelector('svg[aria-label="Symbole Amibe de section bleu"]')).toBeTruthy();
   });
 });

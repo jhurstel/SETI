@@ -5,7 +5,8 @@ import { ResourceIcon, LifeTraceIcon, AnyLifeTraceIcon, VictoryPointsIcon, Signa
 import { ReservationIcon, TechCategoryIcon } from './ObjectiveSymbol';
 import { HoverTooltip } from './HoverTooltip';
 import { GlyphCardSymbol } from './GlyphCardSymbol';
-import { AmoebaSymbol } from './AmoebaIcons';
+import { AmoebaSectionSymbol, AmoebaSymbol } from './AmoebaIcons';
+import { ExplorationSymbol } from './ArkhosIcons';
 import { amoebaSectionName as sectionName } from '../../core/amoeba';
 import { GlyphRewardsContext } from '../glyphRewards';
 import { LIFE_TRACE_COLORS, LifeTraceColor } from '../styles/lifeTraceColors';
@@ -126,11 +127,13 @@ export const BonusIcons: React.FC<{ bonus?: Bonus | null; size?: number; empty?:
     if (bonus.speciesCard) add('speciesCard', <ResourceIcon kind="alienCard" amount={bonus.speciesCard} size={size} />, amountLabel(bonus.speciesCard, 'Carte Alien', 'Cartes Alien'));
     if (bonus.token && bonus.token > 0) add('token', <ResourceIcon kind="token" amount={bonus.token} size={size} />, amountLabel(bonus.token, 'Jeton Oumuamua', 'Jetons Oumuamua'));
     if (bonus.data) add('data', <ResourceIcon kind="data" amount={bonus.data} size={size} />, amountLabel(bonus.data, 'Donnée'));
-    if (bonus.signalToken) add('signalToken', <ResourceIcon kind="signalToken" amount={bonus.signalToken} size={size} />, amountLabel(bonus.signalToken, 'Jeton Signal', 'Jetons Signal'));
+    // Jetons Signal : un symbole par jeton, comme les sondes et les scans
+    if (bonus.signalToken) addRepeated('signalToken', bonus.signalToken, <ResourceIcon kind="signalToken" size={size} />, 'Jeton Signal');
     if (bonus.movements) add('movements', <ResourceIcon kind="movement" amount={bonus.movements} size={size} />, amountLabel(bonus.movements, 'Déplacement'));
     if (bonus.revenue) addRepeated('revenue', bonus.revenue, <ReservationIcon size={size} />, 'Réservation');
     if (bonus.probe) addRepeated('probe', bonus.probe, <ActionHexIcon kind="launch" size={size + 2} />, 'Sonde');
     if (bonus.landing) addRepeated('landing', bonus.landing, <ActionHexIcon kind="land" size={size + 2} />, 'Atterrissage');
+    if (bonus.orbit) addRepeated('orbit', bonus.orbit, <ActionHexIcon kind="orbit" size={size + 2} />, 'Mise en orbite');
     if (bonus.scan) addRepeated('scan', bonus.scan, <ActionHexIcon kind="scan" size={size + 2} />, 'Scan');
     if (bonus.rotation) addRepeated('rotation', bonus.rotation, <RotationTokenIcon size={size + 2} />, 'Rotation du Système solaire');
     (bonus.technologies || []).forEach((t, i) => addRepeated(`tech-${i}`, t.amount, <TechCategoryIcon category={t.scope} size={size + 2} />, t.scope ? `Technologie ${t.scope}` : 'Technologie'));
@@ -141,7 +144,7 @@ export const BonusIcons: React.FC<{ bonus?: Bonus | null; size?: number; empty?:
     });
     rest.signals = otherSignals.length > 0 ? otherSignals : undefined;
     delete rest.speciesCard; delete rest.token; delete rest.signalToken;
-    delete rest.probe; delete rest.landing; delete rest.scan; delete rest.rotation; delete rest.technologies;
+    delete rest.probe; delete rest.landing; delete rest.orbit; delete rest.scan; delete rest.rotation; delete rest.technologies;
     delete rest.pv; delete rest.credits; delete rest.energy; delete rest.media; delete rest.data; delete rest.movements; delete rest.revenue; delete rest.card; delete rest.anycard;
     (bonus.lifetraces || []).forEach((l, i) => {
       const color = LIFE_TRACE_ICON[l.scope];
@@ -149,11 +152,17 @@ export const BonusIcons: React.FC<{ bonus?: Bonus | null; size?: number; empty?:
     });
     delete rest.lifetraces;
     // Amibe : symbole d'une case de piste (organites de toute la section) et d'une carte (un organite au choix)
-    if (bonus.amoebaSection) add('amoebaSection', <AmoebaSymbol color={bonus.amoebaSection} size={size + 2} />, `Symbole Amibe ${sectionName(bonus.amoebaSection)} : les bonus de tous les organites de la section ${sectionName(bonus.amoebaSection)}, qui mutent ensuite`);
+    if (bonus.amoebaSection) add('amoebaSection', <AmoebaSectionSymbol color={bonus.amoebaSection} size={size + 2} />, bonus.amoebaSection === LifeTraceType.ANY
+      ? 'Bonus de la section de la couleur du marqueur retiré'
+      : `Bonus de la section ${sectionName(bonus.amoebaSection)}`);
     (bonus.amoeba || []).forEach((a, i) => addRepeated(`amoeba-${i}`, a.amount, <AmoebaSymbol color={a.color} size={size + 2} />, `Symbole Amibe ${sectionName(a.color)} : le bonus d'un organite de la section ${sectionName(a.color)}, au choix, qui mute ensuite`));
     // ET.69 : PV par case vide des pistes de l'espèce
-    if (bonus.emptySlotPv) add('emptySlotPv', <span className="bonus-per-slot"><VictoryPointsIcon amount={bonus.emptySlotPv} size={size + 2} /><span className="bonus-per-slot-text">/ case vide</span></span>, `${bonus.emptySlotPv} PV par case vide des pistes de l'espèce`);
+    if (bonus.emptySlotPv) add('emptySlotPv', <span className="bonus-per-slot"><VictoryPointsIcon amount={bonus.emptySlotPv} size={size + 2} /><span className="bonus-per-slot-text">/ case vide pour cette espèce</span></span>, `${bonus.emptySlotPv} PV par case vide des pistes de l'espèce`);
     delete rest.amoebaSection; delete rest.amoeba; delete rest.emptySlotPv;
+    // Arkhos : explorations mineures et majeures (carte Exploration du dessus révélée)
+    if (bonus.explorationMinor) addRepeated('explorationMinor', bonus.explorationMinor, <ExplorationSymbol kind="minor" size={size + 2} />, "Exploration mineure");
+    if (bonus.explorationMajor) addRepeated('explorationMajor', bonus.explorationMajor, <ExplorationSymbol kind="major" size={size + 2} />, "Exploration majeure : révélez la carte Exploration du dessus et gagnez sa récompense majeure (sonde hors limite)");
+    delete rest.explorationMinor; delete rest.explorationMajor;
     // Glyphides : symbole d'une carte (ressource de l'emplacement où il est déchiffré, pas un jeton), répété autant de fois que la quantité
     (bonus.glyph || []).forEach((g, i) => addRepeated(`glyph-${i}`, g.amount, <GlyphCardSymbol symbol={g.symbol} size={size + 4} />, glyphLabel(g.symbol, glyphRewards?.[g.symbol])));
     delete rest.glyph;

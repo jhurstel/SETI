@@ -2,11 +2,14 @@ import React, { useRef, useEffect, useCallback } from 'react';
 import { CardNameText, GlyphIcon } from './components/GlyphIcon';
 import { parseGlyphSymbol } from '../core/glyphs';
 import { GlyphCardSymbol } from './components/GlyphCardSymbol';
-import { AmoebaSymbol } from './components/AmoebaIcons';
+import { AmoebaSectionSymbol } from './components/AmoebaIcons';
+import { ExplorationSymbol } from './components/ArkhosIcons';
 import { GlyphRewardsContext } from './glyphRewards';
 import { useFoldablePanel } from './hooks/useFoldablePanel';
 import { Card, Game, Technology, CardType, HistoryEntry, LifeTraceType, SectorType } from '../core/types';
 import { CardTooltip } from '../ui/components/CardTooltip';
+import { ExplorationCardLarge } from './components/ArkhosBoard';
+import { arkhosState } from '../core/arkhos';
 import { TechTooltip } from './components/TechTooltip';
 import './HistoryBoardUI.css';
 import { ResourceSystem } from '../systems/ResourceSystem';
@@ -38,6 +41,9 @@ const lifeTraceColor = (text: string): LifeTraceColor | undefined => /rouge/i.te
 // Autres gains dessinés avec leur symbole du livret, après une quantité (« obtient 2 déplacements gratuits », « 1 Token »,
 // « 2 cartes Alien », « 1 Atterrissage ») ; testés avant les ressources (« carte Alien » avant « carte »)
 const SYMBOL_ICONS: { label: string; plural: string; pattern: RegExp; icon: (amount: number | undefined) => React.ReactNode }[] = [
+    // Arkhos : explorations (« 1 Exploration mineure », « exploration majeure »)
+    { label: 'Exploration mineure', plural: 'Explorations mineures', pattern: /[Ee]xplorations? mineures?/, icon: amount => <Repeated amount={amount ?? 1}><ExplorationSymbol kind="minor" size={15} /></Repeated> },
+    { label: 'Exploration majeure', plural: 'Explorations majeures', pattern: /[Ee]xplorations? majeures?/, icon: amount => <Repeated amount={amount ?? 1}><ExplorationSymbol kind="major" size={15} /></Repeated> },
     { label: 'Déplacement', plural: 'Déplacements', pattern: /[Dd]éplacements?(?: gratuits?)?|[Mm]ouvements? gratuits?/, icon: amount => <ResourceIcon kind="movement" amount={amount} size={15} /> },
     { label: 'Token', plural: 'Tokens', pattern: /[Tt]okens?/, icon: amount => <ResourceIcon kind="token" amount={amount} size={15} /> },
     { label: 'Carte Alien', plural: 'Cartes Alien', pattern: /[Cc]artes? Alien/, icon: amount => <ResourceIcon kind="alienCard" amount={amount} size={15} /> },
@@ -76,6 +82,9 @@ export const HistoryList: React.FC<Pick<HistoryBoardUIProps, 'historyLog' | 'gam
             if (cPlayed) return cPlayed;
             const cReserved = searchIn(p.reservedCards);
             if (cReserved) return cReserved;
+            // Arkhos : cartes Sécurité encore devant le joueur
+            const cSecurity = searchIn(p.arkhosSecurity);
+            if (cSecurity) return cSecurity;
             
             // Recherche dans les missions (reconstruction partielle de la carte)
             if (p.missions) {
@@ -204,6 +213,27 @@ export const HistoryList: React.FC<Pick<HistoryBoardUIProps, 'historyLog' | 'gam
                     );
                 }
 
+                // Arkhos : carte Exploration (« Exploration 3 »), dessinée en grand au survol
+                const explorationId = name.match(/^Exploration (\d+)$/)?.[1];
+                const arkhos = explorationId ? arkhosState(game) : undefined;
+                const exploration = arkhos && [...arkhos.discard, ...arkhos.deck, ...arkhos.aside].find(c => c.id === `EXP.${explorationId}`);
+                if (exploration) {
+                    return (
+                        <span
+                            key={index}
+                            className="seti-history-card-ref"
+                            data-tap-tooltip
+                            onMouseEnter={(e) => {
+                                const rect = e.currentTarget.getBoundingClientRect();
+                                setActiveTooltip({ content: <ExplorationCardLarge card={exploration} />, rect });
+                            }}
+                            onMouseLeave={() => setActiveTooltip(null)}
+                        >
+                            "{name}"
+                        </span>
+                    );
+                }
+
                 const tech = findTechByName(name);
                 if (tech) {
                     return (
@@ -253,7 +283,7 @@ export const HistoryList: React.FC<Pick<HistoryBoardUIProps, 'historyLog' | 'gam
             }
             if (matchesWhole(AMOEBA_SECTION_PATTERN, part)) {
                 const color = amoebaSectionColor(part);
-                return <span key={index} className="seti-history-resource-icon" onMouseEnter={(e) => setActiveTooltip({ content: `Section ${part.replace('section ', '')} de l'Amibe`, rect: e.currentTarget.getBoundingClientRect() })} onMouseLeave={() => setActiveTooltip(null)}>{part} <AmoebaSymbol color={color} size={15} /></span>;
+                return <span key={index} className="seti-history-resource-icon" onMouseEnter={(e) => setActiveTooltip({ content: `Section ${part.replace('section ', '')} de l'Amibe`, rect: e.currentTarget.getBoundingClientRect() })} onMouseLeave={() => setActiveTooltip(null)}>{part} <AmoebaSectionSymbol color={color} size={15} /></span>;
             }
             if (matchesWhole(GLYPH_PATTERN, part)) {
                 const symbol = parseGlyphSymbol(part.split(' ').pop() ?? '');

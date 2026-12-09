@@ -707,10 +707,10 @@ Au-dessus des pistes, le **plateau des organites** : deux cercles d'emplacements
 Vos signaux remplissent presque le secteur de la Terre. Cliquez sur **Scanner** : votre signal le couvre et vous gagnez une **trace de vie rouge**.
 
 ## Montez sur la piste {#piste}
-Posez la trace rouge sur la **première case** de la piste rouge de l'Amibe : 1 PV, une carte Alien et le **symbole Amibe** rouge, qui rapporte les bonus de **tous les organites de la section rouge**.
+Posez la trace rouge sur la **première case** de la piste rouge de l'Amibe : 1 PV, une carte Alien et le **symbole Amibe de section** rouge (trois cellules), qui rapporte les bonus de **tous les organites de la section rouge**.
 
 ## Prenez une carte Alien {#carte}
-La case rapporte aussi une **carte Alien** de l'Amibe : prenez celle de la rangée ou celle de la pioche. Certaines portent un symbole Amibe, qui rapporte un organite de sa section.
+La case rapporte aussi une **carte Alien** de l'Amibe : prenez celle de la rangée ou celle de la pioche. Certaines portent un symbole Amibe (une seule cellule), qui rapporte un organite de sa section.
 
 ## Mutation {#mutation}
 Les organites gagnés **mutent** : ils avancent d'un emplacement dans le sens des flèches (horaire dehors, antihoraire dedans), en sautant les emplacements occupés. Regardez le plateau : un organite est resté dans la section rouge, l'autre a sauté la section jaune, occupée, pour arriver dans la section bleue.
@@ -720,6 +720,67 @@ Un symbole Amibe sur une carte rapporte un seul organite, au choix, de sa sectio
 
 ## Annulez la trace {#annuler-trace-bleue}
 Votre trace bleue est sur l'**autre plateau Alien** : l'Amibe ne sera pas découverte. Une pose s'annule (relancez l'analyse si elle est annulée avec).
+
+Ouvrez l'**historique** (il s'ouvre ici tout seul) et cliquez sur la flèche **↩** de son bandeau titre pour annuler votre dernière action ; recommencez jusqu'à ce que cette bulle disparaisse. Vous pouvez aussi **recommencer le chapitre**.
+
+## Annulez l'échange {#annuler-credits}
+Vos **crédits** ne suffisent plus pour scanner : un échange les a dépensés. Un échange s'annule.
+
+Ouvrez l'**historique** (il s'ouvre ici tout seul) et cliquez sur la flèche **↩** de son bandeau titre pour annuler votre dernière action ; recommencez jusqu'à ce que cette bulle disparaisse. Vous pouvez aussi **recommencer le chapitre**.
+
+## Annulez l'échange {#annuler-energie}
+Votre **énergie** ne suffit plus pour analyser puis scanner : un échange l'a dépensée. Un échange s'annule.
+
+Ouvrez l'**historique** (il s'ouvre ici tout seul) et cliquez sur la flèche **↩** de son bandeau titre pour annuler votre dernière action ; recommencez jusqu'à ce que cette bulle disparaisse. Vous pouvez aussi **recommencer le chapitre**.
+
+# Arkhos {#arkhos}
+Cadenas, cartes Sécurité et explorations.
+
+## Une espèce à découvrir {#intro}
+Cette partie se joue avec l'**extension Agences spatiales** : votre agence est déjà choisie. Vos traces rouge et jaune sont posées sur le triangle de découverte de la première espèce : il ne manque que la bleue. Vous découvrirez ici **Arkhos**, un vaisseau abandonné.
+
+## Analysez {#analyser}
+La ligne du haut de votre ordinateur est pleine : cliquez sur **Analyser les données** pour gagner une **trace de vie bleue**.
+
+## Posez la trace bleue {#poser}
+Cliquez sur l'emplacement **bleu** du triangle de la première espèce : ses trois emplacements seront occupés et l'espèce sera **découverte à la fin du tour**.
+
+## Terminez votre tour {#reveler}
+Les trois emplacements sont occupés, mais une découverte se résout **à la fin du tour**. Cliquez sur **Fin du tour** : l'espèce est révélée.
+
+## Arkhos {#decouverte}
+Le vaisseau est révélé : trois colonnes de quatre **niveaux de sécurité**. Chacun de vos 3 marqueurs Découverte vous a rapporté une **exploration mineure** : la carte du dessus du **paquet Exploration** est révélée et vous gagnez sa récompense mineure. Survolez la défausse pour les relire.
+
+## Cartes Sécurité {#securite}
+Chaque joueur a reçu trois **cartes Sécurité**, une par couleur, posées devant lui (hors de la main). Une case du vaisseau de niveau N demande N **cadenas** : chaque carte Sécurité désactivée en vaut un. Pour l'instant, seule la case du haut de chaque colonne vous est ouverte.
+
+## Scannez {#scanner}
+Vos signaux remplissent presque le secteur de la Terre. Cliquez sur **Scanner** : votre signal le couvre et vous gagnez une **trace de vie rouge**.
+
+## Un emplacement excédentaire {#excedentaire}
+Posez la trace rouge sur l'**emplacement excédentaire** (le triangle) d'Arkhos, et non sur le vaisseau : marquer un emplacement excédentaire d'une couleur permet de désactiver la carte Sécurité de cette couleur.
+
+## Désactivez la carte {#desactiver}
+Acceptez de **désactiver** votre carte Sécurité rouge : elle vous donne **1 cadenas** et entre dans votre main. Les cases de niveau 1 du vaisseau vous sont maintenant ouvertes.
+
+## Explorez {#explorer}
+La carte Sécurité est dans votre main, comme une carte normale. Défaussez-la pour son **action gratuite** (coin en haut à gauche) : une **exploration mineure**. Jouée en action principale pour 2 crédits, elle donnerait une **exploration majeure**. Votre cadenas reste acquis.
+
+## Le vaisseau s'ouvre {#conclusion}
+Plus vous désactivez de cartes Sécurité, plus les niveaux du vaisseau, qui rapportent jusqu'à 7 PV et une exploration, vous sont ouverts. Quand le paquet Exploration est vide, les 9 cartes sont remélangées en un nouveau paquet de 5. La documentation détaille toutes les règles de l'espèce.
+
+## Annulez la trace {#annuler-trace-bleue}
+Votre trace bleue est sur l'**autre plateau Alien** : Arkhos ne sera pas découverte. Une pose s'annule (relancez l'analyse si elle est annulée avec).
+
+Ouvrez l'**historique** (il s'ouvre ici tout seul) et cliquez sur la flèche **↩** de son bandeau titre pour annuler votre dernière action ; recommencez jusqu'à ce que cette bulle disparaisse. Vous pouvez aussi **recommencer le chapitre**.
+
+## Annulez la trace {#annuler-case}
+Votre trace rouge est sur la **case du vaisseau** : elle ne désactive aucune carte Sécurité. Une pose s'annule.
+
+Ouvrez l'**historique** (il s'ouvre ici tout seul) et cliquez sur la flèche **↩** de son bandeau titre pour annuler votre dernière action ; recommencez jusqu'à ce que cette bulle disparaisse. Vous pouvez aussi **recommencer le chapitre**.
+
+## Annulez le refus {#annuler-refus}
+Vous avez laissé votre carte Sécurité rouge **active** : ce chapitre ne peut plus avancer. Un refus s'annule.
 
 Ouvrez l'**historique** (il s'ouvre ici tout seul) et cliquez sur la flèche **↩** de son bandeau titre pour annuler votre dernière action ; recommencez jusqu'à ce que cette bulle disparaisse. Vous pouvez aussi **recommencer le chapitre**.
 

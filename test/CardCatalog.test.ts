@@ -17,7 +17,7 @@ import { createTestGame, getPlayer, makeCard, mockFetchFromPublic } from './help
  */
 
 const ROOT = path.resolve(__dirname, '..');
-const CSVS = ['main', 'mascamites', 'anomalies', 'oumuamua', 'centauriens', 'exertiens', 'glyphides', 'amibe'];
+const CSVS = ['main', 'main_ext1', 'mascamites', 'anomalies', 'oumuamua', 'centauriens', 'exertiens', 'glyphides', 'amibe', 'arkhos_securite'];
 const P1 = 'player_0';
 
 /** Interactions créées uniquement par l'interface du joueur humain (jamais par le moteur pour un robot) */

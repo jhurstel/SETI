@@ -219,6 +219,8 @@
 .card-face-words { font-size: 0.9em; }
 .card-face-count { font-weight: 700; font-size: 0.9em; }
 .card-face-panel.endGame .card-face-condition-symbols, .card-face-condition-row .card-face-condition-symbols { justify-content: center; }
+/* Onglet du critère d'une mission déclenchable (ET.73 : trace + « pour cette espèce » sur deux lignes) : centré */
+.card-face-tab .card-face-condition-symbols { justify-content: center; }
 
 /* Mission déclenchable : intitulé à gauche (au-dessus s'il y a plus de deux cercles) ; onglet du critère au-dessus de chaque
    cercle, qui dépasse du haut du bandeau gris (FAQ) */
@@ -243,6 +245,7 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+.card-face-tab.placeholder { visibility: hidden; }
 .card-face-circle {
   position: relative;
   display: inline-flex;

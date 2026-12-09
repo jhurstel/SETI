@@ -183,6 +183,17 @@ export class ScoreManager {
           const { amount, scope } = effectAmount<LifeTraceType>(effect);
           const count = effect.target ? SpeciesSystem.playerTracesForSpecies(game, player.id, effect.target).filter(t => t.type === scope).length : 0;
           bonus += count * amount;
+        } else if (effect.type === 'SCORE_PER_RESERVE') {
+          // EXT.8 (données de la réserve), EXT.10 (médias) : lus au décompte final
+          const amount = effect.target === 'data' ? player.data : player.mediaCoverage;
+          bonus += amount * effectNumber(effect);
+        } else if (effect.type === 'SCORE_PER_PLANET') {
+          // EXT.31 (au moins 2 atterrisseurs du joueur), EXT.39 (un orbiteur ou un atterrisseur) : planètes seules, pas les lunes
+          const count = game.board.planets.filter(planet => {
+            const landers = planet.landers.filter(p => p.ownerId === player.id).length;
+            return effect.target === 'landers2' ? landers >= 2 : landers > 0 || planet.orbiters.some(p => p.ownerId === player.id);
+          }).length;
+          bonus += count * effectNumber(effect);
         } else if (effect.type === 'SCORE_PER_SPECIES_LIFETRACE') {
           // ET.5, ET.24 : PV par trace de vie marquée pour l'espèce de la carte
           const count = effect.target ? SpeciesSystem.playerTracesForSpecies(game, player.id, effect.target).length : 0;

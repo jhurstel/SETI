@@ -1,5 +1,6 @@
 import { effectNumber } from '../core/cardEffects';
 import { GLYPH_COPIES, GLYPH_SYMBOLS, TRANSLATION_BOTTOM, TRANSLATION_TOP, decipherRefusal, glyphState, glyphidesOf } from '../core/glyphs';
+import { EXPLORATION_DECK_SIZE, arkhosState, explorationName, isSecurityCard, levelRefusal, securityCardColor, securityCardOfColor } from '../core/arkhos';
 import { AMOEBA_SLOT_COUNT, AMOEBA_START_SLOTS, ORGANELLE_BONUSES, amoebaOf, amoebaSectionName, mutateOrganelles, sectionOrganelles } from '../core/amoeba';
 import { AgencySystem } from './AgencySystem';
 import { cloneGame } from '../core/cloneGame';
@@ -195,7 +196,7 @@ export class SpeciesSystem {
      */
     static placeLifeTraceAuto(game: Game, requestedColor: LifeTraceType, playerId: string, sequenceId: string = '', boardIndices?: number[]) {
         // Premier emplacement accepté par le moteur, dans l'ordre de préférence de lifeTraceOptions
-        for (const option of this.lifeTraceOptions(game, requestedColor)) {
+        for (const option of this.lifeTraceOptions(game, requestedColor, playerId)) {
             if (boardIndices && !boardIndices.includes(option.boardIndex)) continue;
             const res = this.placeLifeTrace(game, option.boardIndex, option.color, playerId, sequenceId, option.location, option.slotIndex);
             if (res.updatedGame !== game) return res;
@@ -213,7 +214,7 @@ export class SpeciesSystem {
         const allowed = (index: number) => !interaction.boardIndices || interaction.boardIndices.includes(index);
         const discovered = game.board.alienBoards.map((board, index) => ({ board, index })).filter(d => d.board.isDiscovered && allowed(d.index));
         if (discovered.length === 0) return undefined;
-        const trackAccepts = this.lifeTraceOptions(game, interaction.color).some(option =>
+        const trackAccepts = this.lifeTraceOptions(game, interaction.color, playerId).some(option =>
             option.location === LifeTraceLocation.SPECIES && allowed(option.boardIndex)
             && this.placeLifeTrace(game, option.boardIndex, option.color, playerId, '', option.location, option.slotIndex).updatedGame !== game);
         if (trackAccepts) return undefined;
@@ -230,9 +231,10 @@ export class SpeciesSystem {
      * et la 1re trace d'une couleur rapporte une carte Alien à la découverte), puis tous les emplacements libres
      * de la piste d'une espèce découverte (dans n'importe quel ordre : un emplacement trop cher en tokens
      * n'empêche pas d'en prendre un autre), puis les emplacements excédentaires (autres triangles).
-     * Une trace « de n'importe quelle couleur » envisage les trois couleurs.
+     * Une trace « de n'importe quelle couleur » envisage les trois couleurs. Avec `playerId`, les cases du vaisseau
+     * d'Arkhos d'un niveau supérieur à ses cadenas sont écartées.
      */
-    static lifeTraceOptions(game: Game, requestedColor: LifeTraceType): { boardIndex: number; color: LifeTraceType; location: LifeTraceLocation; slotIndex?: number }[] {
+    static lifeTraceOptions(game: Game, requestedColor: LifeTraceType, playerId?: string): { boardIndex: number; color: LifeTraceType; location: LifeTraceLocation; slotIndex?: number }[] {
         const colors = requestedColor === LifeTraceType.ANY ? [LifeTraceType.RED, LifeTraceType.YELLOW, LifeTraceType.BLUE] : [requestedColor];
         const speciesSlots: ReturnType<typeof this.lifeTraceOptions> = [];
         const missingColorTriangles: ReturnType<typeof this.lifeTraceOptions> = [];
@@ -241,7 +243,9 @@ export class SpeciesSystem {
         game.board.alienBoards.forEach((board, boardIndex) => {
             for (const color of colors) {
                 if (board.isDiscovered) {
+                    const player = playerId && board.speciesId === AlienBoardType.ARKHOS ? requirePlayer(game, playerId) : undefined;
                     this.freeSpeciesSlotIndices(game, boardIndex, color)
+                        .filter(slotIndex => !player || !levelRefusal(player, slotIndex))
                         .forEach(slotIndex => speciesSlots.push({ boardIndex, color, location: LifeTraceLocation.SPECIES, slotIndex }));
                 }
                 const hasColor = board.lifeTraces.some(t => t.type === color);
@@ -417,6 +421,11 @@ export class SpeciesSystem {
             if (!this.isSpeciesSlotAvailable(species, color, trackIndex)) {
                 return { updatedGame: game, historyEntries: [{ message: "Emplacement indisponible : il attend un spécimen Mascamite.", playerId, sequenceId }], newPendingInteractions: [] };
             }
+            // Arkhos : une case de niveau N demande N cadenas (cartes Sécurité désactivées)
+            const locked = species.name === AlienBoardType.ARKHOS ? levelRefusal(player, trackIndex) : undefined;
+            if (locked) {
+                return { updatedGame: game, historyEntries: [{ message: `Case verrouillée : ${locked}.`, playerId, sequenceId }], newPendingInteractions: [] };
+            }
 
             // Bonus selon l'index sur la piste
             bonusToApply = this.lifeTraceSlotBonus(updatedGame, boardIndex, color, slotType, trackIndex)!;
@@ -519,6 +528,12 @@ export class SpeciesSystem {
             res.historyEntries.push({ message: 'déclenche une mission à recouvrir', playerId, sequenceId });
         }
 
+        // Arkhos découverte : un emplacement excédentaire marqué permet de désactiver la carte Sécurité de sa couleur
+        if (slotType === LifeTraceLocation.TRIANGLE && board.isDiscovered && board.speciesId === AlienBoardType.ARKHOS
+            && securityCardOfColor(requirePlayer(updatedGame, playerId), color)) {
+            res.newPendingInteractions.push({ type: 'DEACTIVATING_SECURITY', color, playerId, sequenceId });
+        }
+
         const scoringPlayer = updatedGame.players.find(p => p.id === playerId)!;
 
         // Xenolab (extension) : la tuile de la couleur de la trace repasse sur sa face active
@@ -582,7 +597,7 @@ export class SpeciesSystem {
         const revealed: string[] = [];
         for (const boardIndex of pending) {
             const sequenceId = `discovery-${uniqueId()}`;
-            const discovery = this.discoverSpecies(updatedGame, boardIndex);
+            const discovery = this.discoverSpecies(updatedGame, boardIndex, playerId);
             const speciesId = updatedGame.board.alienBoards[boardIndex].speciesId;
             revealed.push(speciesId);
             historyEntries.push({ message: `révèle l'espèce découverte : ${speciesId} !`, playerId, sequenceId }, ...discovery.logs.map(message => ({ message, playerId, sequenceId })));
@@ -591,10 +606,16 @@ export class SpeciesSystem {
         return { updatedGame, historyEntries, interactions, revealed };
     }
 
-    private static discoverSpecies(updatedGame: Game, boardIndex: number): { logs: string[]; interactions: InteractionState[] } {
+    private static discoverSpecies(updatedGame: Game, boardIndex: number, discovererId = ''): { logs: string[]; interactions: InteractionState[] } {
         const board = updatedGame.board.alienBoards[boardIndex];
         board.isDiscovered = true;
         updatedGame.isSpeciesDiscovered = true;
+        // Arkhos : ni carte Alien de découverte ni rangée (ses cartes Sécurité sont distribuées devant les joueurs)
+        if (board.speciesId === AlienBoardType.ARKHOS) {
+            const species = updatedGame.species.find(s => s.name === board.speciesId)!;
+            species.discovered = true;
+            return this.setupArkhos(updatedGame, boardIndex, discovererId);
+        }
         // Cartes distribuées d'abord (les choix des Exertiens en dépendent), annoncées après la mise en jeu de l'espèce
         const { logs: cardLogs } = this.distributeDiscoveryCards(updatedGame, boardIndex);
         const logs: string[] = [];
@@ -754,6 +775,89 @@ export class SpeciesSystem {
     /** Emplacements fixes de la piste d'une couleur */
     private static trackSlots(species: Species, color: LifeTraceType): Bonus[] {
         return color === LifeTraceType.RED ? species.fixedSlots.redlifetrace : color === LifeTraceType.YELLOW ? species.fixedSlots.yellowlifetrace : species.fixedSlots.bluelifetrace;
+    }
+
+    /**
+     * Arkhos découverte (partie déjà copiée, modifiée sur place) : paquet Exploration de 5 cartes mélangées, les 4 autres
+     * de côté ; une carte Sécurité de chaque couleur, tirée au hasard, devant chaque joueur (hors de sa main) ; puis, dans
+     * l'ordre du tour à partir du découvreur, 1 exploration mineure par marqueur sur les emplacements Découverte (neutres
+     * exclus). Les récompenses mineures sont toutes automatiques.
+     */
+    static setupArkhos(game: Game, boardIndex: number, discovererId: string): { logs: string[]; interactions: InteractionState[] } {
+        const state = arkhosState(game)!;
+        const all = ResourceSystem.shuffle([...state.deck, ...state.discard, ...state.aside]);
+        state.deck = all.slice(0, EXPLORATION_DECK_SIZE);
+        state.aside = all.slice(EXPLORATION_DECK_SIZE);
+        state.discard = [];
+        const logs = [`Arkhos : le paquet Exploration compte ${state.deck.length} cartes, ${state.aside.length} sont mises de côté.`];
+
+        // Cartes Sécurité : chaque couleur mélangée, une carte par joueur dans l'ordre du tour
+        const species = game.species.find(s => s.name === AlienBoardType.ARKHOS)!;
+        const security = species.cards.filter(isSecurityCard);
+        game.players.forEach(p => { p.arkhosSecurity = []; });
+        [LifeTraceType.RED, LifeTraceType.YELLOW, LifeTraceType.BLUE].forEach(color => {
+            const pile = ResourceSystem.shuffle(security.filter(card => securityCardColor(card) === color));
+            game.players.forEach(p => { const card = pile.shift(); if (card) p.arkhosSecurity!.push(card); });
+        });
+        species.cards = species.cards.filter(card => !game.players.some(p => p.arkhosSecurity!.some(c => c.id === card.id)));
+        logs.push('Chaque joueur reçoit une carte Sécurité de chaque couleur, posée devant lui.');
+
+        // Explorations mineures des marqueurs Découverte, dans l'ordre du tour à partir du découvreur
+        const board = game.board.alienBoards[boardIndex];
+        const interactions: InteractionState[] = [];
+        const start = Math.max(0, game.players.findIndex(p => p.id === discovererId));
+        for (let i = 0; i < game.players.length; i++) {
+            const player = game.players[(start + i) % game.players.length];
+            const markers = board.lifeTraces.filter(t => t.playerId === player.id && t.location !== LifeTraceLocation.SPECIES).length;
+            if (markers === 0) continue;
+            const res = ResourceSystem.processBonuses({ explorationMinor: markers }, game, player.id, 'arkhos', `discovery-${uniqueId()}`);
+            // Récompenses mineures : ressources, PV, cartes et jetons seulement (aucune entrée d'historique en plus)
+            logs.push(`${playerText(player.id, player.name)} explore Arkhos (${markers} marqueur${markers > 1 ? 's' : ''} Découverte) : ${res.logs.join(' et ')}`);
+            interactions.push(...res.newPendingInteractions);
+        }
+        return { logs, interactions };
+    }
+
+    /**
+     * Arkhos : exploration mineure ou majeure (partie déjà copiée, modifiée sur place). Révèle la carte du dessus du
+     * paquet Exploration (remélange des 9 cartes en un paquet de 5 s'il est vide) et la pose sur la défausse ; rend sa
+     * récompense (sonde d'une majeure : hors limite) et le message de l'historique.
+     */
+    static explore(game: Game, kind: 'minor' | 'major'): { bonus: Bonus; log: string } {
+        const state = arkhosState(game);
+        if (!state) return { bonus: {}, log: "aucune carte Exploration : aucun gain" };
+        let reshuffled = '';
+        if (state.deck.length === 0) {
+            const all = ResourceSystem.shuffle([...state.discard, ...state.aside]);
+            state.deck = all.slice(0, EXPLORATION_DECK_SIZE);
+            state.aside = all.slice(EXPLORATION_DECK_SIZE);
+            state.discard = [];
+            reshuffled = 'remélange les cartes Exploration (nouveau paquet de 5) et ';
+        }
+        const card = state.deck.shift()!;
+        state.discard.push(card);
+        const reward = kind === 'minor' ? card.minor : { ...card.major, ...(card.major.probe ? { ignoreProbeLimit: true } : {}) };
+        // Nom entre guillemets droits : l'historique le dessine comme une carte, avec sa face en infobulle (gains déjà dans le résumé)
+        return { bonus: reward, log: `${reshuffled}révèle "${explorationName(card)}"` };
+    }
+
+    /**
+     * Désactivation d'une carte Sécurité (Arkhos) : la carte de cette couleur quitte le devant du joueur et entre dans sa
+     * main ; elle vaut 1 cadenas. Renvoie undefined si le joueur n'a plus cette carte devant lui. Partie reçue intacte.
+     */
+    static deactivateSecurity(game: Game, playerId: string, color: LifeTraceType, sequenceId: string): { updatedGame: Game; historyEntries: HistoryEntry[] } | undefined {
+        const card = securityCardOfColor(requirePlayer(game, playerId), color);
+        if (!card) return undefined;
+        const updatedGame = cloneGame(game);
+        const player = requirePlayer(updatedGame, playerId);
+        player.arkhosSecurity = player.arkhosSecurity!.filter(c => c.id !== card.id);
+        player.cards.push(card);
+        // Nom entre guillemets droits : l'historique le dessine comme une carte, avec sa face en infobulle (carte visible de tous)
+        const padlocks = 3 - player.arkhosSecurity.length;
+        return {
+            updatedGame,
+            historyEntries: [{ message: `désactive sa carte Sécurité ${color} "${card.name}" (${padlocks} cadenas) et la prend en main`, playerId, sequenceId }],
+        };
     }
 
     /**

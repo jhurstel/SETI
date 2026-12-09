@@ -1,9 +1,10 @@
-import { Bonus, Card, Game, GamePhase, Player, Decks, Species, DataComputer, GAME_CONSTANTS, Technology, SectorType, GameLogEntry, LifeTraceType, NEUTRAL_MILESTONES, AlienBoardType, SignalType, Planet, GameOptions, Agency, QuickStartCard } from '../core/types';
+import { Bonus, Card, Game, GamePhase, Player, Decks, Species, DataComputer, GAME_CONSTANTS, Technology, SectorType, GameLogEntry, LifeTraceType, NEUTRAL_MILESTONES, AlienBoardType, SignalType, Planet, GameOptions, ExplorationCard } from '../core/types';
 import { AgencySystem } from '../systems/AgencySystem';
 import { BoardManager } from './Board';
 import { CardSystem } from '../systems/CardSystem';
 import { Logger } from '../core/Logger';
-import { DataLoader } from '../core/DataLoader';
+import { DataLoader, LoadedExpansion } from '../core/DataLoader';
+import { ARKHOS_LEVEL_BONUSES } from '../core/arkhos';
 import { cloneGame } from '../core/cloneGame';
 import { ResourceSystem } from '../systems/ResourceSystem';
 import { uniqueId } from '../core/ids';
@@ -14,7 +15,7 @@ import { random, newSeed, seedRandom, getRandomState, setRandomState } from '../
 export const PLAYER_COLORS = ['#4a90e2', '#ff6b6b', '#ffd700', '#4caf50'];
 
 /** Fichiers de cartes (public/cards/<nom>.csv) */
-const CARD_FILES = ['main', 'mascamites', 'anomalies', 'oumuamua', 'centauriens', 'exertiens', 'glyphides', 'amibe'] as const;
+const CARD_FILES = ['main', 'main_ext1', 'mascamites', 'anomalies', 'oumuamua', 'centauriens', 'exertiens', 'glyphides', 'amibe', 'arkhos_securite'] as const;
 type CardFile = typeof CARD_FILES[number];
 
 /** Données de règles figées (agences, cartes Démarrage rapide) : partagées entre les copies de la partie */
@@ -50,7 +51,7 @@ export class GameFactory {
 
   /** Partie créée à partir des cartes lues, synchrone ; l'état du générateur atteint est noté dans `rngState` */
   private static createGameFromCards(cards: Record<CardFile, Card[]>, playerNames: string[], humanIsFirstPlayer: boolean, seed: number, options: GameOptions,
-    material?: { agencies: Agency[]; quickStarts: QuickStartCard[] }): Game {
+    material?: LoadedExpansion): Game {
     const expansion = options.expansion === true;
     // Toute la mise en place (et la suite de la partie) découle de la graine
     seedRandom(seed);
@@ -67,15 +68,16 @@ export class GameFactory {
     );
 
     // Créer les decks
+    // Extension : ses 42 cartes rejoignent le paquet principal (mélangé ensuite) ; sans elle, le paquet du jeu de base
     const decks: Decks = {
-      cards: cards.main,
+      cards: expansion ? [...cards.main, ...cards.main_ext1] : cards.main,
       cardRow: [],
       discardPile: [],
       roundDecks: {}
     };
 
     // Créer les espèces (non découvertes initialement)
-    const species = this.createSpecies(cards, expansion);
+    const species = this.createSpecies(cards, expansion, material?.explorations ?? []);
 
     // Créer le plateau
     const board = BoardManager.createInitialBoard(expansion);
@@ -320,7 +322,7 @@ export class GameFactory {
   /**
    * Crée les espèces alien
    */
-  private static createSpecies(cards: Record<CardFile, Card[]>, expansion: boolean = false): Species[] {
+  private static createSpecies(cards: Record<CardFile, Card[]>, expansion: boolean = false, explorations: ExplorationCard[] = []): Species[] {
     const base: Species[] = [
       {
         id: `species-${AlienBoardType.MASCAMITES}-${uniqueId()}`,
@@ -534,6 +536,24 @@ export class GameFactory {
       cards: cards.amibe,
       cardRow: [],
       discovered: false,
+    }, {
+      id: `species-${AlienBoardType.ARKHOS}-${uniqueId()}`,
+      name: AlienBoardType.ARKHOS,
+      description: `Un immense vaisseau abandonné dérive aux confins du système solaire. Ses systèmes de sécurité, toujours \
+      actifs, en verrouillent les niveaux les uns après les autres : il faudra les désactiver pour explorer ses secrets.`,
+      // Vaisseau : 4 niveaux de sécurité par colonne (index = niveau = cadenas requis), sans emplacement infini
+      fixedSlots: {
+        redlifetrace: [...ARKHOS_LEVEL_BONUSES],
+        yellowlifetrace: [...ARKHOS_LEVEL_BONUSES],
+        bluelifetrace: [...ARKHOS_LEVEL_BONUSES],
+      },
+      infiniteSlots: { redlifetrace: {}, yellowlifetrace: {}, bluelifetrace: {} },
+      // Cartes Sécurité : distribuées devant les joueurs à la découverte (SpeciesSystem.setupArkhos), jamais piochées
+      cards: cards.arkhos_securite,
+      cardRow: [],
+      discovered: false,
+      // Paquet Exploration : formé à la découverte ; d'ici là les 9 cartes sont de côté
+      arkhos: { deck: [], discard: [], aside: explorations.map(deepFrozen) },
     }];
   }
 }

@@ -97,11 +97,13 @@ export const XenolabTiles: React.FC<{ size: number; tiles?: Partial<Record<Xenol
       const traceName = trace.toLowerCase();
       if (!status) return <Named key={tile} label={`${XENOLAB_NAMES[tile]} : ${amountLabel(cost)} ; réactivée par une trace ${traceName}`}>{symbol}</Named>;
       const costSymbol = <ResourceIcon kind={kind} amount={amount} size={18} />;
+      // Coût puis bonus (l'action de la tuile), sur chaque face
+      const actionSymbol = <ActionHexIcon kind={hexKind} size={18} />;
       const tooltip = status.state === 'available'
-        ? <SlotTooltip status="Disponible" statusColor={SLOT_COLORS.available} label="Coût" value={costSymbol} note={`Cliquez pour ${XENOLAB_NAMES[tile].toLowerCase()} avec la tuile`} />
+        ? <SlotTooltip status="Disponible" statusColor={SLOT_COLORS.available} cost={costSymbol} value={actionSymbol} note={`Cliquez pour ${XENOLAB_NAMES[tile].toLowerCase()} avec la tuile`} />
         : status.state === 'idle'
-          ? <SlotTooltip status="Face active" statusColor={SLOT_COLORS.neutral} label="Coût" value={costSymbol} note={status.reason} />
-          : <SlotTooltip status={status.state === 'inactive' ? 'Face inactive' : 'Indisponible'} statusColor={SLOT_COLORS.unavailable} label="Coût" value={costSymbol} note={status.reason} />;
+          ? <SlotTooltip status="Face active" statusColor={SLOT_COLORS.neutral} cost={costSymbol} value={actionSymbol} note={status.reason} />
+          : <SlotTooltip status={status.state === 'inactive' ? 'Face inactive' : 'Indisponible'} statusColor={SLOT_COLORS.unavailable} cost={costSymbol} value={actionSymbol} note={status.reason} />;
       return (
         <HoverTooltip key={tile} content={tooltip} className={`seti-agency-tile-slot ${status.state}${status.state === 'available' ? ' seti-flash-green' : ''}`}>
           <span role="button" tabIndex={status.state === 'available' ? 0 : -1} aria-disabled={status.state !== 'available'}

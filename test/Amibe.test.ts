@@ -102,10 +102,10 @@ describe('Amibe : plateau des organites (règles pures)', () => {
   });
 
   describe('espèce et découverte', () => {
-    test("tirée seulement avec l'extension : 7 espèces possibles avec l'option, jamais sans", () => {
+    test("tirée seulement avec l'extension : 8 espèces possibles avec l'option, jamais sans", () => {
       const drawn = (expansion: boolean) => new Set(Array.from({ length: 200 }, () => BoardManager.createInitialBoard(expansion).alienBoards.map(b => b.speciesId)).flat());
       expect(drawn(true).has(AlienBoardType.AMIBE)).toBe(true);
-      expect(drawn(true).size).toBe(7);
+      expect(drawn(true).size).toBe(8);
       expect(drawn(false).has(AlienBoardType.AMIBE)).toBe(false);
     });
 

@@ -107,7 +107,9 @@ describe("Mise en place de l'extension", () => {
     expect(res.error).toBeUndefined();
     expect(game).toEqual(before);
     const after = getPlayer(res.game, 'player_0');
-    expect(after.revenueData).toBe(revenueData + 1);
+    // Revenu de l'agence choisie (tirée au hasard) + 1 Donnée glissée
+    const agencyData = AgencySystem.agencyOf(res.game, after)!.revenue.data ?? 0;
+    expect(after.revenueData).toBe(revenueData + agencyData + 1);
     expect(after.data).toBeGreaterThanOrEqual(data + 1);
     const entry = res.entries.find(e => e.message.startsWith('utilise la carte Démarrage rapide "Q.20"'))!;
     expect(entry.message).toContain('orbiteur autour de Neptune');

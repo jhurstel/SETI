@@ -74,6 +74,13 @@ export class PassAction extends BaseAction {
       this.historyEntries.unshift({ message: "<strong>passe son tour</strong>", playerId: updatedPlayer.id, sequenceId });
     }
 
+    // EXT.33 : missions déclenchées par la passe, proposées aussitôt (le joueur n'a plus de tour pour les réclamer)
+    if (CardSystem.processMissionBuffs(updatedGame.players[playerIndex], buff => buff.type === 'GAIN_ON_PASS')) {
+      const options = CardSystem.claimableRequirements(updatedGame, playerId).filter(({ missionId, requirementId }) =>
+        updatedGame.players[playerIndex].missions.find(m => m.id === missionId)?.requirements.find(r => r.id === requirementId)?.type === 'GAIN_ON_PASS');
+      this.newPendingInteractions.push({ type: 'CHOOSING_MISSION_REQUIREMENT', options, playerId, sequenceId });
+    }
+
     // Carte de fin de manche : la pile est cachée, le joueur la découvre une fois passé et la choisit pendant
     // son tour ; le tour passe ensuite (InteractionChoices.chooseRoundCard → finishPass)
     const currentRound = updatedGame.currentRound;

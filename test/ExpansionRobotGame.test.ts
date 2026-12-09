@@ -3,6 +3,7 @@ import { GameSession } from '../src/session/GameSession';
 import { AITurn } from '../src/ai/AITurn';
 import { AlienBoardType, Game, GamePhase } from '../src/core/types';
 import { amoebaState } from '../src/core/amoeba';
+import { arkhosState, padlocksOf } from '../src/core/arkhos';
 import { mockFetchFromPublic } from './helpers/gameFixture';
 
 /** Partie entre robots par la session (comme le serveur) : mise en place de l'extension comprise */
@@ -56,6 +57,18 @@ describe("Parties entre robots avec l'extension", () => {
     expect(game.phase).toBe(GamePhase.FINAL_SCORING);
     // L'Amibe a été découverte : ses organites sont sur le plateau
     if (game.board.alienBoards[0].isDiscovered) expect(amoebaState(game)!.slots.filter(Boolean)).toHaveLength(5);
+  }, 600000);
+
+  test.each([['EASY', 41], ['MEDIUM', 42], ['EXPERT', 43]] as const)("robots %s avec Arkhos en jeu : partie complète (graine %i)", async (level, seed) => {
+    const seats: SeatConfig[] = Array.from({ length: 2 }, (_, i) => ({ name: `R${i}`, type: 'robot', aiDifficulty: level }));
+    const game = await playExpansionGame(seats, seed, 4000, AlienBoardType.ARKHOS);
+    expect(game.phase).toBe(GamePhase.FINAL_SCORING);
+    // Arkhos découverte : 9 cartes Exploration en jeu, cadenas de 0 à 3
+    if (game.board.alienBoards[0].isDiscovered) {
+      const state = arkhosState(game)!;
+      expect(state.deck.length + state.discard.length + state.aside.length).toBe(9);
+      game.players.forEach(p => expect(padlocksOf(p)).toBeLessThanOrEqual(3));
+    }
   }, 600000);
 });
 

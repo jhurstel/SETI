@@ -84,6 +84,8 @@ export enum FreeActionType {
   GLYPH_ROND = "1 Rond",
   GLYPH_ETOILE = "1 Etoile",
   GLYPH_NUAGE = "1 Nuage",
+  // Arkhos (extension) : cartes Sécurité, une exploration mineure
+  EXPLORATION_MINOR = "Exploration mineure",
   UNDEFINED = "Non défini"
 }
 
@@ -168,7 +170,8 @@ export enum AlienBoardType {
   MASCAMITES = "Mascamites",
   CENTAURIENS = "Centauriens",
   GLYPHIDES = "Glyphides",
-  AMIBE = "Amibe"
+  AMIBE = "Amibe",
+  ARKHOS = "Arkhos"
 }
 
 /** Symboles des jetons Glyphe (Glyphides) : libellés du CSV, une lettre chacun dans les noms des cartes Glyphides */

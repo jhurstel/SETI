@@ -4,6 +4,7 @@ import { mockFetchFromPublic } from './helpers/gameFixture';
 
 const CARD_FILES: [string, number][] = [
   ['main', 138],
+  ['main_ext1', 42],
   ['mascamites', 10],
   ['anomalies', 10],
   ['oumuamua', 10],

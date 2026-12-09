@@ -69,6 +69,13 @@ Aucune règle dans un handler : une commande. Les points ci-dessous sont les ret
 - Fenêtre de choix (`GameModals`, `ChoiceModal`) : mêmes symboles que les cartes.
 - Glossaire : `SPECIES_SYMBOLS` (`SymbolGlossary.tsx`), jeton et symbole de carte décrits séparément.
 
+### Retours d'Arkhos
+
+- **Paquet propre à l'espèce** (cartes Exploration) : données figées et partagées (`cloneSpecies`), lues par une fonction pure (`parseExplorationCards`, chargée par `DataLoader.loadExpansion`) ; mélange à graine ; `viewFor` remplace les cartes cachées par des dos (nombre conservé), `Revelation` connaît les cartes révélées, `Determinize` redistribue les cartes cachées pour les robots.
+- **Cartes devant le joueur** (Sécurité) : champ à part (`Player.arkhosSecurity`), jamais dans `player.cards` tant qu'elles ne sont pas en main (sinon toutes les règles de la main devraient les filtrer) ; copiées par `clonePlayer`.
+- **Condition par joueur sur une piste** (cadenas) : refus motivé dans `placeLifeTrace`, et `lifeTraceOptions(game, couleur, joueur)` pour que robots, avertissement et interface n'offrent que les cases permises.
+- Une espèce sans pioche Alien ni carte de découverte : sauter `distributeDiscoveryCards` et la rangée dans `discoverSpecies`, masquer `SpeciesCardArea`.
+
 ## 6. Tutoriel et documentation
 
 - Chapitre d'espèce dans `src/tutorial/speciesChapters.ts` (position reproductible, deux emplacements de découverte occupés, troisième trace par le joueur, mécanique principale pratiquée), textes dans `public/docs/tutoriel.md` (résumé du chapitre : 45 caractères au plus, sinon coupé dans le menu ; vérifié par `test/TutorialText.test.ts`), graine (`npm run tutorial:seed`) et impasses (`npm run tutorial:dead-ends`).

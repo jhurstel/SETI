@@ -1,0 +1,130 @@
+/* Arkhos (extension) : paquet et défausse Exploration, cartes Sécurité devant un joueur, cadenas */
+.seti-arkhos-board { margin: 0 auto 5px; }
+/* Défausse Exploration : au format des petites cartes ; vide, un contour de carte en pointillés */
+.seti-common-card.alien-small-card.seti-arkhos-discard { display: flex; align-items: stretch; justify-content: center; background: #1d2833; border: 1px solid #7fa8c9; }
+.seti-common-card.alien-small-card.seti-arkhos-discard.empty { align-items: center; background: transparent; border: 2px dashed rgba(127, 168, 201, 0.55); box-shadow: none; }
+.seti-arkhos-empty { font-size: 0.8em; font-style: italic; color: #999; }
+.seti-arkhos-discard-list { display: flex; flex-wrap: wrap; gap: 4px; max-width: 340px; }
+.seti-arkhos-tooltip { max-width: 330px; text-align: left; }
+.seti-arkhos-tooltip-title { font-weight: bold; margin-bottom: 2px; }
+.seti-arkhos-tooltip-hint { margin-top: 3px; font-size: 0.85em; font-style: italic; color: #bbb; }
+/* Carte Sécurité du joueur en tête de chaque colonne du vaisseau : petite carte réduite de moitié ; active, grisée sous un
+   gros cadenas ; désactivée, contour vide */
+.arkhos-security-slot {
+  position: relative;
+  width: 50px;
+  height: 67px;
+  margin: 0 auto 6px;
+  border-radius: 4px;
+  overflow: hidden;
+  cursor: help;
+  pointer-events: auto;
+}
+.arkhos-security-slot.empty { border: 1px dashed rgba(127, 168, 201, 0.5); }
+.arkhos-security-card {
+  width: 100px;
+  height: 133px;
+  transform: scale(0.5);
+  transform-origin: top left;
+  font-size: 0.6em;
+  padding: 3px;
+  box-sizing: border-box;
+  background: #1d2833;
+  border: 2px solid #7fa8c9;
+  border-radius: 6px;
+  filter: grayscale(1) brightness(0.55);
+}
+.arkhos-security-lock {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.arkhos-security-lock-icon { display: inline-flex; pointer-events: auto; }
+.arkhos-padlock-tooltip { font-size: 0.85em; font-style: italic; color: #4a9eff; max-width: 240px; }
+.seti-padlock { display: inline-flex; align-items: center; gap: 1px; }
+.seti-padlock-amount { font-size: 0.9em; font-weight: bold; color: #dbe8f3; }
+.seti-exploration-symbol { vertical-align: middle; flex-shrink: 0; }
+/* Case du vaisseau : cadenas requis, à gauche de la case */
+
+/* Vaisseau : cadenas requis empilés à gauche de la rangée, trait pointillé bleu acier entre les rangées */
+.alien-danger-zone-label.arkhos-padlocks { display: flex; flex-direction: column; gap: 1px; color: inherit; pointer-events: auto; }
+.alien-danger-zone.arkhos-level.with-line::before { border-top-color: rgba(127, 168, 201, 0.6); }
+
+/* Documentation : planche des 9 cartes Exploration, au format carte */
+/* Rangées plus espacées : le badge des gains (sous chaque case) ne touche pas le trait pointillé, au milieu de l'écart */
+.alien-fixed-slots-container.arkhos-levels { gap: 26px; }
+.alien-danger-zone.arkhos-level.with-line::before { top: -13px; }
+
+/* Carte Exploration de la documentation : bandes blanches des récompenses (mineure en haut, majeure en bas) autour d'un
+   vaisseau perdu dans l'espace, comme le ciel des cartes Démarrage rapide */
+.card-face.large.seti-exploration-large {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  color: #1f2633;
+  background: #fff;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.seti-exploration-large-band {
+  display: flex;
+  flex: 0 0 26%;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px 10px;
+  position: relative;
+  z-index: 1;
+}
+/* Bonus à droite du symbole et du chevron ; sur deux lignes au besoin, toujours derrière le chevron */
+.seti-exploration-large-gains { display: flex; max-width: 130px; }
+.seti-exploration-large-gains .bonus-icons { flex-wrap: wrap; justify-content: flex-start; }
+.seti-exploration-chevron { width: 9px; height: 15px; flex-shrink: 0; margin-right: 2px; }
+.seti-exploration-large-band.major { padding-bottom: 14px; }
+.seti-exploration-large-space {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background:
+    radial-gradient(1px 1px at 12% 20%, #fff 60%, transparent),
+    radial-gradient(1px 1px at 78% 12%, #fff 60%, transparent),
+    radial-gradient(1.5px 1.5px at 88% 70%, #e8f0ff 60%, transparent),
+    radial-gradient(1px 1px at 40% 85%, #fff 60%, transparent),
+    radial-gradient(1px 1px at 6% 66%, #cfe0ff 60%, transparent),
+    radial-gradient(1px 1px at 60% 40%, #fff 60%, transparent),
+    radial-gradient(ellipse 60% 50% at 70% 30%, rgba(110, 60, 150, 0.35), transparent 70%),
+    linear-gradient(180deg, #050a1c 0%, #0b1a3d 60%, #10264f 100%);
+}
+.seti-exploration-large-space::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  /* Fondu discret vers le blanc des bandes, en haut et en bas */
+  background: linear-gradient(180deg, #fff 0%, rgba(255, 255, 255, 0) 14%, rgba(255, 255, 255, 0) 86%, #fff 100%);
+  pointer-events: none;
+}
+.seti-exploration-ship { position: relative; width: 96%; height: auto; filter: drop-shadow(0 0 6px rgba(120, 170, 230, 0.35)); }
+.seti-exploration-large-number { position: absolute; right: 8px; bottom: 4px; font-size: 8px; font-weight: 600; color: #4a5263; }
+
+/* Carte Exploration réduite : sur la défausse du plateau (à la taille d'une petite carte) et dans son infobulle */
+.seti-exploration-mini { display: inline-block; }
+.seti-exploration-mini { line-height: 0; }
+.seti-exploration-mini.board { zoom: 0.4433; }
+.seti-exploration-mini.tooltip { zoom: 0.5; }
+/* Pile de la défausse : à la taille exacte de la carte du dessus (contour et épaisseurs collés à la carte), nombre par-dessus */
+.seti-common-card.alien-small-card.seti-arkhos-discard.seti-deck-pile {
+  width: auto !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  overflow: visible;
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+}
+.seti-arkhos-discard .seti-deck-pile-count { z-index: 2; }

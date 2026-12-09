@@ -354,6 +354,11 @@ Option de la partie (Nouvelle partie, Partie en ligne) ; sans elle, rien de ce q
 - **R12** **Mission Relay** : un marqueur occupe d'office le dernier emplacement de la tuile objectif Missions.
 - **R13** **Xenolab** : pas d'action gratuite par manche ; chaque tuile active rend une action principale moins chère (lancer : 1 Crédit, scanner : 2 Énergies, rechercher : 4 Médias), puis passe sur sa face inactive jusqu'à votre prochaine trace de vie bleue, jaune ou rouge.
 - **R14** **Futurespan Institute** : une seule carte préparée à la fois, hors de votre main ; le jeton avance de 15, 25, 35 ou 45 cases selon son coût et apparaît sur la piste de score. La carte se joue gratuitement en action principale quand votre score atteint le jeton.
+- **R15** **Cartes de l'extension** : 42 cartes (EXT.1 à EXT.42, planche en 3.8) sont mélangées au paquet principal. Leurs effets se lisent comme ceux du jeu de base ; les précisions suivantes s'appliquent.
+- **R16** **Effets lus après les gains de la carte** : une carte qui fait atterrir, déplacer ou rechercher regarde le résultat une fois ses gains résolus. Atterrisseur Réutilisable (EXT.1 : planète, pas une lune, où se trouvait déjà un atterrisseur de n'importe quel joueur), Mission d'Entretien (EXT.5 : une de vos sondes voisine de la Terre) et Lanceur Réutilisable (EXT.14 : une sonde d'un autre joueur sur la Terre) reviennent alors en main au lieu d'être défaussées. Diffusion en Direct (EXT.6) marque un signal dans le secteur de la planète où la sonde s'est posée ; Ingénierie Itérative (EXT.15) donne une 2ᵉ fois le bonus de la tuile acquise ; Rendez-vous Spatial (EXT.38) rapporte 3 PV si une de vos sondes partage sa case avec une autre sonde.
+- **R17** **Cartes à choix** : Satellites TDRS (EXT.2 : un symbole d'action gratuite, chaque carte de la main qui le porte est révélée et rapporte une fois ce gain), Couverture Médiatique Payante (EXT.17 : autant de crédits que voulu, 2 PV et 2 Médias chacun), Nouvelle Mission (EXT.19 : un de vos orbiteurs redevient une sonde sur la case de sa planète, hors limite de sondes), Mission Accomplie (EXT.20 : une carte non extraterrestre défaussée, son action gratuite 3 fois), Restructuration (EXT.28 : autant de cartes défaussées que voulu, chacune pour son revenu) et Mission Abandonnée (EXT.29 : une mission dont aucun cercle n'est recouvert revient en main, ses cercles sont retirés, 2 Données). Jouer une de ces cartes quand elle ne peut rien rapporter (pas d'orbiteur, pas de mission, aucune autre carte à défausser) demande confirmation, comme Meilleurs Panneaux Solaires (EXT.27) avec encore de l'énergie ou sans sonde dans l'espace.
+- **R18** **Signaux sans donnée** : Satellite TESS (EXT.22) marque 2 signaux dans un même secteur où vous avez déjà au moins 3 signaux ; Satellite Pandora (EXT.37) en marque un dans chaque secteur où vous avez un signal. Aucune donnée n'est gagnée pour ces signaux ; sans secteur possible, ils sont perdus (l'historique le dit).
+- **R19** **Missions et décomptes** : 3 couvertures (EXT.9) se comptent dans n'importe quels secteurs, un même secteur pouvant compter deux fois ; Étude des Exoplanètes (EXT.41) regarde vos signaux présents sur le plateau ; les planètes des cartes Fin de partie (EXT.31, EXT.39) ne comptent ni les lunes, ni la Terre ou Oumuamua. Lancement Retardé (EXT.33) se recouvre au moment de passer. Investissement du Secteur Privé (EXT.34) pioche ses cartes avant la réservation : une carte piochée peut être réservée.
 
 ## 3. Glossaire
 
@@ -463,14 +468,32 @@ Espèce de l'extension Agences spatiales : elle n'est tirée que dans une partie
 
 - **R1** Le haut du plateau de l'Amibe est le **plateau des organites** : 6 emplacements sur un cercle extérieur, 3 sur un cercle intérieur, en 3 sections (rouge en bas à gauche, jaune en haut, bleue en bas à droite) de 2 emplacements extérieurs voisins et de l'emplacement intérieur en face.
 - **R2** À la découverte, les 5 **organites** (2 PV, 4 PV, 1 Média, 1 Donnée, 1 carte piochée) sont mélangés et posés face visible sur les 2 emplacements extérieurs rouges, les 2 extérieurs jaunes et l'emplacement intérieur bleu.
-- **R3** Pistes (première case marquée à la dernière, sans emplacement infini) : 1 PV, 1 carte Alien et le symbole Amibe ; 1 carte Alien et le symbole ; 1 PV et le symbole ; le symbole seul. Le **symbole Amibe d'une case** rapporte les bonus de tous les organites de la section de sa couleur.
-- **R4** Le **symbole Amibe d'une carte** rapporte le bonus d'un seul organite, au choix, de la section de sa couleur ; rien si la section est vide (le jeu prévient avant de jouer la carte).
+- **R3** Pistes (première case marquée à la dernière, sans emplacement infini) : 1 PV, 1 carte Alien et le symbole Amibe ; 1 carte Alien et le symbole ; 1 PV et le symbole ; le symbole seul. Le **symbole Amibe de section** d'une case (trois cellules en triangle) rapporte les bonus de tous les organites de la section de sa couleur.
+- **R4** Le **symbole Amibe d'une carte** (une seule cellule) rapporte le bonus d'un seul organite, au choix, de la section de sa couleur ; rien si la section est vide (le jeu prévient avant de jouer la carte).
 - **R5** **Mutation** : chaque fois que des organites sont gagnés, ils avancent ensemble d'un emplacement dans le sens des flèches (horaire sur le cercle extérieur, antihoraire sur l'intérieur), en sautant les emplacements occupés par un organite qui ne bouge pas. Un organite reste sur son cercle mais peut changer de section.
-- **R6** Survolez un emplacement du plateau des organites pour voir son bonus et comment le gagner, et une case de piste pour voir les organites qu'elle rapporterait à cet instant.
+- **R6** Survolez un emplacement du plateau des organites pour voir son bonus et comment le gagner, et une case de piste pour voir les ressources qu'elle rapporterait à cet instant.
 
 {{symboles-espece:Amibe}}
 
 {{cartes-espece:Amibe}}
+
+<!-- espece:Arkhos -->
+#### Arkhos
+
+Espèce de l'extension Agences spatiales : elle n'est tirée que dans une partie avec l'extension.
+
+- **R1** Le plateau d'Arkhos est un **vaisseau** : 3 colonnes (rouge, jaune, bleue) de 4 cases, une par **niveau de sécurité**, du niveau 0 en haut au niveau 3 en bas, rangées séparées par des pointillés, sans emplacement infini. Une trace d'une couleur peut aller sur n'importe quelle case libre de sa colonne dont le niveau vous est ouvert, même si les cases des niveaux inférieurs sont libres.
+- **R2** Gains, les mêmes dans les trois colonnes : niveau 0, 2 PV et 1 exploration mineure ; niveau 1, 2 explorations mineures ; niveau 2, 5 PV et 1 exploration mineure ; niveau 3, 7 PV et 1 exploration mineure.
+- **R3** **Cadenas** : une case de niveau N demande N cadenas, dessinés à gauche de sa rangée. Chaque carte Sécurité désactivée, de n'importe quelle couleur, vaut 1 cadenas, même une fois jouée ou défaussée : à chaque carte désactivée, le cadenas du haut de chaque rangée s'ouvre, puis le suivant. Pendant la pose d'une trace, une case verrouillée est grisée ; son infobulle dit quelles traces poser dans les emplacements Découverte pour l'ouvrir. Le symbole Exploration gris, à côté du nom d'Arkhos, donne en infobulle les cadenas ouverts de chaque joueur.
+- **R4** **Paquet Exploration** : 9 cartes, chacune avec une récompense mineure et une récompense majeure. À la découverte, elles sont mélangées : 4 sont mises de côté, cachées, et les 5 autres forment le paquet, face cachée. Une **exploration mineure** (ou **majeure**) révèle la carte du dessus, rapporte sa récompense mineure (ou majeure) et la pose sur la défausse, face visible. Paquet vide : les 9 cartes sont remélangées en un nouveau paquet de 5. Une sonde gagnée par une exploration majeure ignore la limite de sondes. Le paquet (nombre de cartes) et la défausse (pile avec son nombre de cartes, la dernière révélée dessus, toutes en infobulle) sont au-dessus du vaisseau ; dans l'historique, le nom d'une carte Exploration révélée montre la carte au survol.
+- **R5** À la découverte, chaque joueur reçoit 1 exploration mineure par marqueur qu'il a sur les emplacements Découverte d'Arkhos (marqueurs neutres exclus), dans l'ordre du tour à partir du joueur qui l'a découverte. Arkhos ne donne pas de carte Alien de découverte.
+- **R6** **Cartes Sécurité** : à la découverte, chaque joueur reçoit une carte de chaque couleur (rouge : Scan Extérieur, bleue : Manœuvre de Proximité, jaune : Entrée en Force), posée devant lui, hors de sa main ; le plateau d'Arkhos montre les vôtres face visible en tête de leur colonne, entre le paquet Exploration et les cases (celles des adversaires n'y sont pas) : une carte active est grisée sous un gros cadenas, l'emplacement d'une carte désactivée est vide.
+- **R7** **Désactivation** : quand vous marquez un emplacement excédentaire (triangle) d'Arkhos découverte avec une trace d'une couleur, et que la carte Sécurité de cette couleur est encore devant vous, une fenêtre propose de la désactiver (ou de la laisser active) : elle vaut alors 1 cadenas et entre dans votre main.
+- **R8** Une carte Sécurité en main compte dans la limite de la main et se joue comme une carte normale : son action gratuite (« Mineure ») donne 1 exploration mineure ; jouée en action principale pour 2 crédits, elle donne 1 exploration majeure.
+
+{{symboles-espece:Arkhos}}
+
+{{cartes-espece:Arkhos}}
 
 ### 3.6 Extension : Agences
 
@@ -479,3 +502,7 @@ Espèce de l'extension Agences spatiales : elle n'est tirée que dans une partie
 ### 3.7 Extension : Démarrage rapide
 
 {{demarrage-rapide}}
+
+### 3.8 Extension : Cartes
+
+{{cartes-extension}}

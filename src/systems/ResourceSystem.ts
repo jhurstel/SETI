@@ -127,6 +127,7 @@ export class ResourceSystem {
 
     if (bonus.probe) items.push(`${bonus.probe} Sonde`);
     if (bonus.landing) items.push(`${bonus.landing} Atterrisseur`);
+    if (bonus.orbit) items.push(`${bonus.orbit} Orbiteur`);
     if (bonus.movements) items.push(`${bonus.movements} Déplacement`);
     if (bonus.token && bonus.token > 0) items.push(`${bonus.token} Token`);
     if (bonus.signalToken) items.push(`${bonus.signalToken} Jeton Signal`);
@@ -134,6 +135,8 @@ export class ResourceSystem {
     if (bonus.amoebaSection) items.push(`Organites de la section ${amoebaSectionName(bonus.amoebaSection)}`);
     bonus.amoeba?.forEach(a => items.push(`${a.amount} Amibe ${amoebaSectionName(a.color)}`));
     if (bonus.emptySlotPv) items.push(`${bonus.emptySlotPv} PV par case vide`);
+    if (bonus.explorationMinor) items.push(`${bonus.explorationMinor} Exploration mineure`);
+    if (bonus.explorationMajor) items.push(`${bonus.explorationMajor} Exploration majeure`);
 
     return items;
   };
@@ -346,6 +349,9 @@ export class ResourceSystem {
       const lost = lostMove && lostSignal ? 'le déplacement et le signal seront perdus' : lostMove ? 'le déplacement sera perdu' : 'le signal sera perdu';
       return `Vous n'avez aucune sonde ni capsule dans le système solaire : ${lost}. Voulez-vous continuer ?`;
     }
+    if (bonus.orbit && !ProbeSystem.probeOnPlanetInfo(game, playerId).hasProbe) {
+      return "Vous n'avez aucune sonde sur une planète pour la mise en orbite. L'action sera perdue. Voulez-vous continuer ?";
+    }
     if (bonus.landing && !ProbeSystem.probeOnPlanetInfo(game, playerId).hasProbe) {
       return "Vous n'avez aucune sonde sur une planète pour effectuer l'atterrissage. L'action sera perdue. Voulez-vous continuer ?";
     }
@@ -404,6 +410,21 @@ export class ResourceSystem {
       bonuses = ResourceSystem.mergeBonuses(rest, ...gained);
     }
 
+    // Arkhos : chaque exploration révèle la carte Exploration du dessus et ajoute sa récompense mineure ou majeure
+    const explorationNotes: string[] = [];
+    if (bonuses.explorationMinor || bonuses.explorationMajor) {
+      const { explorationMinor = 0, explorationMajor = 0, ...rest } = bonuses;
+      const gained: Bonus[] = [];
+      for (const [kind, count] of [['minor', explorationMinor], ['major', explorationMajor]] as const) {
+        for (let i = 0; i < count; i++) {
+          const explored = SpeciesSystem.explore(updatedGame, kind);
+          gained.push(explored.bonus);
+          explorationNotes.push(explored.log);
+        }
+      }
+      bonuses = ResourceSystem.mergeBonuses(rest, ...gained);
+    }
+
     // Appliquer les ressources simples au joueur
     const player = updatedGame.players.find(p => p.id === playerId);
     if (player) {
@@ -420,6 +441,7 @@ export class ResourceSystem {
     passiveGains.push(...ResourceSystem.formatPassiveGains(bonuses));
     const gainsText = passiveGains.length > 0 ? `${passiveGains.join(', ')}` : '';
     if (gainsText) logs.push(`gagne ${gainsText}`);
+    logs.unshift(...explorationNotes);
     logs.push(...glyphNotes, ...amoebaNotes);
     // Gains résolus ensuite (signal d'un secteur imposé, carte à choisir) : annoncés sur la ligne des gains,
     // avant les messages de leur résolution
@@ -595,6 +617,10 @@ export class ResourceSystem {
           newPendingInteractions.push({ type: 'ACQUIRING_TECH', isBonus: true, categories, sharedOnly: bonuses.sharedOnly, noTileBonus: bonuses.noTileBonus, sequenceId });
         }
       }
+    }
+
+    if (bonuses.orbit) {
+      newPendingInteractions.push({ type: 'ORBITING_PROBE', count: bonuses.orbit, source: sourceId, sequenceId });
     }
 
     if (bonuses.landing) {

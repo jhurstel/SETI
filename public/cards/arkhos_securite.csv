@@ -1,0 +1,13 @@
+﻿Id;Nom;Type;Texte;Action gratuite;Couleur scan;Revenu;Cout;Gain;Contrainte
+ET.76;Scan Extérieur;Arkhos Sécurité Rouge;Révélez une carte Exploration et gagnez sa récompense d'exploration majeure.;Mineure;Rouge;Pioche;2 Crédits;1 Exploration majeure;
+ET.77;Scan Extérieur;Arkhos Sécurité Rouge;Révélez une carte Exploration et gagnez sa récompense d'exploration majeure.;Mineure;Bleu;Energie;2 Crédits;1 Exploration majeure;
+ET.78;Scan Extérieur;Arkhos Sécurité Rouge;Révélez une carte Exploration et gagnez sa récompense d'exploration majeure.;Mineure;Jaune;Crédit;2 Crédits;1 Exploration majeure;
+ET.79;Scan Extérieur;Arkhos Sécurité Rouge;Révélez une carte Exploration et gagnez sa récompense d'exploration majeure.;Mineure;Noir;Energie;2 Crédits;1 Exploration majeure;
+ET.80;Manoeuvre de Proximité;Arkhos Sécurité Bleu;Révélez une carte Exploration et gagnez sa récompense d'exploration majeure.;Mineure;Bleu;Pioche;2 Crédits;1 Exploration majeure;
+ET.81;Manoeuvre de Proximité;Arkhos Sécurité Bleu;Révélez une carte Exploration et gagnez sa récompense d'exploration majeure.;Mineure;Jaune;Energie;2 Crédits;1 Exploration majeure;
+ET.82;Manoeuvre de Proximité;Arkhos Sécurité Bleu;Révélez une carte Exploration et gagnez sa récompense d'exploration majeure.;Mineure;Rouge;Crédit;2 Crédits;1 Exploration majeure;
+ET.83;Manoeuvre de Proximité;Arkhos Sécurité Bleu;Révélez une carte Exploration et gagnez sa récompense d'exploration majeure.;Mineure;Noir;Pioche;2 Crédits;1 Exploration majeure;
+ET.84;Entrée en Force;Arkhos Sécurité Jaune;Révélez une carte Exploration et gagnez sa récompense d'exploration majeure.;Mineure;Jaune;Pioche;2 Crédits;1 Exploration majeure;
+ET.85;Entrée en Force;Arkhos Sécurité Jaune;Révélez une carte Exploration et gagnez sa récompense d'exploration majeure.;Mineure;Rouge;Energie;2 Crédits;1 Exploration majeure;
+ET.86;Entrée en Force;Arkhos Sécurité Jaune;Révélez une carte Exploration et gagnez sa récompense d'exploration majeure.;Mineure;Bleu;Crédit;2 Crédits;1 Exploration majeure;
+ET.87;Entrée en Force;Arkhos Sécurité Jaune;Révélez une carte Exploration et gagnez sa récompense d'exploration majeure.;Mineure;Noir;Crédit;2 Crédits;1 Exploration majeure;

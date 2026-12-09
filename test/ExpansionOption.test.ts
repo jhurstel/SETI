@@ -48,6 +48,17 @@ describe("Option de l'extension Agences spatiales", () => {
     });
   });
 
+  test("paquet principal : les 42 cartes de l'extension avec l'option seulement", async () => {
+    const allIds = (g: Awaited<ReturnType<typeof createTestGame>>) => [
+      ...g.decks.cards, ...g.decks.cardRow, ...g.decks.discardPile,
+      ...Object.values(g.decks.roundDecks).flat(), ...g.players.flatMap(p => p.cards),
+    ].map(c => c.id);
+    const base = allIds(await createTestGame());
+    expect(base.filter(id => id.startsWith('EXT.'))).toHaveLength(0);
+    const ext = allIds(await createExpansionGame()).filter(id => id.startsWith('EXT.'));
+    expect(new Set(ext).size).toBe(42);
+  });
+
   test('avec option : les Glyphides peuvent être tirées', async () => {
     const drawn = new Set<string>();
     for (let seed = 1; seed <= 40 && !drawn.has(AlienBoardType.GLYPHIDES); seed++) {

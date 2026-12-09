@@ -5,6 +5,8 @@ import { createRotationState, calculateAbsolutePosition, getCell, getAdjacentCel
 import { ResourceSystem } from './ResourceSystem';
 import { SpeciesSystem } from './SpeciesSystem';
 import { anomaliesOf, anomalySectors, nextAnomaly } from '../core/anomalies';
+import { handCards } from '../core/hand';
+import { ownOrbiterPlanets, tripleActionCards, unaccomplishedMissions } from '../core/expansionCards';
 
 /** Carte 108 (SETI@home) : Médias nécessaires pour marquer la trace de vie */
 const LIFETRACE_MEDIA_THRESHOLD = 8;
@@ -27,6 +29,8 @@ export interface PlayCardContext {
   sequenceId: string;
   /** Gain de la réservation de la carte jouée (cartes 91 à 93), annoncé à part : « réserve "…" et gagne … » */
   reservation?: Bonus;
+  /** Lignes d'historique ajoutées par un effet (main défaussée, carte sans effet…) */
+  notes: string[];
 }
 
 /** Couleur de trace de vie d'un paramètre de carte (red, yellow, blue ; sinon n'importe laquelle) */
@@ -37,7 +41,7 @@ export function lifeTraceColor(target?: string): LifeTraceType {
   return LifeTraceType.ANY;
 }
 
-function add(bonuses: Bonus, key: 'credits' | 'energy' | 'card' | 'probe' | 'token' | 'anycard' | 'rotation' | 'landing' | 'movements' | 'scan' | 'pv' | 'data' | 'media' | 'signalToken', amount: number): void {
+function add(bonuses: Bonus, key: 'credits' | 'energy' | 'card' | 'probe' | 'token' | 'anycard' | 'rotation' | 'landing' | 'orbit' | 'revenue' | 'movements' | 'scan' | 'pv' | 'data' | 'media' | 'signalToken' | 'explorationMinor' | 'explorationMajor', amount: number): void {
   bonuses[key] = (bonuses[key] || 0) + amount;
 }
 
@@ -57,11 +61,15 @@ const IMMEDIATE_GAINS: Record<string, (bonuses: Bonus, effect: CardEffect) => vo
   'GAIN:PROBE': (b, e) => add(b, 'probe', effectNumber(e)),
   'GAIN:TOKEN': (b, e) => add(b, 'token', effectNumber(e)),
   'GAIN:SIGNAL_TOKEN': (b, e) => add(b, 'signalToken', effectNumber(e)),
+  'GAIN:EXPLORATION_MINOR': (b, e) => add(b, 'explorationMinor', effectNumber(e)),
+  'GAIN:EXPLORATION_MAJOR': (b, e) => add(b, 'explorationMajor', effectNumber(e)),
   'GAIN:AMOEBA': (b, e) => { const { amount, scope } = effectAmount<LifeTraceType>(e); (b.amoeba ??= []).push({ color: scope, amount }); },
   'GAIN:GLYPH': (b, e) => { const { amount, scope } = effectAmount<GlyphSymbol>(e); (b.glyph ??= []).push({ symbol: scope, amount }); },
   'ACTION:ANYCARD': (b, e) => add(b, 'anycard', effectNumber(e)),
   'ACTION:ROTATION': (b, e) => add(b, 'rotation', effectNumber(e)),
   'ACTION:LAND': (b, e) => add(b, 'landing', effectNumber(e)),
+  'ACTION:ORBIT': (b, e) => add(b, 'orbit', effectNumber(e)),
+  'GAIN:RESERVATION': (b, e) => add(b, 'revenue', effectNumber(e)),
   'ACTION:MOVEMENT': (b, e) => add(b, 'movements', effectNumber(e)),
   'ACTION:SCAN': (b, e) => add(b, 'scan', effectNumber(e)),
   'ACTION:TECH': (b, e) => { (b.technologies ??= []).push(effectAmount<TechnologyCategory>(e)); },
@@ -112,6 +120,8 @@ const FLAG_EFFECTS: Record<string, (bonuses: Bonus, effect: CardEffect) => void>
   'REVEAL_AND_TRIGGER_FREE_ACTION': b => { b.revealAndTriggerFreeAction = true; },
   'SCORE_PER_MEDIA': (b, e) => { b.scorePerMedia = effectNumber(e); },
   'SHARED_TECH_ONLY_NO_BONUS': b => { b.sharedOnly = true; b.noTileBonus = true; },
+  // EXT.18 : technologie déjà recherchée par un autre joueur, avec le bonus de sa tuile
+  'SHARED_TECH_ONLY': b => { b.sharedOnly = true; },
   'IGNORE_PROBE_LIMIT': b => { b.ignoreProbeLimit = true; },
   'ATMOSPHERIC_ENTRY': b => { b.atmosphericEntry = true; },
   'SAMPLE_RETURN': b => { b.sampleReturn = true; },
@@ -303,6 +313,112 @@ const PASSIVE_HANDLERS: Record<string, PassiveHandler> = {
   },
 };
 
+/**
+ * Effet d'une carte de l'extension lu après ses gains (InteractionResolver.triggerCardEffect) : retour en main, signal
+ * dans le secteur de l'atterrissage, bonus de tuile, sonde partageant sa case, signaux dans les secteurs déjà marqués
+ */
+function afterGains({ player, card, extraInteractions }: PlayCardContext, effect: CardEffect): void {
+  const before = effect.type === 'TECH_TILE_BONUS_TWICE'
+    ? player.technologies.map(t => t.id)
+    : player.probes.filter(p => p.state === ProbeState.LANDED).map(p => p.id);
+  extraInteractions.push({ type: 'TRIGGER_CARD_EFFECT', effectType: effect.type, value: effectNumber(effect), target: effect.target, cardId: card.id, before, afterGains: true });
+}
+
+/** Signaux dans un secteur où le joueur a déjà N signaux (EXT.22), sans donnée si la carte le dit */
+const signalInSectorWith: PassiveHandler = ({ game, player, card, extraInteractions, notes }, effect) => {
+  const min = Number(effect.target);
+  const amount = effectNumber(effect);
+  const eligible = game.board.sectors.some(s => s.signals.filter(sig => sig.markedBy === player.id).length >= min);
+  if (!eligible) {
+    notes.push(`n'a aucun secteur avec ${min} signaux : perd ${amount} signaux`);
+    return;
+  }
+  const noData = card.passiveEffects.some(e => e.type === 'NO_DATA');
+  for (let i = 0; i < amount; i++) extraInteractions.push({ type: 'SELECTING_SCAN_SECTOR', color: SectorType.ANY, minOwnSignals: min, noData });
+};
+
+/** Nombre de technologies du type que le joueur possède en plus grand nombre (EXT.34) */
+export function maxTechCount(player: Player): number {
+  return Math.max(...[TechnologyCategory.EXPLORATION, TechnologyCategory.OBSERVATION, TechnologyCategory.COMPUTING]
+    .map(category => player.technologies.filter(t => t.type === category).length));
+}
+
+/** Effets des cartes du paquet principal de l'extension (main_ext1.csv) */
+const EXPANSION_HANDLERS: Record<string, PassiveHandler> = {
+  'KEEP_CARD_IF': afterGains,
+  'SIGNAL_IN_LANDED_SECTOR': afterGains,
+  'TECH_TILE_BONUS_TWICE': afterGains,
+  'PV_IF_SHARED_CELL': afterGains,
+  'SIGNAL_IN_EACH_SIGNALED_SECTOR': afterGains,
+  'SIGNAL_IN_SECTOR_WITH': signalInSectorWith,
+
+  // EXT.12 : PV dès que le joueur a visité N planètes différentes ce tour-ci (Terre comprise, visites d'avant la carte comprises)
+  'VISIT_DISTINCT_PLANETS': ({ player, card, bonuses }, effect) => {
+    if (player.visitedPlanetsThisTurn.length >= Number(effect.target)) add(bonuses, 'pv', effectNumber(effect));
+    else player.activeBuffs.push({ ...effect, source: card.name });
+  },
+
+  // EXT.27 : 1 énergie par sonde dans l'espace, si le joueur n'a plus d'énergie
+  'ENERGY_PER_PROBE_IF_NO_ENERGY': ({ player, bonuses, notes }) => {
+    const probes = player.probes.filter(p => p.state === ProbeState.IN_SOLAR_SYSTEM).length;
+    if (player.energy === 0 && probes > 0) add(bonuses, 'energy', probes);
+    else notes.push(player.energy > 0 ? "a encore de l'énergie : la carte ne rapporte rien" : "n'a aucune sonde dans l'espace : la carte ne rapporte rien");
+  },
+
+  // EXT.30 : 1 donnée par technologie Informatique du joueur
+  'DATA_PER_TECH': ({ player, bonuses }) => {
+    const count = player.technologies.filter(t => t.type === TechnologyCategory.COMPUTING).length;
+    if (count > 0) bonuses.data = Math.min((bonuses.data || 0) + count, GAME_CONSTANTS.MAX_DATA);
+  },
+
+  // EXT.34 : 1 carte piochée par technologie du type que le joueur possède en plus grand nombre
+  'CARD_PER_MAX_TECH_TYPE': ({ player, bonuses }) => {
+    const count = maxTechCount(player);
+    if (count > 0) add(bonuses, 'card', count);
+  },
+
+  // EXT.18 : média du joueur à 0 (avant la technologie)
+  'SET_MEDIA_ZERO': ({ player, notes }) => {
+    if (player.mediaCoverage > 0) notes.push(`perd ${ResourceSystem.formatResource(player.mediaCoverage, 'MEDIA')}`);
+    player.mediaCoverage = 0;
+  },
+
+  // --- Cartes à choix (InteractionChoices) : la carte ne rapporte rien de plus quand aucune option n'est possible ---
+  'REVEAL_SYMBOL_CARDS_FOR_BONUS': ({ extraInteractions }) => {
+    extraInteractions.push({ type: 'CHOOSING_FREE_ACTION_SYMBOL' });
+  },
+  'SPEND_CREDITS_FOR': ({ player, extraInteractions }, effect) => {
+    if (player.credits > 0) extraInteractions.push({ type: 'SPENDING_CREDITS', pv: effectNumber(effect), media: effectNumber(effect) });
+  },
+  'ORBITER_TO_PROBE': ({ game, player, extraInteractions, notes }) => {
+    if (ownOrbiterPlanets(game, player.id).length > 0) extraInteractions.push({ type: 'ORBITER_TO_PROBE' });
+    else notes.push("n'a aucun orbiteur : la carte ne rapporte rien");
+  },
+  // EXT.20 : l'action gratuite de la carte défaussée, 3 fois (le code porte le nombre de fois)
+  'DISCARD_FOR_FREE_ACTION_X3': ({ player, extraInteractions, notes }) => {
+    if (tripleActionCards(player).length > 0) extraInteractions.push({ type: 'DISCARDING_FOR_TRIPLE_ACTION', times: 3 });
+    else notes.push("n'a aucune carte à défausser pour son action gratuite : la carte ne rapporte rien");
+  },
+  'DISCARD_FOR_REVENUES': ({ player, extraInteractions }) => {
+    if (handCards(player).length > 0) extraInteractions.push({ type: 'DISCARDING_FOR_REVENUES' });
+  },
+  'TAKE_BACK_MISSION': ({ player, extraInteractions, notes }, effect) => {
+    const reward: Bonus = effect.target === 'data' ? { data: effectNumber(effect) } : {};
+    if (unaccomplishedMissions(player).length > 0) extraInteractions.push({ type: 'TAKING_BACK_MISSION', reward });
+    else notes.push("n'a aucune mission non accomplie : la carte ne rapporte rien");
+  },
+
+  // EXT.32 : toute la main défaussée (cartes Exertiens exceptées), avant les cartes piochées par la carte
+  'DISCARD_HAND': ({ game, player, notes }) => {
+    const hand = handCards(player);
+    if (hand.length === 0) return;
+    const ids = new Set(hand.map(c => c.id));
+    player.cards = player.cards.filter(c => !ids.has(c.id));
+    game.decks.discardPile.push(...hand);
+    notes.push(`défausse sa main (${hand.length} carte${hand.length > 1 ? 's' : ''})`);
+  },
+};
+
 /** PV par signal du joueur dans les secteurs des anomalies (SCORE_PER_ANOMALY…) */
 const scorePerAnomaly: PassiveHandler = ({ game, player, bonuses }, effect) => {
   const sectorsWithAnomaly = anomalySectors(game);
@@ -323,6 +439,8 @@ export function applyPassiveEffect(ctx: PlayCardContext, effect: CardEffect): vo
     FLAG_EFFECTS[effect.type](ctx.bonuses, effect);
   } else if (PASSIVE_HANDLERS[effect.type]) {
     PASSIVE_HANDLERS[effect.type](ctx, effect);
+  } else if (EXPANSION_HANDLERS[effect.type]) {
+    EXPANSION_HANDLERS[effect.type](ctx, effect);
   } else if (effect.type.startsWith('SCORE_PER_ANOMALY')) {
     scorePerAnomaly(ctx, effect);
   }

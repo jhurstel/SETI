@@ -389,7 +389,7 @@
 
 /* ET.69 : PV par case vide (récompense de mission) */
 .bonus-per-slot { display: inline-flex; align-items: center; gap: 2px; }
-.bonus-per-slot-text { font-size: 0.7em; font-weight: 700; white-space: nowrap; }
+.bonus-per-slot-text { font-size: 0.7em; font-weight: 700; line-height: 1.1; max-width: 6.5em; text-align: left; }
 
 /* Pas de mode paysage sur téléphone (components/RotateNotice) : écran tactile tenu en paysage, de faible hauteur
    (les tablettes et les ordinateurs ne sont pas concernés) */

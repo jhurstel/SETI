@@ -29,6 +29,8 @@ export interface Species {
   glyphs?: GlyphState;
   /** Amibe : organites posés sur le plateau des organites (à la découverte) */
   amoeba?: AmoebaState;
+  /** Arkhos : paquet Exploration, sa défausse et les cartes mises de côté */
+  arkhos?: ArkhosState;
 }
 
 export interface AnomalieToken {
@@ -60,6 +62,23 @@ export interface Organelle {
  */
 export interface AmoebaState {
   slots: (Organelle | null)[];
+}
+
+/** Carte Exploration d'Arkhos : récompense d'exploration mineure et majeure (figée, partagée entre les copies) */
+export interface ExplorationCard {
+  id: string;
+  minor: Bonus;
+  major: Bonus;
+}
+
+/**
+ * Paquet Exploration d'Arkhos : paquet face cachée (ordre secret), défausse face visible (dernière révélée en fin de
+ * liste), cartes mises de côté (cachées, hors du jeu jusqu'au remélange). Avant la découverte, les 9 cartes sont de côté.
+ */
+export interface ArkhosState {
+  deck: ExplorationCard[];
+  discard: ExplorationCard[];
+  aside: ExplorationCard[];
 }
 
 /** Jetons Glyphe des Glyphides : pile face cachée, jetons posés sur le plateau de jeu, plateau Traduction */

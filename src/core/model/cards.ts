@@ -77,6 +77,8 @@ export interface Bonus {
   probe?: number;
   movements?: number;
   landing?: number;
+  /** Mise en orbite gratuite d'une sonde sur une planète (cartes de l'extension) */
+  orbit?: number;
   token?: number;
   /** Jetons Signal (extension) */
   signalToken?: number;
@@ -88,6 +90,10 @@ export interface Bonus {
   amoebaSection?: LifeTraceType;
   /** Symboles Amibe d'une carte : le bonus d'un organite, au choix, de la section de chaque couleur */
   amoeba?: { color: LifeTraceType; amount: number }[];
+  /** Arkhos : explorations mineures (récompense mineure de la carte Exploration du dessus, révélée) */
+  explorationMinor?: number;
+  /** Arkhos : explorations majeures (récompense majeure ; la sonde gagnée ignore la limite) */
+  explorationMajor?: number;
   /** Mission conditionnelle (ET.69) : PV par case vide des pistes de l'espèce de la mission, calculés à la réclamation */
   emptySlotPv?: number;
   danger?: number;

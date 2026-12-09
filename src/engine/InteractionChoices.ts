@@ -1,4 +1,4 @@
-import { Bonus, DiskName, Game, HistoryEntry, Interaction, InteractionState, LifeTraceLocation, LifeTraceType, SectorNumber, Technology, TechnologyCategory } from '../core/types';
+import { Bonus, Card, DiskName, Game, HistoryEntry, Interaction, InteractionState, LifeTraceLocation, LifeTraceType, SectorNumber, Technology, TechnologyCategory } from '../core/types';
 import { GameEngine } from './Game';
 import { MoveProbeAction } from '../actions/MoveProbeAction';
 import { SpeciesSystem } from '../systems/SpeciesSystem';
@@ -16,6 +16,7 @@ import { PassAction } from '../actions/PassAction';
 import { requirePlayer } from '../core/players';
 import { MAX_SIGNAL_TOKENS_PER_SCAN } from '../core/expansion';
 import { amoebaSectionName, amoebaState, sectionOrganelles } from '../core/amoeba';
+import { cardsWithSymbol, EXPANSION_FREE_ACTION_SYMBOLS, freeActionTimes, ownOrbiterPlanets, revenueGain, tripleActionCards, unaccomplishedMissions } from '../core/expansionCards';
 
 /** Résultat d'un choix fait sur une interaction en attente. */
 export interface ChoiceResult {
@@ -248,6 +249,17 @@ export class InteractionChoices {
       nextInteraction: used < MAX_SIGNAL_TOKENS_PER_SCAN && tokens - 1 > 0 && scan.updatedGame.decks.cardRow.length > 0
         ? { type: 'USING_SIGNAL_TOKEN', used, sequenceId: interaction.sequenceId } : undefined,
     };
+  }
+
+  /**
+   * Arkhos : carte Sécurité de la couleur de l'emplacement excédentaire marqué, désactivée (1 cadenas, prise en main) ou
+   * laissée devant le joueur
+   */
+  static deactivateSecurity(game: Game, playerId: string, interaction: Interaction<'DEACTIVATING_SECURITY'>, accepted: boolean): ChoiceResult {
+    if (!accepted) return { updatedGame: game, historyEntries: [], newPendingInteractions: [] };
+    const res = SpeciesSystem.deactivateSecurity(game, playerId, interaction.color, interaction.sequenceId || `security-${uniqueId()}`);
+    if (!res) return refused(game, `Plus de carte Sécurité ${interaction.color} devant vous`);
+    return { ...res, newPendingInteractions: [] };
   }
 
   /** Amibe (ET.74) : marqueur retiré des pistes de l'Amibe (REMOVING_AMOEBA_MARKER) ; organites de la section de sa couleur */
@@ -507,5 +519,99 @@ export class InteractionChoices {
     const res = ScanSystem.applyObservation4(game, playerId, choice, interaction.sequenceId || `obs4-${uniqueId()}`);
     if (res.error) return refused(game, res.error);
     return res;
+  }
+
+  // --- Cartes du paquet principal de l'extension ---
+
+  /** Gain d'une carte de l'extension : `message`, puis les gains et leurs conséquences (processBonuses) */
+  private static gainWithMessage(game: Game, playerId: string, bonus: Bonus, message: string, sourceId: string, sequenceId: string): ChoiceResult {
+    const res = ResourceSystem.processBonuses(bonus, game, playerId, sourceId, sequenceId);
+    const gains = res.passiveGains.length > 0 ? ` et gagne ${res.passiveGains.join(', ')}` : '';
+    const otherLogs = res.logs.filter(log => !log.startsWith('gagne '));
+    return {
+      updatedGame: res.updatedGame,
+      historyEntries: [
+        { message: `${message}${gains}`, playerId, sequenceId },
+        ...otherLogs.map(log => ({ message: log, playerId, sequenceId })),
+        ...res.historyEntries,
+      ],
+      newPendingInteractions: res.newPendingInteractions,
+    };
+  }
+
+  /** EXT.2 (CHOOSING_FREE_ACTION_SYMBOL) : les cartes de la main au symbole choisi sont révélées, 1 gain par carte */
+  static revealSymbolCards(game: Game, playerId: string, interaction: Interaction<'CHOOSING_FREE_ACTION_SYMBOL'>, index: number): ChoiceResult {
+    const symbol = EXPANSION_FREE_ACTION_SYMBOLS[index];
+    if (!symbol) return refused(game, 'Choisissez Média, Donnée ou Déplacement');
+    const sequenceId = interaction.sequenceId || `reveal-${uniqueId()}`;
+    const updatedGame = cloneGame(game);
+    const player = requirePlayer(updatedGame, playerId);
+    const revealed = new Set(cardsWithSymbol(player, symbol).map(c => c.id));
+    player.cards = player.cards.map(c => (revealed.has(c.id) ? { ...c, isRevealed: true } : c));
+    const names = player.cards.filter(c => revealed.has(c.id)).map(c => `"${c.name}"`).join(', ');
+    const message = revealed.size > 0 ? `révèle ${revealed.size} carte${revealed.size > 1 ? 's' : ''} ${symbol} (${names})` : `ne révèle aucune carte ${symbol}`;
+    return this.gainWithMessage(updatedGame, playerId, freeActionTimes(symbol, revealed.size)!, message, 'reveal', sequenceId);
+  }
+
+  /** EXT.17 (SPENDING_CREDITS) : `credits` crédits dépensés (0 accepté), PV et Médias par crédit */
+  static spendCredits(game: Game, playerId: string, interaction: Interaction<'SPENDING_CREDITS'>, credits: number): ChoiceResult {
+    const player = requirePlayer(game, playerId);
+    if (!Number.isInteger(credits) || credits < 0 || credits > player.credits) return refused(game, `Dépensez entre 0 et ${player.credits} crédits`);
+    const sequenceId = interaction.sequenceId || `spend-${uniqueId()}`;
+    if (credits === 0) return { updatedGame: game, historyEntries: [{ message: 'ne dépense aucun crédit', playerId, sequenceId }], newPendingInteractions: [] };
+    const updatedGame = cloneGame(game);
+    requirePlayer(updatedGame, playerId).credits -= credits;
+    const message = `dépense ${ResourceSystem.formatResource(credits, 'CREDIT')}`;
+    return this.gainWithMessage(updatedGame, playerId, { pv: credits * interaction.pv, media: credits * interaction.media }, message, 'spend', sequenceId);
+  }
+
+  /** EXT.19 (ORBITER_TO_PROBE) : orbiteur du joueur retiré de la planète, sonde posée sur sa case */
+  static orbiterToProbe(game: Game, playerId: string, interaction: Interaction<'ORBITER_TO_PROBE'>, planetId: string): ChoiceResult {
+    if (!ownOrbiterPlanets(game, playerId).includes(planetId)) return refused(game, "Vous n'avez pas d'orbiteur sur cette planète");
+    return ProbeSystem.orbiterToProbe(game, playerId, planetId, interaction.sequenceId || `new-mission-${uniqueId()}`);
+  }
+
+  /** EXT.20 (DISCARDING_FOR_TRIPLE_ACTION) : carte non extraterrestre défaussée, son action gratuite gagnée `times` fois */
+  static discardForTripleAction(game: Game, playerId: string, interaction: Interaction<'DISCARDING_FOR_TRIPLE_ACTION'>, cardId: string): ChoiceResult {
+    const card = tripleActionCards(requirePlayer(game, playerId)).find(c => c.id === cardId);
+    if (!card) return refused(game, 'Choisissez une carte non extraterrestre de votre main, avec une action gratuite');
+    const sequenceId = interaction.sequenceId || `triple-${uniqueId()}`;
+    const updatedGame = cloneGame(game);
+    const player = requirePlayer(updatedGame, playerId);
+    player.cards = player.cards.filter(c => c.id !== cardId);
+    updatedGame.decks.discardPile.push(card);
+    return this.gainWithMessage(updatedGame, playerId, freeActionTimes(card.freeAction, interaction.times)!, `défausse "${card.name}" (action gratuite ×${interaction.times})`, cardId, sequenceId);
+  }
+
+  /** EXT.28 (DISCARDING_FOR_REVENUES) : cartes de la main défaussées (aucune acceptée), le revenu de chacune une fois */
+  static discardForRevenues(game: Game, playerId: string, interaction: Interaction<'DISCARDING_FOR_REVENUES'>, cardIds: string[]): ChoiceResult {
+    const hand = CardSystem.getHandCards(requirePlayer(game, playerId));
+    const cards = cardIds.map(id => hand.find(c => c.id === id));
+    if (cards.some(c => !c) || new Set(cardIds).size !== cardIds.length) return refused(game, 'Choisissez des cartes de votre main');
+    const sequenceId = interaction.sequenceId || `restructure-${uniqueId()}`;
+    if (cards.length === 0) return { updatedGame: game, historyEntries: [{ message: 'ne défausse aucune carte', playerId, sequenceId }], newPendingInteractions: [] };
+    const updatedGame = cloneGame(game);
+    const player = requirePlayer(updatedGame, playerId);
+    const discarded = new Set(cardIds);
+    player.cards = player.cards.filter(c => !discarded.has(c.id));
+    updatedGame.decks.discardPile.push(...(cards as Card[]));
+    const bonus: Bonus = {};
+    (cards as Card[]).forEach(card => ResourceSystem.accumulateBonus(revenueGain(card), bonus));
+    const names = (cards as Card[]).map(c => `"${c.name}"`).join(', ');
+    return this.gainWithMessage(updatedGame, playerId, bonus, `défausse ${names} pour leur revenu`, 'restructure', sequenceId);
+  }
+
+  /** EXT.29 (TAKING_BACK_MISSION) : mission sans cercle recouvert reprise en main (ses cercles libérés), puis la récompense */
+  static takeBackMission(game: Game, playerId: string, interaction: Interaction<'TAKING_BACK_MISSION'>, missionId: string): ChoiceResult {
+    const mission = unaccomplishedMissions(requirePlayer(game, playerId)).find(m => m.id === missionId);
+    if (!mission) return refused(game, 'Choisissez une de vos missions non accomplies');
+    const sequenceId = interaction.sequenceId || `take-back-${uniqueId()}`;
+    const updatedGame = cloneGame(game);
+    const player = requirePlayer(updatedGame, playerId);
+    const requirementIds = new Set(mission.requirements.map(r => r.id));
+    player.missions = player.missions.filter(m => m.id !== missionId);
+    player.permanentBuffs = player.permanentBuffs.filter(b => !(b.source === mission.name && b.id && requirementIds.has(b.id)));
+    player.cards.push(mission.originalCard!);
+    return this.gainWithMessage(updatedGame, playerId, interaction.reward, `reprend la mission "${mission.name}" en main`, mission.cardId, sequenceId);
   }
 }

@@ -3,8 +3,10 @@ import { GlyphIcon } from './components/GlyphIcon';
 import { GLYPH_SYMBOLS, glyphSetPoints } from '../core/glyphs';
 import { TranslationBoard } from './components/TranslationBoard';
 import { AmoebaBoard } from './components/AmoebaBoard';
-import { OrganelleToken } from './components/OrganelleToken';
 import { sectionOrganelles } from '../core/amoeba';
+import { levelRefusal, padlocksOf, SECURITY_CARD_COUNT, securityCardColor, securityCardOfColor } from '../core/arkhos';
+import { ArkhosBoard } from './components/ArkhosBoard';
+import { ExplorationSymbol, PadlockIcon } from './components/ArkhosIcons';
 import { useFoldablePanel } from './hooks/useFoldablePanel';
 import { Game, GamePhase, InteractionState, LifeTraceType, Species, Card, AlienBoardType, Bonus, LifeTraceLocation, CardType, LifeTrace, Player, GlyphSymbol } from '../core/types';
 import { ResourceSystem } from '../systems/ResourceSystem';
@@ -15,7 +17,7 @@ import { CardContent } from './components/HandCard';
 import { DeckPile } from './components/CardBack';
 import { ScoreManager } from '../engine/ScoreManager';
 import { Tooltip } from './Tooltip';
-import { LifeTraceShape, LIFE_TRACE_VIEWBOX, VictoryPointsIcon, ResourceIcon, CentaurienMessageIcon, MascamiteIcon, DocumentationIcon } from './components/GameIcons';
+import { LifeTraceIcon, LifeTraceShape, LIFE_TRACE_VIEWBOX, VictoryPointsIcon, ResourceIcon, CentaurienMessageIcon, MascamiteIcon, DocumentationIcon } from './components/GameIcons';
 import { LIFE_TRACE_COLORS, LifeTraceColor } from './styles/lifeTraceColors';
 import './AlienBoardUI.css';
 import { useCloseTooltipOnClick } from './hooks/useCloseTooltipOnClick';
@@ -58,6 +60,7 @@ const SPECIES_DOC_SECTIONS: Record<AlienBoardType, string> = {
     [AlienBoardType.EXERTIENS]: 'exertiens',
     [AlienBoardType.GLYPHIDES]: 'glyphides',
     [AlienBoardType.AMIBE]: 'amibe',
+    [AlienBoardType.ARKHOS]: 'arkhos',
 };
 
 const AlienTriangleSlot = ({ color, traces, game, onClick, isClickable, onMouseEnter, onMouseLeave }: { color: LifeTraceColor, traces: LifeTrace[], game: Game, onClick?: () => void, isClickable?: boolean, onMouseEnter?: (e: React.MouseEvent) => void, onMouseLeave?: () => void }) => (
@@ -116,6 +119,51 @@ const dangerZones = (fixedSlots: Bonus[]): { danger?: number, indices: number[] 
 };
 
 // Species Card Area component
+/** Couleur d'icône de chaque couleur de trace */
+const TRACE_ICON_COLORS: Record<string, LifeTraceColor> = { [LifeTraceType.RED]: 'red', [LifeTraceType.YELLOW]: 'yellow', [LifeTraceType.BLUE]: 'blue' };
+
+/**
+ * Arkhos : infobulle d'un cadenas (carte Sécurité, rangée du vaisseau) : les traces à poser dans l'emplacement Découverte
+ * pour désactiver les cartes Sécurité encore actives, en bleu italique
+ */
+const PadlockTooltip: React.FC<{ colors: LifeTraceType[] }> = ({ colors }) => (
+    <div className="arkhos-padlock-tooltip">
+        {colors.length === 0 ? 'Toutes vos cartes Sécurité sont désactivées' : <>
+            Placer {colors.map((color, i) => (
+                <React.Fragment key={color}>
+                    {i > 0 && (i === colors.length - 1 ? ' ou ' : ', ')}
+                    <LifeTraceIcon color={TRACE_ICON_COLORS[color]} size={14} />
+                </React.Fragment>
+            ))} dans l'emplacement Découverte pour désactiver la sécurité
+        </>}
+    </div>
+);
+
+/**
+ * Arkhos : carte Sécurité du joueur de cet écran pour une colonne du vaisseau, face visible (les adversaires ne la voient
+ * pas ici). Active : grisée sous un gros cadenas ; désactivée (elle est dans sa main) : emplacement vide.
+ */
+const SecurityCardSlot: React.FC<{ card?: Card; color: LifeTraceType; setActiveTooltip: (tooltip: ActiveTooltip | null) => void }> = ({ card, color, setActiveTooltip }) => {
+    const { show, scheduleClose } = useInteractiveTooltip(setActiveTooltip);
+    if (!card) {
+        return (
+            <div className="arkhos-security-slot empty"
+                onMouseEnter={e => setActiveTooltip({ content: <SlotTooltip status="Carte Sécurité désactivée" statusColor={SLOT_COLORS.neutral} note={`La carte Sécurité ${TRACE_WORDS[color]} est dans votre main`} />, rect: e.currentTarget.getBoundingClientRect() })}
+                onMouseLeave={() => setActiveTooltip(null)} />
+        );
+    }
+    return (
+        <div className="arkhos-security-slot active">
+            <div className="arkhos-security-card" data-tap-tooltip onMouseEnter={e => show(e, <CardTooltip card={card} />)} onMouseLeave={scheduleClose}><CardContent card={card} highlightedAttribute="freeAction" /></div>
+            <div className="arkhos-security-lock">
+                <span className="arkhos-security-lock-icon" onMouseEnter={e => show(e, <PadlockTooltip colors={[color]} />)} onMouseLeave={scheduleClose}>
+                    <PadlockIcon size={30} />
+                </span>
+            </div>
+        </div>
+    );
+};
+
 const SpeciesCardArea: React.FC<{
     species: Species;
     interactionState: InteractionState;
@@ -195,6 +243,23 @@ const MascamiteSpecimensTooltip: React.FC<{ game: Game; onEnter: () => void; onL
         </div>
     );
 };
+
+/** Infobulle du symbole d'Arkhos : cadenas ouverts de chaque joueur (cartes Sécurité désactivées), sur 3 */
+const ArkhosPadlocksTooltip: React.FC<{ game: Game }> = ({ game }) => (
+    <div className="alien-specimens-tooltip">
+        <div className="alien-tooltip-title">Cadenas ouverts</div>
+        {game.players.map(p => {
+            const open = padlocksOf(p);
+            return (
+                <div key={p.id} className="alien-specimens-row">
+                    <span className="alien-specimens-planet" style={{ color: p.color }}>{p.name}</span>
+                    {Array.from({ length: SECURITY_CARD_COUNT }, (_, i) => <PadlockIcon key={i} size={16} open={i < open} />)}
+                    <span className="count-badge">{open} / {SECURITY_CARD_COUNT}</span>
+                </div>
+            );
+        })}
+    </div>
+);
 
 const ExertienDangerTooltip: React.FC<{
     game: Game;
@@ -482,7 +547,10 @@ const AlienBoardUIView: React.FC<AlienBoardUIProps> = ({ game, boardIndex, inter
         const isNext = index === 0 || (isInfinite && index === fixedSlotsLength) || !!board.lifeTraces.find(t => t.location === LifeTraceLocation.SPECIES && t.type === type && t.slotIndex === index - 1);
         // Case de la piste bleue des Mascamites sans spécimen : indisponible
         const available = !species || SpeciesSystem.isSpeciesSlotAvailable(species, type, index);
-        const isClickable = isPlacing && !isFilled && canAfford && available && (!isInfinite || isNext);
+        // Arkhos : case du vaisseau de niveau N, N cadenas requis (cartes Sécurité désactivées du joueur qui pose la trace)
+        const isArkhos = species?.name === AlienBoardType.ARKHOS;
+        const locked = isArkhos && !isFilled ? levelRefusal(currentPlayer, index) : undefined;
+        const isClickable = isPlacing && !isFilled && canAfford && available && !locked && (!isInfinite || isNext);
 
         // Dessin de la case : PV au centre ; autres gains et coûts (barrés d'une croix rouge) contre la case à 135°
         const hasCost = tokenCost > 0 || dataCost > 0;
@@ -497,14 +565,17 @@ const AlienBoardUIView: React.FC<AlienBoardUIProps> = ({ game, boardIndex, inter
         const handleMouseEnter = (e: React.MouseEvent) => {
             // Case sans gain (emplacement infini sans jeton) : pas de ligne Bonus
             const gains: Bonus = { ...slotBonus, token: tokenCost ? undefined : bonus.token, data: dataCost ? undefined : bonus.data };
-            // Amibe : organites que rapporterait le symbole de la case à cet instant
-            const sectionTokens = bonus.amoebaSection && species?.amoeba ? sectionOrganelles(species.amoeba, bonus.amoebaSection) : undefined;
-            const bonusText = isEmptyBonus(gains) && !glyphSymbol ? undefined : <>
-                {!isEmptyBonus(gains) && <BonusIcons bonus={gains} />}
+            // Amibe : à la place du symbole de section, les ressources des organites qu'il rapporterait à cet instant
+            const sectionBonus = bonus.amoebaSection && species?.amoeba
+                ? ResourceSystem.mergeBonuses(...sectionOrganelles(species.amoeba, bonus.amoebaSection).map(o => o.organelle.bonus))
+                : undefined;
+            // Amibe : gains de la case et ressources des organites de la section additionnés (PV sommés)
+            const sectionEmpty = !!sectionBonus && isEmptyBonus(sectionBonus);
+            const shownGains: Bonus = sectionBonus ? ResourceSystem.mergeBonuses({ ...gains, amoebaSection: undefined }, sectionBonus) : gains;
+            const bonusText = isEmptyBonus(shownGains) && !glyphSymbol && !sectionEmpty ? undefined : <>
+                {!isEmptyBonus(shownGains) && <BonusIcons bonus={shownGains} />}
                 {glyphSymbol && <GlyphIcon symbol={glyphSymbol} size={16} />}
-                {sectionTokens && <span className="alien-slot-organelles">
-                    {sectionTokens.length > 0 ? <>= {sectionTokens.map(o => <OrganelleToken key={o.organelle.id} bonus={o.organelle.bonus} size={22} />)}</> : '(aucun organite)'}
-                </span>}
+                {sectionEmpty && <span className="alien-slot-organelles">(aucun organite)</span>}
             </>;
             const costSymbols = tokenCost || dataCost
                 ? <BonusIcons bonus={{ token: tokenCost || undefined, data: dataCost || undefined }} />
@@ -526,6 +597,8 @@ const AlienBoardUIView: React.FC<AlienBoardUIProps> = ({ game, boardIndex, inter
                 status = 'Disponible';
                 statusColor = SLOT_COLORS.available;
                 note = 'Cliquez pour poser la trace de vie';
+            } else if (locked) {
+                note = 'Nécessite de désactiver les cartes Sécurité ci-dessus';
             } else if (!canAfford) {
                 note = tokenCost && (currentPlayer.tokens || 0) < tokenCost ? `Nécessite ${amount(tokenCost, 'token')}` : `Nécessite ${amount(dataCost, 'donnée')}`;
             } else if (!available || ResourceSystem.formatBonus(bonus).length <= 0) {
@@ -548,8 +621,8 @@ const AlienBoardUIView: React.FC<AlienBoardUIProps> = ({ game, boardIndex, inter
             // Case à cliquer : halo de sa couleur qui pulse, comme les autres emplacements (.seti-slot-highlight)
             '--slot-glow': color,
         };
-        // Case libre dont le joueur ne peut pas payer le coût : grisée
-        const isDimmed = !isFilled && !canAfford;
+        // Case libre dont le joueur ne peut pas payer le coût, ou case d'Arkhos encore sécurisée (cadenas fermés) : grisée
+        const isDimmed = !isFilled && (!canAfford || !!locked);
 
         if (isInfinite) {
             style.zIndex = 1;
@@ -603,6 +676,9 @@ const AlienBoardUIView: React.FC<AlienBoardUIProps> = ({ game, boardIndex, inter
 
     const renderSpeciesTrack = (type: LifeTraceType) => {
         if (!species) return null;
+        // Arkhos : cartes Sécurité et cadenas ouverts du joueur de cet écran (sinon du joueur qui a la main)
+        const arkhosViewer = game.players.find(p => p.type === 'human') ?? game.players[game.currentPlayerIndex];
+        const arkhosPadlocks = padlocksOf(arkhosViewer);
         
         let fixedSlots: Bonus[] = [];
         let infiniteSlot: Bonus = {};
@@ -674,6 +750,25 @@ const AlienBoardUIView: React.FC<AlienBoardUIProps> = ({ game, boardIndex, inter
                                 .map(index => renderBoardSlot(type, index, fixedSlots[index], false, fixedSlots.length))}
                         </div>
                     </>
+                ) : species?.name === AlienBoardType.ARKHOS ? (
+                    // Arkhos : niveau 0 en haut, niveau 3 en bas (comme le plateau du jeu) ; rangées séparées par un trait
+                    // pointillé et, à gauche de la 1re colonne, les cadenas requis empilés (un par niveau)
+                    <div className="alien-fixed-slots-container arkhos-levels">
+                        {arkhosViewer?.arkhosSecurity && (
+                            <SecurityCardSlot card={securityCardOfColor(arkhosViewer, type)} color={type} setActiveTooltip={setCardTooltip} />
+                        )}
+                        {fixedSlots.map((_, index) => (
+                            <div key={`level-${index}`} className={`alien-danger-zone arkhos-level ${index > 0 && type === LifeTraceType.RED ? 'with-line' : ''}`}>
+                                {type === LifeTraceType.RED && index > 0 && (
+                                    <HoverTooltip nested className="alien-danger-zone-label arkhos-padlocks help-cursor"
+                                        content={<PadlockTooltip colors={(arkhosViewer.arkhosSecurity ?? []).map(securityCardColor)} />}>
+                                        {Array.from({ length: index }, (_, i) => <PadlockIcon key={i} size={10} open={i < arkhosPadlocks} />)}
+                                    </HoverTooltip>
+                                )}
+                                {renderBoardSlot(type, index, fixedSlots[index], false, fixedSlots.length)}
+                            </div>
+                        ))}
+                    </div>
                 ) : (
                 <div className="alien-fixed-slots-container">
                     {dangerZones(fixedSlots).map((zone, zoneIndex) => zone.danger === undefined
@@ -788,6 +883,14 @@ const AlienBoardUIView: React.FC<AlienBoardUIProps> = ({ game, boardIndex, inter
                                         <MascamiteIcon size={22} />
                                     </div>
                                 )}
+                                {board.speciesId === AlienBoardType.ARKHOS && (
+                                    <div className="alien-mascamite-specimens"
+                                        onMouseEnter={(e) => setActiveTooltip({ content: <ArkhosPadlocksTooltip game={game} />, rect: e.currentTarget.getBoundingClientRect() })}
+                                        onMouseLeave={() => setActiveTooltip(null)}
+                                    >
+                                        <ExplorationSymbol kind="minor" size={22} muted />
+                                    </div>
+                                )}
                                 {board.speciesId === AlienBoardType.GLYPHIDES && species?.glyphs && (
                                     <div className="alien-glyph-pile"
                                         onMouseEnter={(e) => setActiveTooltip({
@@ -842,7 +945,8 @@ const AlienBoardUIView: React.FC<AlienBoardUIProps> = ({ game, boardIndex, inter
                             </div>
                         </div>
                     )}
-                    {revealed && species && (
+                    {/* Arkhos : pas de pioche Alien (ses cartes Sécurité sont distribuées devant les joueurs) */}
+                    {revealed && species && species.name !== AlienBoardType.ARKHOS && (
                         <SpeciesCardArea 
                             species={species}
                             interactionState={interactionState}
@@ -851,6 +955,7 @@ const AlienBoardUIView: React.FC<AlienBoardUIProps> = ({ game, boardIndex, inter
                         />
                     )}
                     {revealed && species?.amoeba && <AmoebaBoard state={species.amoeba} />}
+                    {revealed && board.isDiscovered && species?.arkhos && <ArkhosBoard state={species.arkhos} />}
                     {revealed && species?.glyphs && (
                         <TranslationBoard state={species.glyphs}
                             player={onDecipher && game.players[game.currentPlayerIndex].type === 'human' && interactionState.type === 'IDLE' ? game.players[game.currentPlayerIndex] : undefined}

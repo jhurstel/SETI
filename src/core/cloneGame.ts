@@ -106,13 +106,14 @@ function clonePlayer(player: Player): Player {
     deepFreeze(mission.requirements);
     if (mission.originalCard) shareCard(mission.originalCard);
   });
-  const { cards, playedCards, reservedCards, technologies, ...rest } = player;
+  const { cards, playedCards, reservedCards, technologies, arkhosSecurity, ...rest } = player;
   return {
     ...deepCopy(rest),
     technologies: cloneTechs(technologies),
     cards: cloneCards(cards),
     playedCards: cloneCards(playedCards),
     reservedCards: cloneCards(reservedCards),
+    ...(arkhosSecurity ? { arkhosSecurity: cloneCards(arkhosSecurity) } : {}),
   };
 }
 
@@ -120,6 +121,8 @@ function cloneSpecies(species: Species): Species {
   // Récompenses des emplacements de la piste : remplacées d'un bloc (spécimen Mascamite), jamais modifiées sur place
   deepFreeze(species.fixedSlots);
   deepFreeze(species.infiniteSlots);
+  // Cartes Exploration d'Arkhos : figées et partagées (seuls les paquets, des listes, sont copiés)
+  if (species.arkhos) [species.arkhos.deck, species.arkhos.discard, species.arkhos.aside].forEach(list => list.forEach(deepFreeze));
   const { cards, cardRow, ...rest } = species;
   return { ...deepCopy(rest), cards: cloneCards(cards), cardRow: cloneCards(cardRow) };
 }

@@ -584,6 +584,10 @@ export class ScanSystem {
     if (interaction.sectorId && sector.id !== interaction.sectorId) {
       return { valid: false, error: 'Les signaux de cette carte vont dans le même secteur.' };
     }
+    // EXT.22 : un secteur où le joueur a déjà au moins N signaux (le premier signal fixe le secteur des suivants)
+    if (interaction.minOwnSignals && !interaction.sectorId && sector.signals.filter(s => s.markedBy === playerId).length < interaction.minOwnSignals) {
+      return { valid: false, error: `Choisissez un secteur où vous avez au moins ${interaction.minOwnSignals} signaux.` };
+    }
 
     const solarSystem = game.board.solarSystem;
     const extraObjects = solarSystem.extraCelestialObjects || [];
@@ -752,6 +756,7 @@ export class ScanSystem {
    * carte 30 (une sonde par signal) : la sonde utilisée est retirée ; sinon (27, 28, 88, 118…) : tous dans le même secteur.
    */
   static scanFollowUp(interaction: ScanSectorSelection, sectorId: string, usedProbeId: string | undefined): ScanFollowUp | undefined {
+    if (interaction.minOwnSignals) return { sectorId };
     if (!interaction.onlyProbes) return undefined;
     if (interaction.anyProbe) return { usedProbeIds: [...(interaction.usedProbeIds || []), usedProbeId!] };
     return { sectorId };
