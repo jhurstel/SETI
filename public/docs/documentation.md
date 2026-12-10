@@ -383,6 +383,8 @@ Option de la partie (Nouvelle partie, Partie en ligne) ; sans elle, rien de ce q
 <!-- espece:Mascamites -->
 #### Mascamites
 
+![Plateau Mascamites](docs/images/aliens/mascamites.png)
+
 - **R1** 7 jetons spécimen, mélangés à la découverte : 3 face cachée sur Jupiter, 3 sur Saturne, et le 7e face visible sur la 3e case de la piste bleue : sa récompense est le gain de cette case, gagné en y posant une trace.
 - **R2** Certaines cartes permettent de **prélever un spécimen** sur Jupiter, Saturne ou leurs lunes : une fenêtre montre les spécimens restants de la planète et leur récompense, que le joueur voit ensuite seul dans l'infobulle des jetons (les autres joueurs ne les voient pas) ; le jeton choisi part dans une **capsule**, qui se déplace et se comporte comme une sonde : énergie ou déplacements gratuits (défausse d'une carte Déplacement, Observation IV…), coût de sortie d'un champ d'astéroïdes, Médias des cases, visites et missions déclenchées par un déplacement, signaux « dans un secteur où se trouve l'une de vos sondes » (carte 27…). Le spécimen d'une capsule n'est visible que par son propriétaire. Elle ne compte pas dans la limite de sondes et ne peut ni se mettre en orbite ni atterrir. Les robots simulent chaque spécimen et gardent la meilleure récompense.
 - **R3** Une capsule arrivée sur la Terre (ou sur Mars pour ET.4) se réclame comme une mission : récompense de la carte plus celle du spécimen. L'historique annonce son arrivée (« déclenche une mission à recouvrir »), comme les autres missions.
@@ -397,6 +399,8 @@ Option de la partie (Nouvelle partie, Partie en ligne) ; sans elle, rien de ce q
 <!-- espece:Anomalies -->
 #### Anomalies
 
+![Plateau Anomalies](docs/images/aliens/anomalies.png)
+
 - **R1** 3 anomalies sont posées sur le disque D : dans le secteur de la Terre et à 3 secteurs de chaque côté. Chaque jeton montre une des deux faces de sa couleur, tirée au hasard.
 - **R2** Quand une rotation amène la Terre sur une anomalie, le joueur dont le marqueur est le plus haut sur la piste de la couleur de l'anomalie reçoit sa récompense (affichée au centre du jeton). Si personne n'a de marqueur sur cette piste, personne ne gagne ; l'historique l'indique.
 - **R3** Emplacement infini : 2 PV.
@@ -407,6 +411,8 @@ Option de la partie (Nouvelle partie, Partie en ligne) ; sans elle, rien de ce q
 
 <!-- espece:Oumuamua -->
 #### Oumuamua
+
+![Plateau Oumuamua](docs/images/aliens/oumuamua.png)
 
 - **R1** L'astéroïde entre dans le système solaire : c'est une **planète** (orbite et atterrissage possibles) avec son propre secteur de 3 signaux (1 PV, rien, 2 PV).
 - **R2** Couvrir son secteur rapporte des **jetons** Oumuamua, dépensés sur la piste (25 PV pour 4 jetons sur la 1re case).
@@ -421,6 +427,8 @@ Option de la partie (Nouvelle partie, Partie en ligne) ; sans elle, rien de ce q
 <!-- espece:Centauriens -->
 #### Centauriens
 
+![Plateau Centauriens](docs/images/aliens/centauriens.png)
+
 - **R1** À la découverte, chaque joueur pose un palier à son score + 15 PV : en l'atteignant, il choisit une **tuile Message** encore disponible (chaque tuile n'est prise qu'une fois ; s'il n'en reste plus, rien). Les 4 tuiles et leur récompense sont dans l'encart du symbole « Émission d'un message », plus bas.
 - **R2** Les cartes Centauriens posent aussi un palier : en l'atteignant, l'effet **Réception** de la carte s'applique. Sur la carte, le symbole **+15** (marqueur sur son socle) rappelle ce palier, gain permanent de toutes les cartes Centauriens ; le panneau du bas indique « À réception du message », un chevron, puis ce qu'elle rapporte. Il n'y a rien à cliquer : la carte jouée reste devant le joueur, son étoile grise jusqu'au palier (son infobulle en donne le score). Une fois reçue, une carte « augmentez vos revenus » passe sous les revenus ; les autres sont défaussées (ce ne sont pas des missions).
 - **R3** Piste : 15 PV pour 3 données ; emplacement infini : 6 PV pour 1 donnée (il faut avoir ces données pour y poser la trace ; l'infobulle de l'emplacement affiche « Coût » avant « Bonus »).
@@ -431,6 +439,8 @@ Option de la partie (Nouvelle partie, Partie en ligne) ; sans elle, rien de ce q
 
 <!-- espece:Exertiens -->
 #### Exertiens
+
+![Plateau Exertiens](docs/images/aliens/exertiens.png)
 
 - **R1** À la découverte, chaque joueur reçoit 3 cartes Exertiens (en plus des cartes des premiers marqueurs).
 - **R2** Les cartes Exertiens ne sont pas en main : ni défaussées, ni réservées, ni jouées normalement. Chacune porte un DANGER et une condition de fin de partie.
@@ -446,6 +456,8 @@ Option de la partie (Nouvelle partie, Partie en ligne) ; sans elle, rien de ce q
 
 <!-- espece:Glyphides -->
 #### Glyphides
+
+![Plateau Glyphides](docs/images/aliens/glyphides.png)
 
 Espèce de l'extension Agences spatiales : elle n'est tirée que dans une partie avec l'extension.
 
@@ -464,6 +476,8 @@ Espèce de l'extension Agences spatiales : elle n'est tirée que dans une partie
 <!-- espece:Amibe -->
 #### Amibe
 
+![Plateau Amibe](docs/images/aliens/amibe.png)
+
 Espèce de l'extension Agences spatiales : elle n'est tirée que dans une partie avec l'extension.
 
 - **R1** Le haut du plateau de l'Amibe est le **plateau des organites** : 6 emplacements sur un cercle extérieur, 3 sur un cercle intérieur, en 3 sections (rouge en bas à gauche, jaune en haut, bleue en bas à droite) de 2 emplacements extérieurs voisins et de l'emplacement intérieur en face.
@@ -479,6 +493,8 @@ Espèce de l'extension Agences spatiales : elle n'est tirée que dans une partie
 
 <!-- espece:Arkhos -->
 #### Arkhos
+
+![Plateau Arkhos](docs/images/aliens/arkhos.png)
 
 Espèce de l'extension Agences spatiales : elle n'est tirée que dans une partie avec l'extension.
 

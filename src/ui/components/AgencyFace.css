@@ -149,6 +149,8 @@
   overflow: hidden;
 }
 .seti-quickstart-face:not(:disabled) { cursor: pointer; }
+/* Carte seulement montrée (documentation, infobulle) : flèche de la souris, comme sur les autres cartes */
+.seti-quickstart-face:disabled, .seti-quickstart-face:disabled * { cursor: default; }
 .card-face.large.seti-quickstart-face.selected { border-color: #4a9eff; box-shadow: 0 0 0 2px #4a9eff, 0 0 10px rgba(74, 158, 255, 0.7); }
 /* Fenêtre de mise en place : taille d'une carte de la main (140 × 200), la carte entière réduite */
 .seti-quickstart-compact { display: inline-block; width: 140px; height: 200px; }
