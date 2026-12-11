@@ -476,7 +476,8 @@ const arkhos: TutorialChapter = {
   prepare: [],
   steps: [
     ...discoverySteps(AlienBoardType.ARKHOS),
-    { id: 'securite', target: 'resources' },
+    // Cartes Sécurité en haut des colonnes du vaisseau (plateau Arkhos)
+    { id: 'securite', target: 'species' },
     // Scan fait : le secteur couvert donne une trace rouge à poser (l'étape suivante s'affiche pendant ce choix)
     {
       id: 'scanner', target: 'actions', allowedActions: [ActionType.SCAN_SECTOR],

@@ -429,6 +429,11 @@ export class CardSystem {
         const sequenceId = `seq-${uniqueId()}`;
         const effectContext: PlayCardContext = { game: updatedGame, player, card, bonuses, extraInteractions, takenRowCards, sequenceId, notes: [] };
         card.passiveEffects.forEach(effect => applyPassiveEffect(effectContext, effect));
+        // Jeton Signal gagné avec un scan (EXT.13 : « Puis gagnez 1 Jeton Signal ») : reçu après le scan, qui ne peut pas s'en servir
+        if (bonuses.scan && bonuses.signalToken) {
+            extraInteractions.push({ type: 'TRIGGER_CARD_EFFECT', effectType: 'SIGNAL_TOKEN_AFTER_SCAN', value: bonuses.signalToken, cardId: card.id, afterGains: true });
+            delete bonuses.signalToken;
+        }
 
         // Traitement des effets permanents (Missions déclenchables)
         card.permanentEffects.forEach((effect, idx) => {

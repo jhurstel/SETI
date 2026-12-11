@@ -107,6 +107,11 @@ export function resolveAfterGains(game: Game, playerId: string, trigger: AfterGa
       newPendingInteractions.push(...res.newPendingInteractions);
       break;
     }
+    case 'SIGNAL_TOKEN_AFTER_SCAN': {
+      player.signalTokens += trigger.value;
+      log(`gagne ${ResourceSystem.formatResource(trigger.value, 'SIGNAL_TOKEN')}`);
+      break;
+    }
     case 'PV_IF_SHARED_CELL': {
       if (!sharesCell(updatedGame, player)) break;
       player.score += trigger.value;

@@ -623,3 +623,185 @@ describe('Cas limites', () => {
     expect(ResourceSystem.lostBonusWarning(game, P1, { orbit: 1 })).toContain('mise en orbite');
   });
 });
+
+describe('Chaque carte : jouée par la session, coût payé, partie reçue intacte', () => {
+  test.each(Array.from({ length: 42 }, (_, i) => i + 1))('EXT.%i', n => {
+    const card = ext(n);
+    const player = getPlayer(game, P1);
+    player.cards.push(card);
+    player.credits = 10;
+    player.hasPerformedMainAction = false;
+    const snapshot = JSON.stringify(game);
+    const res = GameSession.dispatch(game, P1, { type: 'PLAY_CARD', cardId: card.id });
+    expect(res.error).toBeUndefined();
+    expect(JSON.stringify(game)).toBe(snapshot);
+    const after = getPlayer(res.game, P1);
+    // EXT.17 dépense des crédits dans sa fenêtre : seul le coût de la carte est payé ici
+    expect(after.credits).toBe(10 - card.cost);
+    expect(after.hasPerformedMainAction).toBe(true);
+    expect(CardSystem.getHandCards(after).some(c => c.id === card.id)).toBe(false);
+  });
+});
+
+describe('Cas particuliers carte par carte', () => {
+  test('EXT.1 : atterrisseur déjà présent, même le sien, sur une planète ; une lune ne compte pas', () => {
+    const player = getPlayer(game, P1);
+    const own = placeLander(game, P1, 'mars');
+    const newLander = { ...own, id: 'nouveau' };
+    game.board.planets.find(p => p.id === 'mars')!.landers.push(newLander);
+    expect(keepCardCondition(game, player, 'land_landed_planet', newLander)).toBe(true);
+    // Seul atterrisseur de la planète : la carte est défaussée
+    const alone = placeLander(game, P1, 'venus');
+    expect(keepCardCondition(game, player, 'land_landed_planet', alone)).toBe(false);
+    // Sur une lune (Io), même avec un autre atterrisseur : pas une planète
+    const io = { ...own, id: 'io-1', planetId: 'io' };
+    game.board.planets.find(p => p.id === 'jupiter')!.satellites![0].landers = [{ ...own, id: 'io-0', planetId: 'io' }, io];
+    expect(keepCardCondition(game, player, 'land_landed_planet', io)).toBe(false);
+    expect(keepCardCondition(game, player, 'land_landed_planet', undefined)).toBe(false);
+  });
+
+  test('EXT.2 : aucune carte de la main ne porte le symbole choisi → rien, aucune carte révélée', () => {
+    getPlayer(game, P1).cards = [{ ...ext(40), id: 'x', freeAction: FreeActionType.DATA }];
+    getPlayer(game, P1).mediaCoverage = 0;
+    const state = play(game, 2).game;
+    const res = InteractionChoices.revealSymbolCards(state, P1, state.interaction as never, 0);
+    expect(getPlayer(res.updatedGame, P1).mediaCoverage).toBe(0);
+    expect(getPlayer(res.updatedGame, P1).cards.some(c => c.isRevealed)).toBe(false);
+  });
+
+  test('EXT.3 et EXT.4 : jetons Signal gagnés (3 ; 1 et un déplacement)', () => {
+    const tokens = getPlayer(game, P1).signalTokens;
+    expect(getPlayer(play(game, 3).game, P1).signalTokens).toBe(tokens + 3);
+    const four = play(game, 4).game;
+    expect(getPlayer(four, P1).signalTokens).toBe(tokens + 1);
+  });
+
+  test('EXT.13 : le jeton Signal arrive après le scan (il ne peut pas servir à ce scan)', () => {
+    const tokens = getPlayer(game, P1).signalTokens;
+    let state = play(game, 13).game;
+    // Scan en cours : pas encore de jeton
+    expect(state.interaction).toBeDefined();
+    expect(getPlayer(state, P1).signalTokens).toBe(tokens);
+    getPlayer(state, P1).type = 'robot';
+    state = robot(state, [state.interaction!, ...(state.pendingInteractions ?? [])]).updatedGame;
+    expect(getPlayer(state, P1).signalTokens).toBe(tokens + 1);
+  });
+
+  test('EXT.14 : sa propre sonde sur Terre ne compte pas, la carte est défaussée', () => {
+    placeProbe(game, P1, cellOf(game, 'earth'));
+    const player = getPlayer(game, P1);
+    expect(keepCardCondition(game, player, 'opponent_probe_on_earth', undefined)).toBe(false);
+    placeProbe(game, P2, cellOf(game, 'earth'));
+    expect(keepCardCondition(game, player, 'opponent_probe_on_earth', undefined)).toBe(true);
+  });
+
+  test('EXT.18 : aucune technologie recherchée par un autre joueur → la carte ne propose aucune tuile', () => {
+    getPlayer(game, P2).technologies = [];
+    const state = play(game, 18).game;
+    expect(getPlayer(state, P1).mediaCoverage).toBe(0);
+    let current = state;
+    while (current.interaction && current.interaction.type !== 'ACQUIRING_TECH') {
+      current = current.interaction.type === 'CHOOSING_BONUS_ACTION' ? choose(current, { kind: 'MENU', index: 0 }) : skip(current);
+    }
+    if (current.interaction?.type === 'ACQUIRING_TECH') {
+      const tech = TechnologySystem.acquirableTechs(current, P1, {})[0];
+      expect(GameSession.dispatch(current, P1, { type: 'CHOOSE', choice: { kind: 'TECH', techId: tech.id } }).error).toBeDefined();
+    }
+    expect(getPlayer(current, P1).technologies).toHaveLength(0);
+  });
+
+  test('EXT.23 : lancer une sonde prépare les deux cercles (1 carte, 3 PV)', () => {
+    let state = play(game, 23).game;
+    getPlayer(state, P1).hasPerformedMainAction = false;
+    getPlayer(state, P1).credits = 5;
+    const res = GameSession.dispatch(state, P1, { type: 'LAUNCH_PROBE' });
+    expect(res.error).toBeUndefined();
+    state = res.game;
+    expect(getPlayer(state, P1).missions.find(m => m.cardId === 'EXT.23')!.fulfillableRequirementIds).toHaveLength(2);
+  });
+
+  test.each([
+    [24, TechnologyCategory.EXPLORATION, TechnologyCategory.OBSERVATION],
+    [25, TechnologyCategory.OBSERVATION, TechnologyCategory.EXPLORATION],
+    [26, TechnologyCategory.COMPUTING, TechnologyCategory.EXPLORATION],
+  ])('EXT.%i : une technologie du bon type prépare un cercle ; une autre, rien', (n, right, wrong) => {
+    const research = (state: Game, category: TechnologyCategory) => {
+      getPlayer(state, P1).hasPerformedMainAction = false;
+      getPlayer(state, P1).mediaCoverage = 10;
+      const tech = TechnologySystem.acquirableTechs(state, P1, { categories: [category] })[0];
+      let res = GameSession.dispatch(state, P1, { type: 'RESEARCH_TECH', techId: tech.id });
+      expect(res.error).toBeUndefined();
+      if (res.game.interaction?.type === 'SELECTING_COMPUTER_SLOT') res = GameSession.dispatch(res.game, P1, { type: 'CHOOSE', choice: { kind: 'COMPUTER_COLUMN', column: 1 } });
+      return res.game;
+    };
+    const played = play(game, n).game;
+    const circles = (state: Game) => getPlayer(state, P1).missions.find(m => m.cardId === `EXT.${n}`)!.fulfillableRequirementIds.length;
+    expect(circles(research(played, wrong))).toBe(0);
+    expect(circles(research(played, right))).toBe(1);
+  });
+
+  test('EXT.30 : sans technologie Informatique, aucune donnée', () => {
+    getPlayer(game, P1).technologies = [];
+    getPlayer(game, P1).data = 0;
+    expect(getPlayer(play(game, 30).game, P1).data).toBe(0);
+  });
+
+  test('EXT.32 : main vide → seulement 1 média et 2 cartes', () => {
+    getPlayer(game, P1).cards = [];
+    getPlayer(game, P1).mediaCoverage = 0;
+    const state = play(game, 32).game;
+    expect(CardSystem.getHandCards(getPlayer(state, P1))).toHaveLength(2);
+    expect(getPlayer(state, P1).mediaCoverage).toBe(1);
+  });
+
+  test('EXT.34 : types à égalité → 1 carte par technologie du type (pas la somme) ; aucune technologie → 0', () => {
+    const slots = game.board.technologyBoard.categorySlots!;
+    const of = (category: TechnologyCategory) => ({ ...slots.find(s => s.category === category)!.technologies[0] });
+    getPlayer(game, P1).technologies = [of(TechnologyCategory.EXPLORATION), of(TechnologyCategory.OBSERVATION)];
+    const hand = CardSystem.getHandCards(getPlayer(game, P1)).length;
+    expect(CardSystem.getHandCards(getPlayer(play(game, 34).game, P1))).toHaveLength(hand + 1);
+    // play() a mis la carte dans la main de la partie reçue : elle y est encore, d'où la main de départ + 1
+    getPlayer(game, P1).technologies = [];
+    expect(CardSystem.getHandCards(getPlayer(play(game, 34).game, P1))).toHaveLength(hand + 1);
+  });
+
+  test('EXT.38 : seule sur sa case → pas de PV', () => {
+    placeProbe(game, P1, cellOf(game, 'mars'));
+    const score = getPlayer(game, P1).score;
+    let state = play(game, 38).game;
+    getPlayer(state, P1).type = 'robot';
+    state = robot(state, [state.interaction!, ...(state.pendingInteractions ?? [])].filter(Boolean)).updatedGame;
+    expect(getPlayer(state, P1).score).toBe(score);
+  });
+
+  test.each([
+    [7, (g: Game) => { placeProbe(g, P1, cellOf(g, 'mars')); placeProbe(g, P1, cellOf(g, 'venus')); }, (p: ReturnType<typeof getPlayer>) => p.credits, 2],
+    [9, (g: Game) => { g.board.sectors[0].coveredBy = [P1]; g.board.sectors[1].coveredBy = [P1]; g.board.sectors[2].coveredBy = [P1]; }, (p: ReturnType<typeof getPlayer>) => p.mediaCoverage, 3],
+    [35, (g: Game) => { getPlayer(g, P1).data = 6; Object.values(getPlayer(g, P1).dataComputer.slots).slice(0, 6).forEach(s => { getPlayer(g, P1).dataComputer.slots[s.id] = { ...s, filled: true }; }); }, (p: ReturnType<typeof getPlayer>) => p.energy, 1],
+    [42, (g: Game) => { g.board.sectors.forEach((_, i) => markSignal(g, P1, i)); }, (p: ReturnType<typeof getPlayer>) => p.score, 8],
+  ])('EXT.%i : mission réclamée quand sa condition est remplie, refusée avant', (n, fulfil, read, gain) => {
+    let state = play(game, n).game;
+    // Gains de la carte (rotation, technologie, sonde, scan…) résolus d'abord par le robot
+    if (state.interaction) {
+      getPlayer(state, P1).type = 'robot';
+      state = robot(state, [state.interaction, ...(state.pendingInteractions ?? [])]).updatedGame;
+      state = { ...state, interaction: undefined, pendingInteractions: [] } as Game;
+      getPlayer(state, P1).type = 'human';
+    }
+    const mission = getPlayer(state, P1).missions.find(m => m.cardId === `EXT.${n}`)!;
+    const requirementId = mission.requirements[0].id!;
+    const claim = (s: Game) => GameSession.dispatch(s, P1, { type: 'CLAIM_MISSION', missionId: mission.id, requirementId });
+    const claimable = (s: Game) => CardSystem.isRequirementClaimable(s, P1, getPlayer(s, P1).missions.find(m => m.id === mission.id)!, requirementId);
+    expect(claimable(state)).toBe(false);
+    getPlayer(state, P1).mediaCoverage = Math.min(getPlayer(state, P1).mediaCoverage, 5);
+    fulfil(state);
+    expect(claimable(state)).toBe(true);
+    const before = read(getPlayer(state, P1));
+    const res = claim(state);
+    expect(res.error).toBeUndefined();
+    state = res.game;
+    expect(read(getPlayer(state, P1)) - before).toBe(gain);
+    // Cercle recouvert : la mission ne se réclame plus
+    expect(getPlayer(state, P1).missions.find(m => m.id === mission.id)?.completedRequirementIds ?? [requirementId]).toContain(requirementId);
+  });
+});

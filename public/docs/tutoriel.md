@@ -752,7 +752,7 @@ Les trois emplacements sont occupés, mais une découverte se résout **à la fi
 Le vaisseau est révélé : trois colonnes de quatre **niveaux de sécurité**. Chacun de vos 3 marqueurs Découverte vous a rapporté une **exploration mineure** : la carte du dessus du **paquet Exploration** est révélée et vous gagnez sa récompense mineure. Survolez la défausse pour les relire.
 
 ## Cartes Sécurité {#securite}
-Chaque joueur a reçu trois **cartes Sécurité**, une par couleur, posées devant lui (hors de la main). Une case du vaisseau de niveau N demande N **cadenas** : chaque carte Sécurité désactivée en vaut un. Pour l'instant, seule la case du haut de chaque colonne vous est ouverte.
+Chaque joueur a reçu trois **cartes Sécurité**, une par couleur (hors de la main) : les vôtres sont **en haut des colonnes du vaisseau**, grisées sous un cadenas tant qu'elles sont actives. Une case du vaisseau de niveau N demande N **cadenas** (empilés à gauche de chaque rangée) : chaque carte Sécurité désactivée en vaut un et laisse son emplacement vide. Pour l'instant, seule la case du haut de chaque colonne vous est ouverte ; les autres sont grisées.
 
 ## Scannez {#scanner}
 Vos signaux remplissent presque le secteur de la Terre. Cliquez sur **Scanner** : votre signal le couvre et vous gagnez une **trace de vie rouge**.
