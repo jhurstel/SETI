@@ -63,6 +63,20 @@ describe('Conditions de mission (CardSystem.evaluateMission)', () => {
     expect(met('GAIN_IF_ORBITER_OR_LANDER:inconnue')).toBeNull();
   });
 
+  test('5 orbiteurs ou atterrisseurs en tout, lunes comprises (carte 132)', () => {
+    const placed = (id: string, state: ProbeState, planetId: string) => probe(id, state, { planetId });
+    getPlayer(game, P1).probes = [
+      placed('o1', ProbeState.IN_ORBIT, 'mars'), placed('o2', ProbeState.IN_ORBIT, 'venus'),
+      placed('l1', ProbeState.LANDED, 'mars'), placed('l2', ProbeState.LANDED, 'phobos'),
+      probe('s', ProbeState.IN_SOLAR_SYSTEM),
+    ];
+    expect(met('GAIN_IF_ORBITER_OR_LANDER:total')).toBeNull();
+    getPlayer(game, P1).probes.push(placed('l3', ProbeState.LANDED, 'europa'));
+    const snapshot = JSON.stringify(game);
+    expect(met('GAIN_IF_ORBITER_OR_LANDER:total')).toEqual({ pv: 3 });
+    expect(JSON.stringify(game)).toBe(snapshot);
+  });
+
   test('3 atterrisseurs sur des planètes (les lunes ne comptent pas)', () => {
     const lander = (planetId: string) => probe(`l-${planetId}`, ProbeState.LANDED, { planetId });
     getPlayer(game, P1).probes = [lander('mars'), lander('venus'), lander('phobos')];
