@@ -32,6 +32,11 @@
 .seti-right-panel.seti-waiting .seti-solar-system-container {
   box-shadow: 0 0 14px color-mix(in srgb, var(--turn-color) 45%, transparent);
 }
+.seti-toast-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .seti-toast-spinner {
   flex: 0 0 auto;
   width: 10px;
@@ -605,27 +610,12 @@ box-shadow: 0 0 15px rgba(74, 158, 255, 0.5);
   }
 }
 
-/* Mobile : un message encore trop long pour la largeur de l'écran (erreur du moteur, nom de joueur long) passe sur
-   deux lignes au lieu d'être coupé ; la barre grandit d'autant */
+/* Mobile : le toast reste sur une ligne (police réduite, coupé par des points de suspension si besoin), à côté des icônes */
 @media (max-width: 600px) {
-  .seti-toast-bar {
-    flex: 0 0 auto;
-    min-height: 30px;
-  }
-
   .seti-root-inner .seti-toast {
-    white-space: normal;
-    text-overflow: clip;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
     padding: 3px 8px;
+    font-size: 12px;
     line-height: 1.25;
-  }
-
-  .seti-right-panel.seti-waiting .seti-toast {
-    display: flex;
   }
 
   /* Toast à gauche, icônes (plein écran, documentation, paramètres) à droite */

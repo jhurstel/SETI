@@ -1199,7 +1199,7 @@ export const BoardUI: React.FC = () => {
           <div className="seti-toast-bar">
             {isWaiting && !settingsVisible ? (
               <div className="seti-toast" role="status">
-                <span className="seti-toast-spinner" />{waitingText} · plateau consultable
+                <span className="seti-toast-spinner" /><span className="seti-toast-text">{waitingText} · plateau consultable</span>
               </div>
             ) : toast && toast.visible && !settingsVisible && (
               <div className="seti-toast">{toast.message}</div>
