@@ -257,6 +257,53 @@ border-bottom: 2px solid rgba(255, 255, 255, 0.2);
 .col-score { color: #ccc; }
 .col-total { color: #ffd700; font-weight: bold; font-size: 1rem; }
 
+/* Mobile : le décompte tient dans la largeur de l'écran (colonnes resserrées, police réduite, nom sur deux lignes si
+   besoin) */
+@media (max-width: 600px) {
+  .seti-endgame-modal {
+    width: 96%;
+    max-width: 96%;
+    padding: 12px 10px;
+  }
+
+  .seti-endgame-header h1 {
+    font-size: 1.2rem;
+    margin-bottom: 8px;
+  }
+
+  .seti-endgame-scores {
+    padding: 2px 4px;
+  }
+
+  .seti-endgame-row {
+    grid-template-columns: 16px minmax(0, 1fr) 34px 32px 30px 32px 38px;
+    column-gap: 2px;
+    padding: 4px 2px;
+    font-size: 0.8rem;
+  }
+
+  .seti-endgame-row.header {
+    font-size: 0.62rem;
+    letter-spacing: 0;
+  }
+
+  .seti-endgame-row .col-player {
+    overflow-wrap: anywhere;
+  }
+
+  .seti-endgame-row .col-total {
+    font-size: 0.9rem;
+  }
+
+  .seti-endgame-row.header .col-total {
+    font-size: inherit;
+  }
+
+  .seti-endgame-history {
+    padding: 8px;
+  }
+}
+
 /* Historique complet de la partie, sous le décompte : il prend la hauteur restante et défile */
 .seti-endgame-history {
 flex: 1 1 auto;

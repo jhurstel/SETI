@@ -87,6 +87,10 @@ export const Tooltip = ({ content, targetRect, pointerEvents = 'none', onMouseEn
         }
       }
 
+      // Décalée pour éviter une autre infobulle, elle reste dans l'écran (téléphone surtout)
+      finalLeft = Math.max(padding, Math.min(finalLeft, viewportWidth - rect.width - padding));
+      finalTop = Math.max(padding, Math.min(finalTop, viewportHeight - rect.height - padding));
+
       // Enregistrer la position finale
       if (!disableCollision) {
         const registry = window.__SETI_TOOLTIPS__ || [];

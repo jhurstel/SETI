@@ -132,6 +132,15 @@ input:not([type]), input[type="text"], input[type="number"], textarea {
 .seti-icon-panel.collapsed:hover:not(.no-hover) .seti-foldable-header::after {
   display: block;
 }
+/* Mobile : une infobulle (même large : danger Exertien, spécimens, paliers Centauriens) n'est jamais plus large que
+   l'écran ; Tooltip la cale ensuite entre ses bords */
+@media (max-width: 600px) {
+  .seti-tooltip.seti-tooltip {
+    max-width: calc(100vw - 20px);
+    box-sizing: border-box;
+  }
+}
+
 /* Mobile : bandeau d'un panneau ouvert (objectifs, technologies, rangée, planètes, historique, Alien) moins haut, titre
    plus petit ; replié, l'icône garde sa taille */
 @media (max-width: 600px) {

@@ -215,7 +215,7 @@ Une tuile par bonus possible, toutes de même taille sur une ligne (sur téléph
 À la fin de la 5ᵉ manche, après le décompte final, l'écran de fin remplace le plateau.
 
 - **Scores** : une ligne par joueur, du meilleur au moins bon. Devant chaque nom, une silhouette pour un humain ou la force d'un robot (barres) ; un trophée suit le nom du ou des vainqueurs. Les colonnes donnent le score avant le décompte (**Base**), les tuiles objectif (**Obj.**), les cartes Fin de partie (**Fin**), les espèces (**Esp.** : cartes Exertiens, moins la pénalité de danger, en rouge) et le **Total**. Le survol d'un nombre en donne le détail.
-- **Résumé de la partie** : sous le titre de l'historique, une ligne par manche et une case par tour, à la couleur du joueur, dans l'ordre du jeu. Chaque case porte l'hexagone de l'action principale du tour (lancer une sonde, mise en orbite, atterrissage, scan, analyse, carte, technologie, passe) ; les actions gratuites n'y figurent pas.
+- **Résumé de la partie** : sous le titre de l'historique, une ligne par manche (son numéro dans une pastille, comme sur le plateau des objectifs ; un clic fait défiler l'historique jusqu'à elle) et une case par tour, à la couleur du joueur, dans l'ordre du jeu. Chaque case porte l'hexagone de l'action principale du tour (lancer une sonde, mise en orbite, atterrissage, scan, analyse, carte, technologie, passe) ; les actions gratuites n'y figurent pas.
 - Le survol d'une case nomme le joueur, son action principale et sa cible : la planète d'une mise en orbite ou d'un atterrissage, la carte jouée, le secteur scanné, la technologie acquise (« Alice joue la carte « Observatoire de Vega » »).
 
 ![Résumé de la partie](docs/images/ecrans/fin-de-partie-resume.png)

@@ -87,12 +87,13 @@ button.seti-progress-hit:focus-visible > span {
 .seti-progress-round {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .seti-progress-round-label,
 .seti-root button.seti-progress-round-label {
-  flex: 0 0 68px;
+  flex: 0 0 auto;
+  display: inline-flex;
   padding: 0;
   border: none;
   background: none;
@@ -112,6 +113,33 @@ button.seti-progress-hit:focus-visible > span {
   background: none;
 }
 
+/* Numéro de manche : pastille ronde, comme celles du plateau des objectifs (.seti-round-pill) */
+.seti-progress-round-pill {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border: 1px solid #555;
+  background: #2e3a4f;
+  color: #ccc;
+  font-size: 0.7rem;
+  line-height: 1;
+}
+
+.seti-root button.seti-progress-round-label:hover .seti-progress-round-pill {
+  border-color: #8fd8ff;
+  color: #fff;
+}
+
+/* Manche pas encore jouée : pastille vide, comme une manche à venir sur le plateau des objectifs */
+.seti-progress-round.future .seti-progress-round-pill {
+  background: none;
+  color: #888;
+}
+
 .seti-progress-round.future .seti-progress-round-label {
   opacity: 0.4;
 }
@@ -120,7 +148,7 @@ button.seti-progress-hit:focus-visible > span {
   flex: 1;
   display: grid;
   gap: 3px;
-  height: 26px;
+  height: 18px;
   border-radius: 3px;
   background: rgba(255, 255, 255, 0.04);
 }

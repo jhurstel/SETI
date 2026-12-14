@@ -68,7 +68,7 @@ export const HistoryProgressBar: React.FC<Props> = ({ rounds, maxRounds, players
   const colorOf = (playerId: string) => players.find(p => p.id === playerId)?.color ?? '#888';
   // Case du tour, à la couleur du joueur ; en fin de partie, l'hexagone de l'action principale dedans
   const hit = (entryIndex: number, color: string | undefined, label?: string, kind?: ActionIconKind) => {
-    const box = <span style={{ background: color }}>{kind && <ActionHexIcon kind={kind} size={20} />}</span>;
+    const box = <span style={{ background: color }}>{kind && <ActionHexIcon kind={kind} size={15} />}</span>;
     return onSelect
       ? <button type="button" className="seti-progress-hit" onClick={e => { e.stopPropagation(); onSelect(entryIndex); }} aria-label={label}>{box}</button>
       : <span className="seti-progress-hit">{box}</span>;
@@ -83,9 +83,10 @@ export const HistoryProgressBar: React.FC<Props> = ({ rounds, maxRounds, players
           const round = rounds[r];
           return (
             <div key={r} className={`seti-progress-round ${round ? '' : 'future'}`}>
+              {/* Numéro de la manche dans une pastille, comme sur le plateau des objectifs */}
               {round && onSelect
-                ? <button type="button" className="seti-progress-round-label" onClick={e => { e.stopPropagation(); onSelect(round.entryIndex); }}>Manche {r + 1}</button>
-                : <span className="seti-progress-round-label">Manche {r + 1}</span>}
+                ? <button type="button" className="seti-progress-round-label" aria-label={`Manche ${r + 1}`} onClick={e => { e.stopPropagation(); onSelect(round.entryIndex); }}><span className="seti-progress-round-pill">{r + 1}</span></button>
+                : <span className="seti-progress-round-label" aria-label={`Manche ${r + 1}`}><span className="seti-progress-round-pill">{r + 1}</span></span>}
               <div className="seti-progress-round-turns" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 64px))` }}>
                 {round?.turns.map(turn => (
                   <HoverTooltip key={turn.entryIndex} content={turnTooltip(turn)} className="seti-progress-chip">
