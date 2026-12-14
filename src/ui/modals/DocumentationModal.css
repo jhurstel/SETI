@@ -140,8 +140,91 @@
 .seti-doc-body th { background: #252838; color: #cdf; }
 .seti-doc-body tr:nth-child(even) td { background: rgba(255, 255, 255, 0.02); }
 
+/* Section en cours de lecture, dans le sommaire */
+.seti-doc-modal .seti-doc-toc-item.current {
+    background: #2a2f45;
+    color: #fff;
+}
+
+/* Barre du sommaire : mobile seulement */
+.seti-doc-mobile-bar {
+    display: none;
+}
+
+/* Écran étroit : le sommaire est un panneau par-dessus le texte, ouvert par le bouton de la barre (qui montre la
+   section en cours) ; en-tête compact */
 @media (max-width: 700px) {
-    .seti-doc-toc { display: none; }
+    .seti-modal-overlay.seti-modal-overlay--docs { padding: 8px; }
+    .seti-doc-modal { width: 100%; height: 100%; padding: 10px 12px; }
+    .seti-doc-header { gap: 6px; padding-bottom: 6px; flex-wrap: nowrap; }
+    .seti-doc-header .seti-modal-title { font-size: 1.05rem; gap: 8px; }
+    .seti-doc-logo { height: 20px; }
+    .seti-doc-version { display: none; }
+    .seti-doc-links { flex-wrap: nowrap; gap: 6px; }
+    /* Liens des PDF : déjà en tête du texte, la place va au bouton Fermer */
+    .seti-doc-links .seti-modal-btn { display: none; }
+
+    .seti-doc-mobile-bar {
+        display: flex;
+        gap: 6px;
+        margin-top: 8px;
+    }
+    .seti-doc-modal .seti-doc-toc-toggle {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        padding: 6px 10px;
+        background: #22263a;
+        border: 1px solid #3a4260;
+        border-radius: 6px;
+        color: #cfe0ff;
+        font-size: 0.85rem;
+        text-align: left;
+        cursor: pointer;
+    }
+    .seti-doc-modal .seti-doc-toc-toggle.open { border-color: #78a0ff; }
+    .seti-doc-toc-toggle-label { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .seti-doc-modal .seti-doc-top-btn {
+        flex: 0 0 auto;
+        margin: 0;
+        padding: 6px 12px;
+        background: #22263a;
+        border: 1px solid #3a4260;
+        border-radius: 6px;
+        color: #cfe0ff;
+        cursor: pointer;
+    }
+
+    .seti-doc-columns { position: relative; margin-top: 8px; }
+    .seti-doc-toc {
+        display: none;
+        position: absolute;
+        inset: 0 0 auto 0;
+        max-height: 100%;
+        z-index: 5;
+        width: auto;
+        padding: 6px;
+        background: rgba(20, 22, 32, 0.99);
+        border: 1px solid #3a4260;
+        border-radius: 6px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+    }
+    .seti-doc-toc.open { display: flex; }
+    .seti-doc-modal .seti-doc-toc-item { padding: 7px 6px; font-size: 0.9rem; }
+    .seti-doc-modal .seti-doc-toc-item.level-4 { font-size: 0.82rem; }
+    .seti-doc-body { padding-right: 2px; font-size: 0.88rem; }
+
+    /* Planches de cartes : 4 cartes par ligne (210 px réduites), un appui ouvre la carte en grand */
+    .seti-doc-body .seti-card-plate {
+        display: grid;
+        grid-template-columns: repeat(4, 210px);
+        gap: 16px;
+        zoom: 0.35;
+    }
+    .seti-card-plate-item { cursor: pointer; }
 }
 
 /* Glossaire des symboles (composant inséré à la place de {{glossaire}}) */

@@ -637,6 +637,15 @@
     transform-origin: 0 0;
 }
 
+/* Pendant le pincement : calque composité (le navigateur déplace l'image sans redessiner le plateau), animations
+   (orbites, comètes, astéroïdes) en pause ; le plateau est redessiné net à la fin du geste */
+.seti-board-zoom.pinching {
+    will-change: transform;
+}
+.seti-board-zoom.pinching * {
+    animation-play-state: paused !important;
+}
+
 /* Retour au plateau entier, visible tant que le plateau est zoomé */
 .seti-board-zoom-reset {
     position: absolute;

@@ -92,6 +92,8 @@ Un robot joue une étape toutes les 1,5 s ; son calcul ne fige pas l'interface.
 
 Le plateau du joueur est à gauche, le système solaire occupe le reste de l'écran. Les autres plateaux s'ouvrent depuis les boutons ronds du système solaire : à gauche, de haut en bas, les objectifs (PV), les technologies, la rangée de cartes et les planètes ; en bas à gauche et à droite, les deux espèces Alien. L'historique est en haut à droite. Un panneau s'ouvre le temps du survol ; un clic sur son bandeau le garde ouvert (sa flèche s'inverse : ▲ le replie, ▼ le garde ouvert ; sens contraire pour les plateaux Alien, ouverts vers le haut), un nouveau clic le replie aussitôt et un clic ailleurs le referme. Le message au-dessus du plateau dit ce que le jeu attend (à la couleur du joueur qui a la main), et les éléments cliquables sont mis en avant. Les infobulles (survol) donnent le détail de chaque élément : une action montre son coût et son bonus en symboles (chacun avec son infobulle), puis ce que fait un clic ou la raison qui l'empêche.
 
+**Sur téléphone** (écran étroit, en portrait) : le système solaire est l'écran principal, avec dessous vos ressources, vos actions et votre main ; le plateau du joueur complet est à droite (glisser le doigt pour passer d'un écran à l'autre). Les boutons plein écran, documentation et paramètres sont en haut, à droite du message. Quatre languettes en bas du système solaire ouvrent par-dessus lui les plateaux Exploration, Observation, Informatique et Missions du joueur affiché (nouvel appui ou appui ailleurs pour refermer ; l'Informatique s'ouvre d'elle-même quand il faut choisir une case de l'ordinateur). Deux doigts zooment sur le plateau, un doigt le déplace une fois zoomé, le bouton **1×** revient au plateau entier. Un appui sur un élément ouvre son infobulle, un appui long aussi pour tout élément.
+
 #### Système solaire
 
 - 5 disques (A à E, du centre vers l'extérieur) × 8 secteurs, dont les 3 anneaux supérieurs **tournent** ; planètes, Terre, comètes, champs d'astéroïdes, sondes. Une case peut porter un microphone (+1 Média à la visite).
@@ -179,7 +181,7 @@ Quand le jeu attend une décision qui ne se prend pas directement sur le plateau
 
 ![Sélection de cartes](docs/images/menus/defausse-fin-de-manche.png)
 
-Les cartes sont dessinées comme sur le plateau joueur, l'attribut utile en surbrillance, sur une seule ligne tant que l'écran le permet ; le compteur des cartes sélectionnées est au-dessus d'elles, le bouton de validation dessous, avec le symbole de l'action. Même fenêtre pour :
+Les cartes sont dessinées comme sur le plateau joueur, l'attribut utile en surbrillance, sur une seule ligne tant que l'écran le permet (sur téléphone : en petit, et un appui ouvre la carte en grand avec un bouton **Choisir**) ; le compteur des cartes sélectionnées est au-dessus d'elles, le bouton de validation dessous, avec le symbole de l'action. Même fenêtre pour :
 
 - **Réserver une carte** (mise en place, bonus de réservation) : la carte choisie est glissée sous le plateau ; son revenu, en surbrillance, est gagné aussitôt puis à chaque manche.
 - **Défausse de fin de manche** : en passant, le joueur ne garde que 4 cartes ; il coche celles à défausser (action gratuite en surbrillance), puis **Défausser**.
@@ -192,7 +194,7 @@ Les cartes sont dessinées comme sur le plateau joueur, l'attribut utile en surb
 
 ![Choix du bonus](docs/images/menus/recompenses.png)
 
-Une tuile par bonus possible, toutes de même taille sur une ligne. Même fenêtre pour :
+Une tuile par bonus possible, toutes de même taille sur une ligne (sur téléphone : plus petites, 5 par ligne). Même fenêtre pour :
 
 - **Récompenses** (plusieurs gains à choix) : une action, une carte ou un secteur peut rapporter plusieurs gains qui demandent chacun un choix (une technologie à prendre, une trace de vie à placer, des déplacements gratuits…). Le joueur clique sur le gain qu'il veut résoudre en premier, fait son choix sur le plateau, puis revient au menu pour le suivant ; un gain résolu est coché. Les gains déjà appliqués d'office par le même bonus (PV, ressources, signal dans un secteur imposé…) sont montrés grisés et cochés, avant les choix. Le cercle barré (**Ne rien faire d'autre**) renonce aux récompenses qui restent ; quand toutes sont résolues, **Terminer** ferme le menu. L'ordre compte : placer une trace de vie avant de prendre une technologie peut débloquer une mission, se déplacer avant d'atterrir…
 - **Observation II, III, IV** : à la fin d'un scan, le bonus de chaque technologie Observation acquise, ou le refus (voir 2.3).

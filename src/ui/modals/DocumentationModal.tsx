@@ -73,12 +73,41 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({ visible,
     if (visible && doc && target) target.scrollIntoView({ block: 'start' });
   }, [doc, visible, section]);
 
+  // Mobile : sommaire dans un panneau ouvert par le bouton de l'en-tête (pas de place pour la colonne), qui affiche la
+  // section en cours de lecture
+  const [tocOpen, setTocOpen] = useState(false);
+  const [currentId, setCurrentId] = useState<string | null>(null);
+  useEffect(() => {
+    const body = bodyRef.current;
+    if (!visible || !doc || !body) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const top = body.getBoundingClientRect().top + 12;
+      let current: string | null = null;
+      for (const entry of doc.toc) {
+        if (entry.level > 3) continue;
+        const heading = body.querySelector(`[id="${entry.id}"]`);
+        if (!heading) continue;
+        if (heading.getBoundingClientRect().top <= top) current = entry.id;
+        else break;
+      }
+      setCurrentId(current);
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
+    update();
+    body.addEventListener('scroll', onScroll, { passive: true });
+    return () => { body.removeEventListener('scroll', onScroll); if (frame) cancelAnimationFrame(frame); };
+  }, [visible, doc]);
+
   if (!visible) return null;
 
   // Lien du sommaire : saut direct à la section (sans défilement animé à travers les planches de cartes)
   const goTo = (id: string) => {
     bodyRef.current?.querySelector(`#${CSS.escape(id)}`)?.scrollIntoView({ block: 'start' });
+    setTocOpen(false);
   };
+  const currentTitle = doc?.toc.find(entry => entry.id === currentId)?.title;
 
   return (
     <div className="seti-modal-overlay seti-modal-overlay--docs" onClick={onClose}>
@@ -94,10 +123,18 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({ visible,
             <button onClick={onClose} className="seti-doc-close" aria-label="Fermer">✕</button>
           </div>
         </div>
+        {/* Mobile : bouton du sommaire (section en cours) et retour en haut */}
+        <div className="seti-doc-mobile-bar">
+          <button type="button" className={`seti-doc-toc-toggle${tocOpen ? ' open' : ''}`} onClick={() => setTocOpen(open => !open)} aria-expanded={tocOpen}>
+            <span className="seti-doc-toc-toggle-icon" aria-hidden="true">☰</span>
+            <span className="seti-doc-toc-toggle-label">{currentTitle ?? 'Sommaire'}</span>
+          </button>
+          <button type="button" className="seti-doc-top-btn" aria-label="Haut de la page" onClick={() => { bodyRef.current?.scrollTo({ top: 0 }); setTocOpen(false); }}>↑</button>
+        </div>
         <div className="seti-doc-columns">
-          <nav className="seti-doc-toc">
+          <nav className={`seti-doc-toc${tocOpen ? ' open' : ''}`}>
             {doc?.toc.map(entry => (
-              <button key={entry.id} className={`seti-doc-toc-item level-${entry.level}`} onClick={() => goTo(entry.id)}>
+              <button key={entry.id} className={`seti-doc-toc-item level-${entry.level}${entry.id === currentId ? ' current' : ''}`} onClick={() => goTo(entry.id)}>
                 {entry.title}
               </button>
             ))}

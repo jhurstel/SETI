@@ -14,13 +14,21 @@ function clampZoom(zoom: BoardZoom, width: number, height: number): BoardZoom {
   return { scale: zoom.scale, x: Math.min(0, Math.max(minX, zoom.x)), y: Math.min(0, Math.max(minY, zoom.y)) };
 }
 
+/** Transformation CSS d'un zoom (vide à 1×) */
+export function zoomTransform(zoom: BoardZoom): string | undefined {
+  return zoom.scale > 1 ? `translate3d(${zoom.x}px, ${zoom.y}px, 0) scale(${zoom.scale})` : undefined;
+}
+
 /**
  * Zoom au pincement du plateau du système solaire (écran tactile), à la place du zoom de la page : celui-ci laissait
  * les infobulles et la bulle du tutoriel (position fixe) à côté de leur cible, et redessinait mal le plateau réduit.
  * Deux doigts : zoom autour du point entre les doigts ; un doigt, plateau zoomé : déplacement ; plateau à 1× : un doigt
  * fait défiler la page comme avant (passage d'un écran à l'autre).
+ * Fluidité : pendant le geste, la transformation est posée directement sur `contentRef` (une fois par image, classe
+ * `pinching` : calque composité, animations en pause) sans redessiner le plateau React ; l'état n'est mis à jour qu'à
+ * la fin du geste.
  */
-export function useBoardPinchZoom(containerRef: RefObject<HTMLElement | null>) {
+export function useBoardPinchZoom(containerRef: RefObject<HTMLElement | null>, contentRef: RefObject<HTMLElement | null>) {
   const [zoom, setZoom] = useState<BoardZoom>(IDENTITY);
   const zoomRef = useRef(zoom);
   zoomRef.current = zoom;
@@ -30,23 +38,53 @@ export function useBoardPinchZoom(containerRef: RefObject<HTMLElement | null>) {
     if (!el) return;
     let gesture: { startZoom: BoardZoom; dist: number; midX: number; midY: number } | null = null;
     let pan: { startZoom: BoardZoom; x: number; y: number; moved: boolean } | null = null;
+    // Zoom en cours de geste (pas encore dans l'état React), image demandée, rectangle du conteneur au début du geste
+    let live: BoardZoom | null = null;
+    let frame = 0;
+    let rect: DOMRect | null = null;
 
     const local = (t: Touch) => {
-      const r = el.getBoundingClientRect();
+      const r = rect ?? el.getBoundingClientRect();
       return { x: t.clientX - r.left, y: t.clientY - r.top };
     };
+    const paint = () => {
+      frame = 0;
+      const content = contentRef.current;
+      if (content && live) content.style.transform = zoomTransform(live) ?? '';
+    };
     const apply = (next: BoardZoom) => {
-      const r = el.getBoundingClientRect();
-      setZoom(clampZoom(next, r.width, r.height));
+      const r = rect ?? el.getBoundingClientRect();
+      live = clampZoom(next, r.width, r.height);
+      if (!frame) frame = requestAnimationFrame(paint);
+    };
+    const begin = () => {
+      rect = el.getBoundingClientRect();
+      contentRef.current?.classList.add('pinching');
+    };
+    const finish = () => {
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+      const content = contentRef.current;
+      content?.classList.remove('pinching');
+      if (live) {
+        if (content) content.style.transform = zoomTransform(live) ?? '';
+        zoomRef.current = live;
+        setZoom(live);
+      }
+      live = null;
+      rect = null;
     };
 
     const onTouchStart = (e: TouchEvent) => {
       if (e.touches.length === 2) {
+        begin();
+        const base = live ?? zoomRef.current;
         const a = local(e.touches[0]);
         const b = local(e.touches[1]);
-        gesture = { startZoom: zoomRef.current, dist: Math.hypot(a.x - b.x, a.y - b.y) || 1, midX: (a.x + b.x) / 2, midY: (a.y + b.y) / 2 };
+        gesture = { startZoom: base, dist: Math.hypot(a.x - b.x, a.y - b.y) || 1, midX: (a.x + b.x) / 2, midY: (a.y + b.y) / 2 };
         pan = null;
       } else if (e.touches.length === 1 && zoomRef.current.scale > 1) {
+        begin();
         const p = local(e.touches[0]);
         pan = { startZoom: zoomRef.current, x: p.x, y: p.y, moved: false };
       }
@@ -77,7 +115,14 @@ export function useBoardPinchZoom(containerRef: RefObject<HTMLElement | null>) {
 
     const onTouchEnd = (e: TouchEvent) => {
       if (e.touches.length < 2) gesture = null;
-      if (e.touches.length === 0) pan = null;
+      if (e.touches.length === 0) {
+        pan = null;
+        finish();
+      } else if (e.touches.length === 1 && !pan && (live ?? zoomRef.current).scale > 1) {
+        // Un doigt levé pendant le pincement : l'autre continue en déplacement
+        const p = local(e.touches[0]);
+        pan = { startZoom: live ?? zoomRef.current, x: p.x, y: p.y, moved: true };
+      }
     };
 
     // iOS : pas de zoom de la page par geste sur le plateau
@@ -90,6 +135,7 @@ export function useBoardPinchZoom(containerRef: RefObject<HTMLElement | null>) {
     el.addEventListener('gesturestart', onGesture);
     el.addEventListener('gesturechange', onGesture);
     return () => {
+      if (frame) cancelAnimationFrame(frame);
       el.removeEventListener('touchstart', onTouchStart);
       el.removeEventListener('touchmove', onTouchMove);
       el.removeEventListener('touchend', onTouchEnd);
@@ -97,8 +143,11 @@ export function useBoardPinchZoom(containerRef: RefObject<HTMLElement | null>) {
       el.removeEventListener('gesturestart', onGesture);
       el.removeEventListener('gesturechange', onGesture);
     };
-  }, [containerRef]);
+  }, [containerRef, contentRef]);
 
-  const reset = useCallback(() => setZoom(IDENTITY), []);
+  const reset = useCallback(() => {
+    if (contentRef.current) contentRef.current.style.transform = '';
+    setZoom(IDENTITY);
+  }, [contentRef]);
   return { zoom, reset };
 }

@@ -27,7 +27,8 @@ import { piecesAt, specimenRewardText } from './solar/cellPieces';
 import './SolarSystemBoardUI.css'
 import { useCloseTooltipOnClick } from './hooks/useCloseTooltipOnClick';
 import { MOBILE_LAYOUT_QUERY, useMediaQuery } from './hooks/useMediaQuery';
-import { useBoardPinchZoom } from './solar/useBoardPinchZoom';
+import { useBoardPinchZoom, zoomTransform } from './solar/useBoardPinchZoom';
+import { closeTooltipLater } from './tooltipStore';
 
 interface SolarSystemBoardUIProps {
   game: Game;
@@ -301,13 +302,14 @@ const SolarSystemBoardUIView: React.FC<SolarSystemBoardUIProps> = ({ game, inter
   };
 
   const handleMouseLeaveObject = () => {
-    hoverTimeoutRef.current = setTimeout(() => setActiveTooltip(null), 300);
+    hoverTimeoutRef.current = closeTooltipLater(() => setActiveTooltip(null), 300);
   };
 
   // Gestion du redimensionnement pour maintenir le ratio carré
   const containerRef = useRef<HTMLDivElement>(null);
   const [boardSize, setBoardSize] = useState<number>(0);
-  const { zoom, reset: resetZoom } = useBoardPinchZoom(containerRef);
+  const zoomRef = useRef<HTMLDivElement>(null);
+  const { zoom, reset: resetZoom } = useBoardPinchZoom(containerRef, zoomRef);
 
   // Effet pour redimensionner pour maintenir le ratio carré
   useEffect(() => {
@@ -618,7 +620,7 @@ const SolarSystemBoardUIView: React.FC<SolarSystemBoardUIProps> = ({ game, inter
               }}
               onMouseLeave={(e) => {
                 e.stopPropagation();
-                hoverTimeoutRef.current = setTimeout(() => setActiveTooltip(null), 250);
+                hoverTimeoutRef.current = closeTooltipLater(() => setActiveTooltip(null), 250);
               }}
             >
               <MascamiteIcon size={16} hidden={!visible} />
@@ -861,8 +863,8 @@ const SolarSystemBoardUIView: React.FC<SolarSystemBoardUIProps> = ({ game, inter
           className="seti-board-container"
         >
           {/* Zoom au pincement (écran tactile) : le plateau entier, autour du point entre les doigts */}
-          <div className="seti-board-zoom"
-            style={zoom.scale > 1 ? { transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.scale})` } : undefined}>
+          <div ref={zoomRef} className="seti-board-zoom"
+            style={zoom.scale > 1 ? { transform: zoomTransform(zoom) } : undefined}>
           {/* Conteneur interne pour positionner les éléments */}
           <div
             ref={boardInnerRef}

@@ -281,7 +281,7 @@ input:not([type]), input[type="text"], input[type="number"], textarea {
   justify-content: center;
 }
 
-/* Mobile : le plateau joueur prend la largeur de l'écran, le plateau de jeu est à côté (glisser horizontalement) */
+/* Mobile : chaque plateau prend la largeur de l'écran, l'un à côté de l'autre (glisser horizontalement) */
 @media (max-width: 600px) {
   .seti-root-inner {
     overflow-x: auto;
@@ -293,6 +293,10 @@ input:not([type]), input[type="text"], input[type="number"], textarea {
     flex: 0 0 100%;
     min-width: 0;
     scroll-snap-align: start;
+  }
+  /* Écran principal : le système solaire (à gauche, affiché au lancement), le plateau joueur à sa droite */
+  .seti-right-panel {
+    order: -1;
   }
 }
 
@@ -387,8 +391,75 @@ input:not([type]), input[type="text"], input[type="number"], textarea {
 .seti-card-interact-mode {
   border: 1px solid #ffd700;
 }
-/* Fenêtres de choix de cartes (échange, défausses, réservation) : la carte survolée ressort
-   (!important : la tuile porte son bord en style en ligne ; translate ne touche pas au scale de la sélection) */
+/* Carte d'une fenêtre de choix (échange, défausses, réservation) : taille fixe, bord bleu et légèrement agrandie
+   quand elle est choisie */
+.seti-choice-card-tile.seti-common-card {
+  position: relative;
+  box-sizing: content-box;
+  width: 140px;
+  height: 200px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex-shrink: 0;
+  background-color: rgba(30, 30, 40, 0.9);
+  border: 1px solid #555;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.seti-choice-card-tile.seti-common-card.selected {
+  background-color: rgba(74, 158, 255, 0.2);
+  border: 2px solid #4a9eff;
+  transform: scale(1.05);
+}
+
+/* Mobile : cartes réduites, toutes sur une ligne (défilement horizontal s'il en faut) ; un appui ouvre la carte en
+   grand (CardPreview), où on la choisit */
+@media (max-width: 600px) {
+  .seti-choice-card-tile.seti-common-card {
+    /* 5 cartes (réservation de la mise en place) sur la largeur d'un téléphone */
+    zoom: 0.4;
+  }
+  .seti-choice-modal-options:has(.seti-choice-card-tile) {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    padding: 6px 2px;
+    gap: 6px;
+  }
+  /* Centrées quand elles tiennent sur la ligne */
+  .seti-choice-modal-options:has(.seti-choice-card-tile) > :first-child { margin-left: auto; }
+  .seti-choice-modal-options:has(.seti-choice-card-tile) > :last-child { margin-right: auto; }
+  .seti-choice-modal.wide { padding: 16px 10px; min-width: 0; width: 94vw; box-sizing: border-box; }
+}
+
+/* Carte en grand (mobile) : par-dessus les fenêtres de choix, bouton Choisir et Fermer dessous */
+.seti-card-preview-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: rgba(0, 0, 0, 0.75);
+}
+.seti-card-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-height: 100%;
+  overflow-y: auto;
+}
+.seti-card-preview-actions {
+  display: flex;
+  gap: 10px;
+}
+
+/* La carte survolée ressort (translate ne touche pas au scale de la sélection) */
 .seti-choice-card-tile:hover {
   border-color: #ffd700 !important;
   box-shadow: 0 0 12px rgba(255, 215, 0, 0.75);

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef } from 'react';
+import { closeTooltipLater } from '../tooltipStore';
 
 /** Infobulle du jeu telle que la reçoit BoardUI (setActiveTooltip) */
 export type ActiveTooltip = { content: React.ReactNode, rect: DOMRect, pointerEvents?: 'none' | 'auto', onMouseEnter?: () => void, onMouseLeave?: () => void };
@@ -15,7 +16,7 @@ export const useInteractiveTooltip = (setActiveTooltip: (tooltip: ActiveTooltip 
   }, []);
   const scheduleClose = useCallback(() => {
     cancelClose();
-    closeRef.current = setTimeout(() => setActiveTooltip(null), 250);
+    closeRef.current = closeTooltipLater(() => setActiveTooltip(null), 250);
   }, [cancelClose, setActiveTooltip]);
   useEffect(() => cancelClose, [cancelClose]);
   const show = useCallback((e: React.MouseEvent, content: React.ReactNode) => {

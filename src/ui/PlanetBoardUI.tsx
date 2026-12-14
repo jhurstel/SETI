@@ -10,6 +10,7 @@ import { Tooltip } from './Tooltip';
 import { OrbiterOrLanderIcon, OrbiterIcon, LanderIcon } from './components/ObjectiveSymbol';
 import './PlanetBoardUI.css';
 import { useCloseTooltipOnClick } from './hooks/useCloseTooltipOnClick';
+import { closeTooltipLater } from './tooltipStore';
 
 interface PlanetBoardUIProps {
     game: Game;
@@ -133,7 +134,7 @@ const PlanetBoardUIView: React.FC<PlanetBoardUIProps> = ({ game, interactionStat
     };
 
     const handleMouseLeave = () => {
-        hoverTimeoutRef.current = setTimeout(() => setActiveTooltip(null), 300);
+        hoverTimeoutRef.current = closeTooltipLater(() => setActiveTooltip(null), 300);
     };
 
     // Orbiteurs et atterrisseurs (lunes comprises) : une ligne chacun, une pastille de la couleur du joueur par sonde, dans l'ordre d'arrivée ;

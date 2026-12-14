@@ -60,6 +60,9 @@ import { ErrorNotice } from './components/ErrorNotice';
 import { browserEnv, buildBugReport } from './bugReport';
 import { readAutosave } from './hooks/useAutosave';
 import { BugReportModal } from './modals/BugReportModal';
+import { HeaderIcons } from './player/HeaderIcons';
+import { MobileBoardTabs, MobileSheet } from './player/MobileBoardTabs';
+import { useInteractiveTooltip } from './hooks/useInteractiveTooltip';
 
 // Fenêtres chargées à la demande (morceaux séparés du bundle), montées seulement quand elles sont ouvertes
 const OnlineModal = lazy(() => import('./modals/OnlineModal').then(m => ({ default: m.OnlineModal })));
@@ -107,6 +110,10 @@ export const BoardUI: React.FC = () => {
   const [toast, setToast] = useState<{ message: string; visible: boolean } | null>(null);
   // Zone sous le système solaire où le plateau joueur affiche ses actions et sa main sur mobile
   const [mobileDock, setMobileDock] = useState<HTMLDivElement | null>(null);
+  // Mobile : plateau du joueur (Exploration, Observation, Informatique, Missions) ouvert par une languette du système
+  // solaire, et la fenêtre où PlayerBoardUI l'affiche ; une case de l'ordinateur à choisir ouvre l'Informatique
+  const [mobileSheetChoice, setMobileSheet] = useState<MobileSheet | null>(null);
+  const [mobileSheetHost, setMobileSheetHost] = useState<HTMLDivElement | null>(null);
   const showMessage = useCallback((message: string) => setToast({ message, visible: true }), []);
   // Espèces débloquées pour la première fois dans une partie locale : la bande de leur découverte (fin du tour) propose
   // leur chapitre du tutoriel (ouvert par startChapter, défini plus bas)
@@ -139,6 +146,10 @@ export const BoardUI: React.FC = () => {
     ?? (sessionInteraction
       ? ('selectedCards' in sessionInteraction ? { ...sessionInteraction, selectedCards: selection } as InteractionState : sessionInteraction)
       : { type: 'IDLE' }), [localMode, sessionInteraction, selection]);
+
+  // Mobile : une case de l'ordinateur à choisir (ou l'analyse) garde l'Informatique ouverte sur le système solaire
+  const mobileSheetForced = interactionState.type === 'SELECTING_COMPUTER_SLOT' || interactionState.type === 'ANALYZING';
+  const mobileSheet: MobileSheet | null = mobileSheetForced ? 'computer' : mobileSheetChoice;
 
   // Nouvelle interaction de la partie : sélection remise à zéro
   useEffect(() => { setSelection([]); }, [sessionInteraction]);
@@ -765,6 +776,9 @@ export const BoardUI: React.FC = () => {
       onClose={() => { setTutorialMenuVisible(false); setSettingsVisible(true); }} />
   );
 
+  // Infobulles des icônes du haut (mobile : à droite du toast)
+  const headerTooltip = useInteractiveTooltip(setActiveTooltip);
+
   // Si le jeu n'est pas initialisé (ou dans le salon d'une partie en ligne), afficher uniquement les modales de démarrage
   // Handlers stables (même identité à chaque rendu) : les plateaux mémoïsés ne se redessinent que si la partie,
   // l'interaction ou leurs autres données changent, pas pour un message, une annonce ou une fenêtre
@@ -1174,6 +1188,8 @@ export const BoardUI: React.FC = () => {
               onConfirmAction={h.confirmAction}
               tutorialBlock={tutorial.block}
               mobileDock={mobileDock}
+              mobileSheet={mobileSheet}
+              mobileSheetHost={mobileSheetHost}
             />
           </div>
         </div>
@@ -1188,6 +1204,9 @@ export const BoardUI: React.FC = () => {
             ) : toast && toast.visible && !settingsVisible && (
               <div className="seti-toast">{toast.message}</div>
             )}
+            {/* Mobile : plein écran, documentation et paramètres à droite du toast (sur ordinateur : à droite des onglets) */}
+            <HeaderIcons className="seti-header-icons-toast" onDocumentationClick={h.openDocumentation} onSettingsClick={h.openSettings}
+              handleTooltipHover={headerTooltip.show} handleTooltipLeave={headerTooltip.scheduleClose} />
           </div>
           <div className="seti-right-board">
           <SolarSystemBoardUI
@@ -1273,6 +1292,9 @@ export const BoardUI: React.FC = () => {
             onOpenDocumentation={h.openDocumentationAt}
             forceOpen={interactionState.type === 'ACQUIRING_ALIEN_CARD' && game.species.find(s => s.id === interactionState.speciesId)?.name === game.board.alienBoards[1].speciesId}
           />
+
+          {/* Mobile : languettes Exploration, Observation, Informatique et Missions en bas du système solaire */}
+          <MobileBoardTabs open={mobileSheet} forced={mobileSheetForced} onChange={setMobileSheet} setHost={setMobileSheetHost} />
           </div>
           {/* Mobile : actions et main du plateau joueur, sous le système solaire (portail de PlayerBoardUI) */}
           <div className="seti-mobile-dock" ref={setMobileDock} />

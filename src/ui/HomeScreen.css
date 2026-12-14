@@ -387,10 +387,27 @@
   z-index: 2;
 }
 
+/* Mobile : cartes plus étroites et plus basses, logo réduit : tout l'accueil tient dans l'écran sans défiler */
 @media (max-width: 600px) {
-  .seti-home-content { gap: 20px; padding-top: 28px; }
-  .seti-home-tagline { letter-spacing: 0.2em; font-size: 0.8rem; }
+  .seti-home-content { gap: 14px; padding: 20px 16px 28px; }
+  .seti-home-hero { gap: 6px; }
+  .seti-home-logo { width: min(320px, 72vw); }
+  .seti-home-wave { height: 18px; }
+  .seti-home-tagline { letter-spacing: 0.2em; font-size: 0.72rem; }
+  .seti-home-actions { width: min(300px, 86vw); gap: 10px; }
+  .seti-home-card { padding: 10px 14px; min-height: 58px; gap: 12px; border-radius: 12px; }
+  .seti-home-card-icon { width: 36px; height: 36px; border-radius: 10px; }
+  .seti-home-card-title { font-size: 0.98rem; }
+  .seti-home-card-subtitle { font-size: 0.75rem; }
+  .seti-home-footer { gap: 6px 14px; font-size: 0.78rem; max-width: 320px; }
   .seti-home-close { top: 8px; right: 8px; }
+}
+
+/* Écran bas (téléphone, barre du navigateur) : encore plus compact */
+@media (max-width: 600px) and (max-height: 700px) {
+  .seti-home-content { gap: 10px; padding-top: 12px; }
+  .seti-home-logo { width: min(260px, 64vw); }
+  .seti-home-card { min-height: 50px; padding: 8px 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

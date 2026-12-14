@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { DataLoader } from '../../core/DataLoader';
 import { Card } from '../../core/types';
 import { CardFace } from './CardFace';
+import { CardPreview } from '../modals/CardPreview';
+import { MOBILE_LAYOUT_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 
 /** Groupes de la planche du paquet de base, dans l'ordre du glossaire */
 /** Fichier de cartes de chaque espèce (public/cards/) */
@@ -31,11 +33,21 @@ const useCards = (file: string | undefined): Card[] | null => {
   return cards;
 };
 
-const Plate: React.FC<{ cards: Card[] }> = ({ cards }) => (
-  <div className="seti-card-plate">
-    {cards.map(card => <CardFace key={card.id} card={card} />)}
-  </div>
-);
+/** Planche de cartes ; sur mobile (cartes réduites, 4 par ligne), un appui ouvre la carte en grand */
+const Plate: React.FC<{ cards: Card[] }> = ({ cards }) => {
+  const isMobile = useMediaQuery(MOBILE_LAYOUT_QUERY);
+  const [preview, setPreview] = useState<Card | null>(null);
+  return (
+    <>
+      <div className="seti-card-plate">
+        {cards.map(card => isMobile
+          ? <div key={card.id} className="seti-card-plate-item" onClick={() => setPreview(card)}><CardFace card={card} /></div>
+          : <CardFace key={card.id} card={card} />)}
+      </div>
+      {preview && <CardPreview card={preview} onClose={() => setPreview(null)} />}
+    </>
+  );
+};
 
 /** Planche du paquet de base (glossaire 3.2, sans sous-section) : toutes les cartes, par numéro */
 export const CardGlossary: React.FC = () => {

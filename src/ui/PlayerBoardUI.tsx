@@ -20,6 +20,8 @@ import { ExplorationTrack, ObservationTrack } from './player/PlayerTracks';
 import './PlayerBoardUI.css';
 import { useSpeciesMask } from './speciesMask';
 import { MOBILE_LAYOUT_QUERY, useMediaQuery } from './hooks/useMediaQuery';
+import type { MobileSheet } from './player/MobileBoardTabs';
+import { closeTooltipLater } from './tooltipStore';
 
 interface PlayerBoardUIProps {
   game: Game;
@@ -50,12 +52,17 @@ interface PlayerBoardUIProps {
   highlightPlayableCards?: boolean;
   /** Mobile : zone sous le système solaire où s'affichent les actions et la main (jouables sans changer d'écran) */
   mobileDock?: HTMLElement | null;
+  /** Mobile : plateau ouvert par une languette du système solaire, et la fenêtre où il s'affiche (portail) */
+  mobileSheet?: MobileSheet | null;
+  mobileSheetHost?: HTMLElement | null;
 }
 
-const PlayerBoardUIView: React.FC<PlayerBoardUIProps> = ({ game, playerId, interactionState, onViewPlayer, onAction, onCardClick, onDiscardCardAction, onPlayCard, onBuyCardAction, onTradeCardAction, onTransferData, onComputerSlotSelect, onNextPlayer, onDirectTradeAction, setActiveTooltip, onSettingsClick, onDocumentationClick, onMissionClick, onConfirmAction, highlightPlayableCards = false, remoteHumanIds = [], tutorialBlock, mobileDock = null }) => {
+const PlayerBoardUIView: React.FC<PlayerBoardUIProps> = ({ game, playerId, interactionState, onViewPlayer, onAction, onCardClick, onDiscardCardAction, onPlayCard, onBuyCardAction, onTradeCardAction, onTransferData, onComputerSlotSelect, onNextPlayer, onDirectTradeAction, setActiveTooltip, onSettingsClick, onDocumentationClick, onMissionClick, onConfirmAction, highlightPlayableCards = false, remoteHumanIds = [], tutorialBlock, mobileDock = null, mobileSheet = null, mobileSheetHost = null }) => {
   const isMobile = useMediaQuery(MOBILE_LAYOUT_QUERY);
   // Mobile : actions et main sous le système solaire (portail), plus dans le plateau joueur
   const dock = isMobile ? mobileDock : null;
+  // Mobile : plateau (Exploration, Observation, Informatique, Missions) affiché dans la fenêtre des languettes
+  const sheet = isMobile && mobileSheetHost ? mobileSheet : null;
   // Cartes d'une espèce masquée (chapitre « Traces de vie et espèces ») : montrées de dos
   const speciesMaskValue = useSpeciesMask();
   // Symbole d'espèce au dos d'une carte Alien, sauf pour l'espèce masquée par le chapitre du tutoriel
@@ -104,7 +111,7 @@ const PlayerBoardUIView: React.FC<PlayerBoardUIProps> = ({ game, playerId, inter
   }, []);
   const scheduleTooltipClose = useCallback(() => {
     cancelTooltipClose();
-    tooltipCloseRef.current = setTimeout(() => setActiveTooltip(null), 250);
+    tooltipCloseRef.current = closeTooltipLater(() => setActiveTooltip(null), 250);
   }, [cancelTooltipClose, setActiveTooltip]);
   useEffect(() => cancelTooltipClose, [cancelTooltipClose]);
   const showInteractiveTooltip = useCallback((e: React.MouseEvent, content: React.ReactNode) => {
@@ -285,6 +292,116 @@ const PlayerBoardUIView: React.FC<PlayerBoardUIProps> = ({ game, playerId, inter
     </div>
   );
 
+  // Exploration, Observation, Informatique et Missions : dans le plateau, ou (mobile) dans la fenêtre ouverte par la
+  // languette du système solaire, où ils sont déplacés (pas de copie : un seul élément [data-tutorial])
+  const explorationSection = (
+    <div className="seti-player-section seti-exploration-section">
+      <div className="seti-player-section-title">Exploration</div>
+      <ExplorationTrack
+        game={game}
+        playerId={currentPlayer.id}
+        handleTooltipHover={handleTooltipHover}
+        handleTooltipLeave={handleTooltipLeave}
+      />
+    </div>
+  );
+  const observationSection = (
+    <div className="seti-player-section seti-observation-section">
+      <div className="seti-player-section-title">Observation</div>
+      <ObservationTrack
+        game={game}
+        playerId={currentPlayer.id}
+        handleTooltipHover={handleTooltipHover}
+        handleTooltipLeave={handleTooltipLeave}
+      />
+    </div>
+  );
+  const computerSection = (
+    <div className="seti-player-section" data-tutorial="computer">
+      <div className="seti-player-section-title">Informatique</div>
+      <div className="seti-player-list seti-computer-list">
+        <PlayerComputer 
+          player={currentPlayer} 
+          onSlotClick={handleComputerSlotClick}
+          isSelecting={isSelectingComputerSlot && !isRobot}
+          onColumnSelect={onComputerSlotSelect}
+          isAnalyzing={isAnalyzing}
+          disabled={isInteractiveMode || isRobot}
+          onHover={handleTooltipHover}
+          onLeave={handleTooltipLeave}
+        />
+      </div>
+    </div>
+  );
+  const missionsSection = (
+    <div className="seti-player-section" data-tutorial="missions">
+      <div className="seti-player-section-title">Mission</div>
+      {/*isSelectingMission && !isRobot && (
+        <div className="seti-cards-warning">
+          Veuillez sélectionner une mission à accomplir.
+          <br />
+          Sélectionnées : {selectedMissionId ? 1 : 0} / 1
+          <button className="seti-confirm-btn" onClick={onConfirmMissionClaim}>Confirmer</button>
+          <button className="seti-cancel-btn" onClick={onCancelMissionClaim}>Annuler</button>
+        </div>
+      )*/}
+      <div className="seti-player-list seti-cards-list seti-thin-scroll">
+        {((currentPlayer.missions && currentPlayer.missions.length > 0) || (currentPlayer.playedCards && currentPlayer.playedCards.length > 0)) ? (
+          <>
+          {/* Missions accomplies : retournées et empilées à gauche (la face s'affiche au survol) */}
+          {(currentPlayer.missions || []).some(mission => mission.completed) && (
+            <div className="seti-mission-pile" aria-label="Missions accomplies">
+              {(currentPlayer.missions || []).filter(mission => mission.completed).map((mission: Mission) => (
+                <CardBack key={mission.id} className="seti-mission-pile-card" species={mission.originalCard ? backSpecies(mission.originalCard) : undefined}
+                  onMouseEnter={e => handleTooltipHover(e, mission.originalCard
+                    ? <CardTooltip card={mission.originalCard} />
+                    : <SlotTooltip status="Mission accomplie" statusColor="#8fe3a2" note={mission.name} />)}
+                  onMouseLeave={handleTooltipLeave} />
+              ))}
+              {/* Nombre de missions accomplies, sur la carte du dessus (comme une pioche) */}
+              <span className="seti-deck-pile-count seti-mission-pile-count">{(currentPlayer.missions || []).filter(mission => mission.completed).length}</span>
+            </div>
+          )}
+          {/* Mission conditionnelle et Mission déclenchable en cours */}
+          {(currentPlayer.missions || []).filter(mission => !mission.completed).map((mission: Mission) => (
+            <MissionCard
+              key={mission.id}
+              mission={mission}
+              game={game}
+              playerId={currentPlayer.id}
+              currentPlayerColor={currentPlayer.color || '#fff'}
+              isCurrentTurn={isCurrentTurn}
+              isRobot={isRobot}
+              isInteractiveMode={isInteractiveMode}
+              onMissionClick={onMissionClick}
+              handleTooltipHover={handleTooltipHover}
+              handleTooltipLeave={handleTooltipLeave}
+            />
+          ))}
+          {/* Fin de jeu et Centaurien */}
+          {(currentPlayer.playedCards || []).map((card: Card) => (
+            // Carte Exertien d'un adversaire : jouée face cachée jusqu'au décompte final (règles)
+            card.type === CardType.EXERTIEN && currentPlayer.id !== viewerId && game.phase !== GamePhase.FINAL_SCORING ? (
+              <CardBack key={card.id} species={backSpecies(card)}
+                onMouseEnter={e => handleTooltipHover(e, <SlotTooltip status="Carte Exertien face cachée" statusColor="#9fb2da" note="Révélée au décompte final" />)}
+                onMouseLeave={handleTooltipLeave} />
+            ) : <PlayedMissionCard
+              key={card.id}
+              card={card}
+              centaurienMarker={currentPlayer.centaurienMilestones.find(m => m.cardId === card.id)}
+              handleTooltipHover={handleTooltipHover}
+              handleTooltipLeave={handleTooltipLeave}
+            />
+          ))}
+          </>
+        ) : (
+          <div className="seti-player-list-empty">Aucune mission</div>
+        )}
+      </div>
+    </div>
+  );
+  const sheetSections: Record<MobileSheet, React.ReactNode> = { exploration: explorationSection, observation: observationSection, computer: computerSection, missions: missionsSection };
+
   return (
     <div className="seti-player-board-container">
       {/* Onglets des joueurs */}
@@ -304,116 +421,23 @@ const PlayerBoardUIView: React.FC<PlayerBoardUIProps> = ({ game, playerId, inter
 
           {/* Exploration et Observation sur une ligne (l'une sous l'autre si le plateau est trop étroit) */}
           <div className="seti-player-row">
-            <div className="seti-player-section seti-exploration-section">
-              <div className="seti-player-section-title">Exploration</div>
-              <ExplorationTrack
-                game={game}
-                playerId={currentPlayer.id}
-                handleTooltipHover={handleTooltipHover}
-                handleTooltipLeave={handleTooltipLeave}
-              />
-            </div>
-            <div className="seti-player-section seti-observation-section">
-              <div className="seti-player-section-title">Observation</div>
-              <ObservationTrack
-                game={game}
-                playerId={currentPlayer.id}
-                handleTooltipHover={handleTooltipHover}
-                handleTooltipLeave={handleTooltipLeave}
-              />
-            </div>
+            {sheet !== 'exploration' && explorationSection}
+            {sheet !== 'observation' && observationSection}
           </div>
 
           {/* Informatique (ordinateur de données) */}
-          <div className="seti-player-section" data-tutorial="computer">
-            <div className="seti-player-section-title">Informatique</div>
-            <div className="seti-player-list seti-computer-list">
-              <PlayerComputer 
-                player={currentPlayer} 
-                onSlotClick={handleComputerSlotClick}
-                isSelecting={isSelectingComputerSlot && !isRobot}
-                onColumnSelect={onComputerSlotSelect}
-                isAnalyzing={isAnalyzing}
-                disabled={isInteractiveMode || isRobot}
-                onHover={handleTooltipHover}
-                onLeave={handleTooltipLeave}
-              />
-            </div>
-          </div>
+          {sheet !== 'computer' && computerSection}
 
           {!dock && handSection}
 
           {/* Missions */}
-          <div className="seti-player-section" data-tutorial="missions">
-            <div className="seti-player-section-title">Mission</div>
-            {/*isSelectingMission && !isRobot && (
-              <div className="seti-cards-warning">
-                Veuillez sélectionner une mission à accomplir.
-                <br />
-                Sélectionnées : {selectedMissionId ? 1 : 0} / 1
-                <button className="seti-confirm-btn" onClick={onConfirmMissionClaim}>Confirmer</button>
-                <button className="seti-cancel-btn" onClick={onCancelMissionClaim}>Annuler</button>
-              </div>
-            )*/}
-            <div className="seti-player-list seti-cards-list seti-thin-scroll">
-              {((currentPlayer.missions && currentPlayer.missions.length > 0) || (currentPlayer.playedCards && currentPlayer.playedCards.length > 0)) ? (
-                <>
-                {/* Missions accomplies : retournées et empilées à gauche (la face s'affiche au survol) */}
-                {(currentPlayer.missions || []).some(mission => mission.completed) && (
-                  <div className="seti-mission-pile" aria-label="Missions accomplies">
-                    {(currentPlayer.missions || []).filter(mission => mission.completed).map((mission: Mission) => (
-                      <CardBack key={mission.id} className="seti-mission-pile-card" species={mission.originalCard ? backSpecies(mission.originalCard) : undefined}
-                        onMouseEnter={e => handleTooltipHover(e, mission.originalCard
-                          ? <CardTooltip card={mission.originalCard} />
-                          : <SlotTooltip status="Mission accomplie" statusColor="#8fe3a2" note={mission.name} />)}
-                        onMouseLeave={handleTooltipLeave} />
-                    ))}
-                    {/* Nombre de missions accomplies, sur la carte du dessus (comme une pioche) */}
-                    <span className="seti-deck-pile-count seti-mission-pile-count">{(currentPlayer.missions || []).filter(mission => mission.completed).length}</span>
-                  </div>
-                )}
-                {/* Mission conditionnelle et Mission déclenchable en cours */}
-                {(currentPlayer.missions || []).filter(mission => !mission.completed).map((mission: Mission) => (
-                  <MissionCard
-                    key={mission.id}
-                    mission={mission}
-                    game={game}
-                    playerId={currentPlayer.id}
-                    currentPlayerColor={currentPlayer.color || '#fff'}
-                    isCurrentTurn={isCurrentTurn}
-                    isRobot={isRobot}
-                    isInteractiveMode={isInteractiveMode}
-                    onMissionClick={onMissionClick}
-                    handleTooltipHover={handleTooltipHover}
-                    handleTooltipLeave={handleTooltipLeave}
-                  />
-                ))}
-                {/* Fin de jeu et Centaurien */}
-                {(currentPlayer.playedCards || []).map((card: Card) => (
-                  // Carte Exertien d'un adversaire : jouée face cachée jusqu'au décompte final (règles)
-                  card.type === CardType.EXERTIEN && currentPlayer.id !== viewerId && game.phase !== GamePhase.FINAL_SCORING ? (
-                    <CardBack key={card.id} species={backSpecies(card)}
-                      onMouseEnter={e => handleTooltipHover(e, <SlotTooltip status="Carte Exertien face cachée" statusColor="#9fb2da" note="Révélée au décompte final" />)}
-                      onMouseLeave={handleTooltipLeave} />
-                  ) : <PlayedMissionCard
-                    key={card.id}
-                    card={card}
-                    centaurienMarker={currentPlayer.centaurienMilestones.find(m => m.cardId === card.id)}
-                    handleTooltipHover={handleTooltipHover}
-                    handleTooltipLeave={handleTooltipLeave}
-                  />
-                ))}
-                </>
-              ) : (
-                <div className="seti-player-list-empty">Aucune mission</div>
-              )}
-            </div>
-          </div>
+          {sheet !== 'missions' && missionsSection}
 
         </div>
       </div>
       {/* Mobile : ressources, actions puis main, sous le système solaire */}
       {dock && createPortal(<>{resourcesSection}{actionsSection}{handSection}</>, dock)}
+      {sheet && mobileSheetHost && createPortal(sheetSections[sheet], mobileSheetHost)}
       {showHandModal && (
         <HandModal title={currentPlayer.id === viewerId ? 'Votre main' : `Main de ${currentPlayer.name}`} onClose={closeHandModal}>
           {handContent}
