@@ -59,7 +59,8 @@ export const MobilePlayerTabs: React.FC<{
   const activeId = game.players[game.currentPlayerIndex]?.id;
   return (
     // Tutoriel : le plateau du joueur, sur mobile (le plateau entier n'est pas affiché)
-    <div className="seti-mobile-tabs" role="tablist" data-tutorial={isMobile ? 'player-board' : undefined}>
+    // À 4 joueurs : icône, nom et couronne plus petits, pour que les 4 onglets tiennent dans la largeur
+    <div className={`seti-mobile-tabs${game.players.length >= 4 ? ' crowded' : ''}`} role="tablist" data-tutorial={isMobile ? 'player-board' : undefined}>
       {game.players.map((p, index) => {
         const viewed = p.id === viewedId;
         return (

@@ -401,10 +401,10 @@ export const EndGameModal = ({ game, historyLog, setActiveTooltip }: { game: Gam
           <div className="seti-endgame-row header">
             <div className="col-rank">#</div>
             <div className="col-player">Joueur</div>
-            <div className="col-score"><HoverTooltip content="Score avant le décompte final">Base</HoverTooltip></div>
-            <div className="col-score"><HoverTooltip content="Tuiles Score dorées">Obj.</HoverTooltip></div>
-            <div className="col-score"><HoverTooltip content="Cartes Fin de partie">Fin</HoverTooltip></div>
-            <div className="col-score"><HoverTooltip content="Espèces : cartes Exertiens et pénalité de danger">Esp.</HoverTooltip></div>
+            <div className="col-score"><HoverTooltip tap content="Score avant le décompte final">Base</HoverTooltip></div>
+            <div className="col-score"><HoverTooltip tap content="Tuiles Score dorées">Obj.</HoverTooltip></div>
+            <div className="col-score"><HoverTooltip tap content="Cartes Fin de partie">Fin</HoverTooltip></div>
+            <div className="col-score"><HoverTooltip tap content="Espèces : cartes Exertiens et pénalité de danger">Esp.</HoverTooltip></div>
             <div className="col-total">Total</div>
           </div>
 
@@ -412,15 +412,15 @@ export const EndGameModal = ({ game, historyLog, setActiveTooltip }: { game: Gam
             <div key={player.id} className="seti-endgame-row">
               <div className="col-rank">{index + 1}</div>
               <div className="col-player" style={{ color: player.color }}><PlayerKindIcon player={player} /> {player.name}
-                {winners.some(w => w.id === player.id) && <HoverTooltip content={winners.length > 1 ? 'Vainqueur ex aequo' : 'Vainqueur'} className="seti-endgame-trophy"><TrophyIcon /></HoverTooltip>}
+                {winners.some(w => w.id === player.id) && <HoverTooltip tap content={winners.length > 1 ? 'Vainqueur ex aequo' : 'Vainqueur'} className="seti-endgame-trophy"><TrophyIcon /></HoverTooltip>}
               </div>
-              <div className="col-score"><HoverTooltip content="Score avant le décompte final">{score.baseScore}</HoverTooltip></div>
-              <div className="col-score"><HoverTooltip content={categoryTooltip('Tuiles objectif', score.details?.objectiveTiles, score.categories.objectiveTiles, objectiveLabel(game))}>{score.categories.objectiveTiles}</HoverTooltip></div>
-              <div className="col-score"><HoverTooltip content={categoryTooltip('Cartes fin de partie', score.details?.missionEndGame, score.categories.missionEndGame)}>{score.categories.missionEndGame}</HoverTooltip></div>
+              <div className="col-score"><HoverTooltip tap content="Score avant le décompte final">{score.baseScore}</HoverTooltip></div>
+              <div className="col-score"><HoverTooltip tap content={categoryTooltip('Tuiles objectif', score.details?.objectiveTiles, score.categories.objectiveTiles, objectiveLabel(game))}>{score.categories.objectiveTiles}</HoverTooltip></div>
+              <div className="col-score"><HoverTooltip tap content={categoryTooltip('Cartes fin de partie', score.details?.missionEndGame, score.categories.missionEndGame)}>{score.categories.missionEndGame}</HoverTooltip></div>
               <div className="col-score" style={score.dangerPenalty > 0 ? { color: '#ff6b6b' } : undefined}>
-                <HoverTooltip content={speciesTooltip(score)}>{score.categories.speciesBonuses + score.categories.exertienCards - score.dangerPenalty}</HoverTooltip>
+                <HoverTooltip tap content={speciesTooltip(score)}>{score.categories.speciesBonuses + score.categories.exertienCards - score.dangerPenalty}</HoverTooltip>
               </div>
-              <div className="col-total"><HoverTooltip content={totalTooltip(score)}>{score.finalScore}</HoverTooltip></div>
+              <div className="col-total"><HoverTooltip tap content={totalTooltip(score)}>{score.finalScore}</HoverTooltip></div>
             </div>
           ))}
         </div>

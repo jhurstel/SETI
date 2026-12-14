@@ -798,6 +798,35 @@ box-shadow: 0 0 15px rgba(74, 158, 255, 0.5);
     font-size: 0.65rem;
   }
 
+  /* 4 joueurs : onglets resserrés (icône du joueur, nom et couronne plus petits) */
+  .seti-mobile-tabs.crowded {
+    gap: 3px;
+    padding: 0 4px;
+  }
+
+  .seti-mobile-tabs.crowded .seti-mobile-player-tab {
+    padding: 3px 4px 4px;
+    font-size: 0.62rem;
+  }
+
+  .seti-mobile-tabs.crowded .seti-mobile-player-name {
+    gap: 2px;
+  }
+
+  .seti-mobile-tabs.crowded .seti-player-kind {
+    zoom: 0.7;
+  }
+
+  .seti-mobile-tabs.crowded .seti-mobile-player-first {
+    font-size: 0.5rem;
+  }
+
+  .seti-mobile-tabs.crowded .seti-player-tab-indicator {
+    width: 4px;
+    height: 4px;
+    flex-shrink: 0;
+  }
+
   .seti-mobile-boards {
     display: flex;
     gap: 4px;

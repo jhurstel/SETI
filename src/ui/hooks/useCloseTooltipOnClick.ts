@@ -49,6 +49,9 @@ function simulateHover(target: Element) {
   }
 }
 
+/** Une infobulle est affichée : celle du jeu (tooltipStore) ou une infobulle locale (HoverTooltip, fenêtres de choix) */
+const tooltipShown = () => hasActiveTooltip() || (typeof document !== 'undefined' && !!document.querySelector('.seti-tooltip'));
+
 /** Élément dont l'infobulle ne s'ouvre que sur un appui long */
 const longPressOnly = (target: EventTarget | null) => target instanceof Element && !!target.closest('[data-long-press-tooltip]');
 
@@ -108,7 +111,7 @@ if (typeof document !== 'undefined') {
     // Appui simple sur un élément à infobulle sur appui long : un clic ordinaire, qui referme les infobulles
     const anchor = longPressOnly(target) ? null : target?.closest?.('[data-tap-tooltip]') ?? null;
     if (!anchor) { tapAnchor = null; return; }
-    if (anchor === tapAnchor && hasActiveTooltip()) {
+    if (anchor === tapAnchor && tooltipShown()) {
       // Nouvel appui sur l'élément dont l'infobulle est ouverte : elle se ferme
       tapAnchor = null;
       return;
@@ -116,7 +119,7 @@ if (typeof document !== 'undefined') {
     // Le navigateur ne renvoie pas de survol quand on touche de nouveau l'élément déjà « survolé » (infobulle refermée
     // entre-temps : appui précédent, autre plateau, partie mise à jour) : on le simule pour la rouvrir. De même si le
     // survol reçu n'est pas celui de cet élément ou n'a ouvert aucune infobulle.
-    if (target && (!hasActiveTooltip() || !hoveredSincePress || !anchor.contains(hoveredSincePress))) simulateHover(target);
+    if (target && (!tooltipShown() || !hoveredSincePress || !anchor.contains(hoveredSincePress))) simulateHover(target);
     tapAnchor = anchor;
     keepOnThisClick = true;
   }, true);

@@ -2,6 +2,7 @@
 import { fireEvent, render } from '@testing-library/react';
 import { useCloseTooltipOnClick } from '../../src/ui/hooks/useCloseTooltipOnClick';
 import { hasActiveTooltip, setActiveTooltip } from '../../src/ui/tooltipStore';
+import { HoverTooltip } from '../../src/ui/components/HoverTooltip';
 
 /** Écran tactile : un appui sur un élément `data-tap-tooltip` ouvre son infobulle, un nouvel appui la referme */
 
@@ -94,4 +95,19 @@ test('un appui long sur ce bouton ouvre son infobulle sans le clic', () => {
   } finally {
     jest.useRealTimers();
   }
+});
+
+test('infobulle locale (HoverTooltip tap) : un appui l\'ouvre et la laisse ouverte, un nouvel appui la referme', () => {
+  const { getByTestId, container } = render(<HoverTooltip tap content="Score avant le décompte final"><span data-testid="score">76</span></HoverTooltip>);
+  const score = getByTestId('score');
+  tapWithHover(score);
+  expect(document.querySelector('.seti-tooltip')).not.toBeNull();
+  // Second appui : pas de nouveau survol (l'élément est déjà « survolé »)
+  const down = new MouseEvent('pointerdown', { bubbles: true });
+  Object.defineProperty(down, 'pointerType', { value: 'touch' });
+  score.dispatchEvent(down);
+  score.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
+  fireEvent.click(score);
+  expect(document.querySelector('.seti-tooltip')).toBeNull();
+  expect(container).toBeTruthy();
 });

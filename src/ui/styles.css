@@ -245,10 +245,20 @@ input:not([type]), input[type="text"], input[type="number"], textarea {
    chiffres, noms des planètes et textes des cartes) ; les champs de saisie restent sélectionnables (iOS) */
 .seti-root-inner,
 .seti-modal-overlay,
+.seti-endgame-overlay,
 .seti-tooltip {
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
+}
+
+/* Écran de fin : flèche de la souris (pas de curseur texte), point d'interrogation sur un score qui a une infobulle */
+.seti-endgame-overlay {
+  cursor: default;
+}
+
+.seti-endgame-scores [data-tap-tooltip] {
+  cursor: help;
 }
 
 .seti-root-inner :is(input, textarea),
