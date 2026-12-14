@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { hasActiveTooltip } from '../tooltipStore';
 
 /*
  * Infobulles sur écran tactile (téléphone, tablette). Un appui simule le survol (l'infobulle s'ouvre) puis le clic,
@@ -21,7 +22,8 @@ let keepOnThisClick = false;
 let longPressTimer: ReturnType<typeof setTimeout> | null = null;
 let longPressStart: { x: number; y: number; target: Element } | null = null;
 let longPressFired = false;
-let hoveredSincePress = false;
+/** Élément survolé (survol réel ou simulé) depuis le dernier appui */
+let hoveredSincePress: Element | null = null;
 
 const isTouch = () => lastPointerType === 'touch' || lastPointerType === 'pen';
 
@@ -38,11 +40,11 @@ function simulateHover(target: Element) {
 
 if (typeof document !== 'undefined') {
   // Survol (réel ou simulé) depuis le dernier appui : sans lui, l'infobulle de l'élément touché ne s'est pas ouverte
-  document.addEventListener('mouseover', () => { hoveredSincePress = true; }, true);
+  document.addEventListener('mouseover', (e: MouseEvent) => { hoveredSincePress = e.target instanceof Element ? e.target : null; }, true);
 
   document.addEventListener('pointerdown', (e: PointerEvent) => {
     lastPointerType = e.pointerType;
-    hoveredSincePress = false;
+    hoveredSincePress = null;
     longPressFired = false;
     cancelLongPress();
     if (!isTouch() || !(e.target instanceof Element)) return;
@@ -87,14 +89,15 @@ if (typeof document !== 'undefined') {
     const target = e.target as Element | null;
     const anchor = target?.closest?.('[data-tap-tooltip]') ?? null;
     if (!anchor) { tapAnchor = null; return; }
-    if (anchor === tapAnchor) {
+    if (anchor === tapAnchor && hasActiveTooltip()) {
       // Nouvel appui sur l'élément dont l'infobulle est ouverte : elle se ferme
       tapAnchor = null;
       return;
     }
     // Le navigateur ne renvoie pas de survol quand on touche de nouveau l'élément déjà « survolé » (infobulle refermée
-    // par l'appui précédent) : on le simule pour la rouvrir
-    if (!hoveredSincePress && target) simulateHover(target);
+    // entre-temps : appui précédent, autre plateau, partie mise à jour) : on le simule pour la rouvrir. De même si le
+    // survol reçu n'est pas celui de cet élément ou n'a ouvert aucune infobulle.
+    if (target && (!hasActiveTooltip() || !hoveredSincePress || !anchor.contains(hoveredSincePress))) simulateHover(target);
     tapAnchor = anchor;
     keepOnThisClick = true;
   }, true);

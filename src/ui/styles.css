@@ -281,22 +281,16 @@ input:not([type]), input[type="text"], input[type="number"], textarea {
   justify-content: center;
 }
 
-/* Mobile : chaque plateau prend la largeur de l'écran, l'un à côté de l'autre (glisser horizontalement) */
+/* Mobile : un seul écran, le système solaire ; le plateau joueur n'est pas affiché (ses ressources, actions et main
+   passent sous le système solaire, ses autres plateaux dans les onglets des joueurs : PlayerBoardUI, MobileBoardTabs) */
 @media (max-width: 600px) {
-  .seti-root-inner {
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
+  .seti-left-panel {
+    display: none;
   }
 
-  .seti-left-panel,
   .seti-right-panel {
-    flex: 0 0 100%;
+    flex: 1 1 100%;
     min-width: 0;
-    scroll-snap-align: start;
-  }
-  /* Écran principal : le système solaire (à gauche, affiché au lancement), le plateau joueur à sa droite */
-  .seti-right-panel {
-    order: -1;
   }
 }
 

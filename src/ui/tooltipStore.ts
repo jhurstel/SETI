@@ -26,6 +26,11 @@ function subscribe(listener: () => void): () => void {
 
 const snapshot = () => current;
 
+/** Une infobulle est affichée (écran tactile : un nouvel appui sur son élément la referme) */
+export function hasActiveTooltip(): boolean {
+  return current !== null;
+}
+
 /** Infobulle active (null : aucune), relue à chaque changement */
 export function useActiveTooltip(): ActiveTooltip | null {
   return useSyncExternalStore(subscribe, snapshot);

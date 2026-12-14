@@ -123,3 +123,10 @@
     height: 166px;
     min-height: 166px;
 }
+
+/* Mobile : la pioche et les 3 cartes tiennent dans la largeur de l'écran, sans défilement */
+@media (max-width: 600px) {
+    .seti-card-row-content {
+        zoom: 0.6;
+    }
+}

@@ -225,6 +225,18 @@
         zoom: 0.35;
     }
     .seti-card-plate-item { cursor: pointer; }
+
+    /* Rien ne dépasse en largeur : tableaux à la largeur du texte (mots longs coupés), symboles et images réduits,
+       code renvoyé à la ligne, sommaire compris */
+    .seti-doc-body { overflow-x: hidden; overflow-wrap: anywhere; }
+    .seti-doc-body table { table-layout: fixed; font-size: 0.75rem; }
+    .seti-doc-body th, .seti-doc-body td { padding: 4px 5px; overflow-wrap: anywhere; hyphens: auto; }
+    .seti-doc-body img, .seti-doc-body svg { max-width: 100%; height: auto; }
+    .seti-doc-body pre { white-space: pre-wrap; overflow-x: hidden; }
+    .seti-doc-body .seti-glossary-grid { grid-template-columns: minmax(0, 1fr); }
+    .seti-doc-body .seti-glossary-entry { min-width: 0; }
+    .seti-doc-toc { overflow-x: hidden; }
+    .seti-doc-modal .seti-doc-toc-item { overflow-wrap: anywhere; }
 }
 
 /* Glossaire des symboles (composant inséré à la place de {{glossaire}}) */

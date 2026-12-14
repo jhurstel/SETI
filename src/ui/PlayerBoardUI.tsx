@@ -411,7 +411,7 @@ const PlayerBoardUIView: React.FC<PlayerBoardUIProps> = ({ game, playerId, inter
 
       {/* Plateau du joueur */}
       {/* Contour à la couleur du joueur dont le plateau est affiché (celle du joueur qui a la main sinon, BoardUI.css) */}
-      <div className="seti-player-panel" data-tutorial="player-board" style={{ '--board-color': currentPlayer.color } as React.CSSProperties}>
+      <div className="seti-player-panel" data-tutorial={isMobile ? undefined : 'player-board'} style={{ '--board-color': currentPlayer.color } as React.CSSProperties}>
         <div className="seti-player-layout-container seti-thin-scroll">
           {/* Sections Ressources (tuiles symbole + valeur, revenus) et Actions (actions principales, fin du tour) */}
           <div className="seti-stats-bar">

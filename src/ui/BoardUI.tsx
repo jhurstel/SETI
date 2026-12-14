@@ -61,7 +61,7 @@ import { browserEnv, buildBugReport } from './bugReport';
 import { readAutosave } from './hooks/useAutosave';
 import { BugReportModal } from './modals/BugReportModal';
 import { HeaderIcons } from './player/HeaderIcons';
-import { MobileBoardTabs, MobileSheet } from './player/MobileBoardTabs';
+import { MobileBoardSheet, MobilePlayerTabs, MobileSheet } from './player/MobileBoardTabs';
 import { useInteractiveTooltip } from './hooks/useInteractiveTooltip';
 
 // Fenêtres chargées à la demande (morceaux séparés du bundle), montées seulement quand elles sont ouvertes
@@ -147,10 +147,6 @@ export const BoardUI: React.FC = () => {
       ? ('selectedCards' in sessionInteraction ? { ...sessionInteraction, selectedCards: selection } as InteractionState : sessionInteraction)
       : { type: 'IDLE' }), [localMode, sessionInteraction, selection]);
 
-  // Mobile : une case de l'ordinateur à choisir (ou l'analyse) garde l'Informatique ouverte sur le système solaire
-  const mobileSheetForced = interactionState.type === 'SELECTING_COMPUTER_SLOT' || interactionState.type === 'ANALYZING';
-  const mobileSheet: MobileSheet | null = mobileSheetForced ? 'computer' : mobileSheetChoice;
-
   // Nouvelle interaction de la partie : sélection remise à zéro
   useEffect(() => { setSelection([]); }, [sessionInteraction]);
 
@@ -207,6 +203,13 @@ export const BoardUI: React.FC = () => {
   useEffect(() => {
     setTutorialFocus({ active: !!tutorial.active && (!tutorial.finished || !!tutorial.lockReason), block: tutorial.block, target: tutorial.step?.target, duringChoice: tutorial.duringChoice });
   }, [tutorial.active, tutorial.finished, tutorial.lockReason, tutorial.block, tutorial.step, tutorial.duringChoice]);
+  // Mobile : une case de l'ordinateur à choisir (ou l'analyse) garde l'Informatique ouverte sur le système solaire ;
+  // une étape du tutoriel qui décrit l'ordinateur ou les missions ouvre ce plateau
+  const tutorialTarget = tutorial.active && !tutorial.finished ? tutorial.step?.target : undefined;
+  const tutorialSheet: MobileSheet | null = tutorialTarget === 'computer' || tutorialTarget === 'missions' ? tutorialTarget : null;
+  const mobileSheetForced = interactionState.type === 'SELECTING_COMPUTER_SLOT' || interactionState.type === 'ANALYZING' || tutorialSheet !== null;
+  const mobileSheet: MobileSheet | null = interactionState.type === 'SELECTING_COMPUTER_SLOT' || interactionState.type === 'ANALYZING'
+    ? 'computer' : tutorialSheet ?? mobileSheetChoice;
   const [docSection, setDocSection] = useState<string | undefined>(undefined);
   // Conseils en partie (« Première vraie partie ») : une fois chacun, désactivables dans l'accueil
   const [contextHelp, setContextHelpState] = useState(() => tutorialProgress().contextHelp);
@@ -869,6 +872,7 @@ export const BoardUI: React.FC = () => {
   // Conseil en partie à montrer (partie locale hors chapitre préparé, conseils activés)
   const contextHint = !isOnline && contextHelp && !isTutorialGame && me && tutorial.text ? nextContextHint(game, me, hintsShown) : null;
   const currentPlayerIdToDisplay = viewedPlayerId || me || currentPlayer.id;
+  const viewedPlayerColor = game.players.find(p => p.id === currentPlayerIdToDisplay)?.color;
   // Tour d'un robot, ou en ligne d'un autre joueur (ou interaction qu'il doit résoudre) : l'écran attend
   const realCurrent = realGame!.players[realGame!.currentPlayerIndex];
   const waitingText = waitingPlayer
@@ -1161,7 +1165,8 @@ export const BoardUI: React.FC = () => {
       {/* Ecran de fin de partie */}
       {game.phase === GamePhase.FINAL_SCORING && <EndGameModal game={realGame!} historyLog={historyLog} setActiveTooltip={setActiveTooltip} />}
 
-      <div className="seti-root-inner" style={{ '--turn-color': turnColor } as React.CSSProperties}>
+      {/* --board-color : joueur affiché (mobile : son cadre, ses onglets et la fenêtre de ses plateaux) */}
+      <div className="seti-root-inner" style={{ '--turn-color': turnColor, '--board-color': viewedPlayerColor } as React.CSSProperties}>
         <div className="seti-left-panel">
           <div className={"seti-left-panel-wrapper"}>
             <PlayerBoardUI
@@ -1293,11 +1298,16 @@ export const BoardUI: React.FC = () => {
             forceOpen={interactionState.type === 'ACQUIRING_ALIEN_CARD' && game.species.find(s => s.id === interactionState.speciesId)?.name === game.board.alienBoards[1].speciesId}
           />
 
-          {/* Mobile : languettes Exploration, Observation, Informatique et Missions en bas du système solaire */}
-          <MobileBoardTabs open={mobileSheet} forced={mobileSheetForced} onChange={setMobileSheet} setHost={setMobileSheetHost} />
+          {/* Mobile : fenêtre du plateau Exploration, Observation, Informatique ou Missions, ouverte par l'onglet du joueur */}
+          <MobileBoardSheet open={mobileSheet} forced={mobileSheetForced} onChange={setMobileSheet} setHost={setMobileSheetHost} />
           </div>
-          {/* Mobile : actions et main du plateau joueur, sous le système solaire (portail de PlayerBoardUI) */}
-          <div className="seti-mobile-dock" ref={setMobileDock} />
+          {/* Mobile : onglets des joueurs, posés sur le cadre du joueur affiché : ses ressources, ses actions et sa main
+              (portail de PlayerBoardUI) */}
+          <div className="seti-mobile-player-area">
+            <MobilePlayerTabs game={game} viewedId={currentPlayerIdToDisplay} remoteHumanIds={remoteHumanIds} onViewPlayer={h.viewPlayer}
+              open={mobileSheet} forced={mobileSheetForced} onChange={setMobileSheet} />
+            <div className="seti-mobile-dock" ref={setMobileDock} />
+          </div>
         </div>
       </div>
     </div>
