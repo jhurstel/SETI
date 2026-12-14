@@ -1,4 +1,5 @@
 import { CardSystem } from '../src/systems/CardSystem';
+import { ProbeSystem } from '../src/systems/ProbeSystem';
 import { SpeciesSystem } from '../src/systems/SpeciesSystem';
 import { ScoreManager } from '../src/engine/ScoreManager';
 import { AlienBoardType, CardType, CostType, FreeActionType, Game, LifeTraceType, Mission, ProbeState, RevenueType, SectorType, TechnologyCategory } from '../src/core/types';
@@ -39,6 +40,8 @@ describe('Cartes : cas limites et refus', () => {
       [FreeActionType.PV_DATA, ' et gagne 1 PV et 1 Donnée', { score: 1, data: 1 }],
       [FreeActionType.TWO_MEDIA, ' et gagne 2 Médias', { mediaCoverage: 2 }],
     ])('carte gagnée avec son action gratuite (%s)', (freeAction, suffix, gains) => {
+      // Une sonde dans le système solaire : le déplacement gagné est jouable
+      game = ProbeSystem.launchProbe(game, P1, true).updatedGame;
       game.decks.cardRow[0] = makeCard('row', { freeAction });
       const player = getPlayer(game, P1);
       Object.assign(player, { data: 0, mediaCoverage: 0 });

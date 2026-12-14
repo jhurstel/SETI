@@ -1,6 +1,5 @@
 import React from 'react';
-import { hasTechAbility, probeLimitBonus } from '../../core/agencyRules';
-import { AgencySystem } from '../../systems/AgencySystem';
+import { hasTechAbility, probeLimitBonus, techMark } from '../../core/agencyRules';
 import { Game, GAME_CONSTANTS, SectorType } from '../../core/types';
 import { TechSpot } from '../components/TechSpot';
 import { SignalIcon } from '../components/GameIcons';
@@ -18,7 +17,7 @@ export const TrackSlot: React.FC<{
   /** Étape débloquée par une technologie (grisée tant qu'elle n'est pas acquise) */
   tech?: { acquired: boolean };
   /** Emplacement de technologie : cadre TechSpot, avec la tuile de la technologie en fond */
-  techFrame?: { acquired: boolean, tile?: string };
+  techFrame?: { acquired: boolean, tile?: string, mark?: 'borrowed' | 'converted' };
   /** Infobulle du cadre de technologie, hors de la pastille (qui garde la sienne) */
   frameTooltip?: React.ReactNode;
   /** Hexagone d'action principale : pas de pastille ronde derrière */
@@ -56,7 +55,7 @@ export const TrackSlot: React.FC<{
     if (!(e.target as Element).closest('.obs-track-slot')) onHover(e, frameTooltip);
   } : undefined;
   return techFrame
-    ? <TechSpot acquired={techFrame.acquired} tile={techFrame.tile} onMouseOver={onFrameOver} onMouseLeave={frameTooltip ? onLeave : undefined}>{slot}</TechSpot>
+    ? <TechSpot acquired={techFrame.acquired} tile={techFrame.tile} mark={techFrame.mark} onMouseOver={onFrameOver} onMouseLeave={frameTooltip ? onLeave : undefined}>{slot}</TechSpot>
     : slot;
 };
 
@@ -76,17 +75,16 @@ export const ExplorationTrack: React.FC<ExplorationTrackProps> = ({ game, player
   // Pouvoir sans la technologie, puis ce qu'elle apporte
   const techSlot = (base: React.ReactNode, benefit: React.ReactNode, level: number, roman: string, badge?: React.ReactNode) => {
     const slot = (
-      <TrackSlot icon={null} tooltip={<TechTooltip name={`Exploration ${roman}`} acquired={hasTech(level)} base={base} benefit={benefit} />}
-        techFrame={{ acquired: hasTech(level), tile: `exploration-${level}` }}
+      <TrackSlot icon={null} tooltip={<TechTooltip name={`Exploration ${roman}`} acquired={hasTech(level)} mark={techMark(player, `exploration-${level}`)} base={base} benefit={benefit} />}
+        techFrame={{ acquired: hasTech(level), tile: `exploration-${level}`, mark: techMark(player, `exploration-${level}`) }}
         onHover={handleTooltipHover} onLeave={handleTooltipLeave} />
     );
     return badge ? <span className="seti-tech-slot-wrap">{slot}<span className="seti-tech-slot-badge">{badge}</span></span> : slot;
   };
   // Orbital Dynamics (extension) : une sonde de plus dans le système solaire, avec ou sans Exploration I
   const agencyProbes = probeLimitBonus(game, player);
-  const agencyName = agencyProbes > 0 ? AgencySystem.agencyOf(game, player)?.name : undefined;
   const probeLimit = (max: number) => (
-    <><PieceSymbol kind="probe" label="Sonde" /> maximum : {max + agencyProbes}{agencyProbes > 0 ? ` (dont +${agencyProbes} ${agencyName})` : ''}</>
+    <><PieceSymbol kind="probe" label="Sonde" /> maximum : {max + agencyProbes}</>
   );
   // Champ d'astéroïdes : Médias gagnés en le visitant, déplacements pour le quitter
   const asteroids = (media: number, movements: number) => (
@@ -134,7 +132,7 @@ export const ObservationTrack: React.FC<ObservationTrackProps> = ({ game, player
     isTech: boolean = false,
     techAcquired: boolean = false,
     isAvailableForAction: boolean = false,
-    techFrame?: { acquired: boolean, tile?: string },
+    techFrame?: { acquired: boolean, tile?: string, mark?: 'borrowed' | 'converted' },
     label?: string,
     hex?: boolean
   ) => (
@@ -145,8 +143,11 @@ export const ObservationTrack: React.FC<ObservationTrackProps> = ({ game, player
   // Étape du scan sans technologie : effectuée à chaque scan
   const stepTooltip = (title: string, bonus: React.ReactNode) => <ActionTooltip title={title} bonus={bonus} hint="Effectué à chaque scan" />;
   // Étape d'une technologie Observation : pouvoir du scan sans elle, puis ce qu'elle ajoute
+  // Technologie empruntée ce tour (Turing Systems) : « Empruntée » et sablier ; convertie (Helion) : « Convertie » et Réservation
+  const obsMark = (level: number) => techMark(player, `observation-${level}`);
+  const romanLevel: Record<string, number> = { I: 1, II: 2, III: 3, IV: 4 };
   const obsTooltip = (roman: string, acquired: boolean, base: React.ReactNode, benefit: React.ReactNode) =>
-    <TechTooltip name={`Observation ${roman}`} acquired={acquired} base={base} benefit={benefit} />;
+    <TechTooltip name={`Observation ${roman}`} acquired={acquired} mark={obsMark(romanLevel[roman])} base={base} benefit={benefit} />;
 
   // Étapes du scan (l'action est dans la section Actions), reliées par des lignes de même longueur qui s'arrêtent au bord des cadres ;
   // les technologies II à IV n'ont que leur tuile
@@ -156,8 +157,9 @@ export const ObservationTrack: React.FC<ObservationTrackProps> = ({ game, player
       {(() => {
         const obs1Tooltip = obsTooltip('I', hasObs1, <><ResourceSymbols bonus={{ signals: [{ amount: 1, scope: SectorType.EARTH }] }} /> dans le secteur de la Terre</>,
           <><ResourceSymbols bonus={{ signals: [{ amount: 1, scope: SectorType.EARTH }] }} /> Terre ou secteur adjacent</>);
-        return hasObs1
-          ? <TrackSlot icon={null} tooltip={obs1Tooltip} techFrame={{ acquired: true, tile: 'observation-1' }} onHover={handleTooltipHover} onLeave={handleTooltipLeave} />
+        // Convertie (Helion Assembly) : la tuile reste posée, avec son symbole Réservation, même sans sa capacité
+        return hasObs1 || obsMark(1) === 'converted'
+          ? <TrackSlot icon={null} tooltip={obs1Tooltip} techFrame={{ acquired: true, tile: 'observation-1', mark: obsMark(1) }} onHover={handleTooltipHover} onLeave={handleTooltipLeave} />
           : <TrackSlot icon={<SignalIcon badge="earth" size={20} />} tooltip={stepTooltip('Terre', <ResourceSymbols bonus={{ signals: [{ amount: 1, scope: SectorType.EARTH }] }} />)}
               techFrame={{ acquired: false, tile: 'observation-1' }} frameTooltip={obs1Tooltip} onHover={handleTooltipHover} onLeave={handleTooltipLeave} />;
       })()}
@@ -165,13 +167,13 @@ export const ObservationTrack: React.FC<ObservationTrackProps> = ({ game, player
       {renderSlot(<SignalIcon badge="card" size={20} />, stepTooltip('Carte de la rangée', <ResourceSymbols bonus={{ signals: [{ amount: 1, scope: SectorType.ROW }] }} note="la carte est défaussée" />), false)}
       <div className="obs-track-connector into-right" />
       {renderSlot(null, obsTooltip('II', hasObs2, <>Pas de <ResourceSymbols bonus={{ signals: [{ amount: 1, scope: SectorType.MERCURY }] }} /></>,
-        <><ResourceSymbols bonus={{ media: 1 }} /> : <ResourceSymbols bonus={{ signals: [{ amount: 1, scope: SectorType.MERCURY }] }} /></>), false, undefined, false, false, false, { acquired: hasObs2, tile: 'observation-2' })}
+        <><ResourceSymbols bonus={{ media: 1 }} /> : <ResourceSymbols bonus={{ signals: [{ amount: 1, scope: SectorType.MERCURY }] }} /></>), false, undefined, false, false, false, { acquired: hasObs2, tile: 'observation-2', mark: obsMark(2) })}
       <div className="obs-track-connector into-left into-right" />
       {renderSlot(null, obsTooltip('III', hasObs3, 'Pas de signal pour une carte de la main',
-        <><DiscardSymbol /> : <ResourceSymbols bonus={{ signals: [{ amount: 1, scope: SectorType.ANY }] }} /> dans son secteur</>), false, undefined, false, false, false, { acquired: hasObs3, tile: 'observation-3' })}
+        <><DiscardSymbol /> : <ResourceSymbols bonus={{ signals: [{ amount: 1, scope: SectorType.ANY }] }} /> dans son secteur</>), false, undefined, false, false, false, { acquired: hasObs3, tile: 'observation-3', mark: obsMark(3) })}
       <div className="obs-track-connector into-left into-right" />
       {renderSlot(null, obsTooltip('IV', hasObs4, 'Rien de plus après les signaux',
-        <><ResourceSymbols bonus={{ energy: 1 }} /> : <PieceSymbol kind="probe" label="Sonde" />, ou <ResourceSymbols bonus={{ movements: 1 }} /></>), false, undefined, false, false, false, { acquired: hasObs4, tile: 'observation-4' })}
+        <><ResourceSymbols bonus={{ energy: 1 }} /> : <PieceSymbol kind="probe" label="Sonde" />, ou <ResourceSymbols bonus={{ movements: 1 }} /></>), false, undefined, false, false, false, { acquired: hasObs4, tile: 'observation-4', mark: obsMark(4) })}
     </div>
   );
 };

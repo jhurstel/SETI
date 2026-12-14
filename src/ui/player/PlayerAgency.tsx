@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { setLocalChoice } from '../localChoiceStore';
 import { createPortal } from 'react-dom';
-import { Game, LifeTraceType, Player, XenolabTile } from '../../core/types';
+import { Card, Game, LifeTraceType, Player, XenolabTile } from '../../core/types';
 import { Command } from '../../session/commands';
 import { AgencySystem } from '../../systems/AgencySystem';
 import { CardSystem } from '../../systems/CardSystem';
@@ -15,7 +15,7 @@ import { agencyColor, agencyMissionPanel } from '../components/agencyFaceModel';
 import { MissionPanelView, RichText } from '../components/CardFace';
 import { HoverTooltip } from '../components/HoverTooltip';
 import { CardTooltip } from '../components/CardTooltip';
-import { ActionHexIcon, RefuseIcon, ResourceIcon } from '../components/GameIcons';
+import { ActionHexIcon, RefuseIcon, ResourceIcon, TechTileIcon } from '../components/GameIcons';
 import { ActionTooltip } from '../components/BoardTooltips';
 import { ChoiceModal, ChoiceOption } from '../modals/ChoiceModal';
 import { PassModal } from '../modals/PassModal';
@@ -45,11 +45,13 @@ const AgencySlot: React.FC<{
   state: 'available' | 'unavailable' | 'used' | 'idle';
   reason?: string;
   onClick?: () => void;
-}> = ({ icon, label, effect, state, reason, onClick }) => {
+  /** Sous le texte de l'infobulle (carte préparée de Futurespan) */
+  below?: React.ReactNode;
+}> = ({ icon, label, effect, state, reason, onClick, below }) => {
   // Même infobulle que les autres actions gratuites (ActionTooltip) : nom, effet, puis le clic ou la raison
   const hint = state === 'available' ? 'Cliquez pour jouer cette action gratuite'
     : state === 'used' ? 'Utilisée : de nouveau disponible au début de la prochaine manche' : state === 'idle' ? undefined : reason;
-  const tooltip = <ActionTooltip title={label} bonusLabel="Effet" bonus={effect} available={state === 'available'} hint={hint} />;
+  const tooltip = <ActionTooltip title={label} bonusLabel="Effet" bonus={effect} available={state === 'available'} hint={hint} below={below} />;
   return (
     <HoverTooltip content={tooltip} className={`seti-agency-action-slot ${state === 'idle' ? '' : state}${state === 'available' ? ' seti-flash-green' : ''}`}>
       <span role="button" tabIndex={state === 'available' ? 0 : -1} aria-disabled={state !== 'available'} aria-label={label}
@@ -105,6 +107,8 @@ export const PlayerAgency: React.FC<{
     return {
       completed: (state.rewardSlots ?? []).includes(slot.key),
       fulfillable,
+      // Mission déclenchée : le cercle clignote, comme sur une carte Mission
+      flash: fulfillable,
       markerColor: player.color,
       onClick: fulfillable ? () => onCommand({ type: 'CLAIM_AGENCY_SLOT', slot: slot.key }) : undefined,
     };
@@ -113,8 +117,10 @@ export const PlayerAgency: React.FC<{
   const actionState = !canAct || choosing ? 'idle' : state.actionUsed ? 'used' : actionCheck.canUse ? 'available' : 'unavailable';
   const futurespan = state.futurespan;
   const prepared = futurespan?.card;
+  // Cartes de la main que le jeton Futurespan peut préparer (moteur : pas de carte à 0 crédit)
+  const prepareReason = (card: Card) => AgencySystem.canPrepareCard(game, player.id, card.id).reason;
+  const preparable = futurespan && !prepared && hand.some(card => !prepareReason(card));
   const playPrepared = AgencySystem.canPlayPreparedCard(game, player.id);
-  const parked = state.parkedTechIds?.length ?? 0;
   // Tuiles Xenolab : toujours visibles sur la 2e ligne ; pendant le tour du joueur, jouables (action principale au coût
   // réduit) ou estompées avec la raison du moteur
   const xenolabReason = (tile: XenolabTile): string | undefined => {
@@ -148,7 +154,7 @@ export const PlayerAgency: React.FC<{
           // Carte préparée : jouée gratuitement en action principale quand le score atteint le jeton
           <span className="seti-agency-line-item">
             <AgencySlot icon={<ActionHexIcon kind="card" size={30} />} label="Jouer la carte préparée"
-              effect={<>Jouer « {prepared.name} » gratuitement (case {futurespan.position}) <CardTooltip card={prepared} /></>}
+              effect={<>Jouer « {prepared.name} » gratuitement (case {futurespan.position})</>} below={<CardTooltip card={prepared} />}
               state={!canAct ? 'idle' : playPrepared.canPlay ? 'available' : 'unavailable'} reason={playPrepared.reason}
               onClick={() => onCommand({ type: 'PLAY_PREPARED_CARD' })} />
           </span>
@@ -156,7 +162,7 @@ export const PlayerAgency: React.FC<{
           <span className="seti-agency-line-item">
             <AgencySlot icon={<FuturespanTokenIcon size={30} />} label="Préparer une carte (jeton Futurespan)"
               effect={<Effect text={agency.passiveText} />}
-              state={!canAct ? 'idle' : hand.length > 0 ? 'available' : 'unavailable'} reason="Aucune carte en main"
+              state={!canAct ? 'idle' : preparable ? 'available' : 'unavailable'} reason={hand.length > 0 ? 'Aucune carte de votre main ne coûte 1 crédit ou plus' : 'Aucune carte en main'}
               onClick={() => setChoosing('prepare')} />
           </span>
         ))}
@@ -166,7 +172,6 @@ export const PlayerAgency: React.FC<{
               label={`Action gratuite de ${agency.name}`} effect={<Effect text={agency.actionText} />}
               state={actionState} reason={actionCheck.reason} onClick={startAction} />
             {/* Helion : technologies posées à côté du plateau, sous son action */}
-            {parked > 0 && <span className="seti-agency-line-text">{parked} technologie{parked > 1 ? 's' : ''} posée{parked > 1 ? 's' : ''}</span>}
           </span>
         )}
       </div>
@@ -181,6 +186,7 @@ export const PlayerAgency: React.FC<{
           confirmLabel={choosing === 'prepare' ? 'Préparer' : 'Choisir'}
           confirmIcon={choosing === 'prepare' ? <FuturespanTokenIcon size={20} /> : <ResourceIcon kind="card" amount={1} size={22} />}
           onRefuse={close}
+          disabledReason={choosing === 'prepare' ? prepareReason : undefined}
           onConfirm={cardId => {
             if (choosing === 'prepare') { onCommand({ type: 'PREPARE_CARD', cardId }); close(); }
             else { setHandCardId(cardId); setChoosing('swap-row'); }
@@ -197,7 +203,7 @@ export const PlayerAgency: React.FC<{
         <ChoiceModal title={choosing === 'borrow' ? 'Emprunter une amélioration' : 'Poser une technologie'}
           subtitle={choosing === 'borrow' ? 'Vous utilisez son amélioration ce tour-ci, sans sa récompense.' : 'Elle compte toujours comme acquise, sans sa capacité ; vous réservez une carte.'}>
           {(choosing === 'borrow' ? AgencySystem.borrowableTechs(game, player) : AgencySystem.parkableTechs(player)).map(tech => (
-            <ChoiceOption key={tech.id} label={`${tech.type} ${tech.name}`} detail={tech.description}
+            <ChoiceOption key={tech.id} icon={<TechTileIcon techId={tech.id} width={42} height={60} />} label={`${tech.type} ${tech.name}`} detail={tech.description}
               onClick={() => { onCommand({ type: 'AGENCY_ACTION', params: { techId: tech.id } }); close(); }} />
           ))}
           <ChoiceOption icon={<RefuseIcon size={26} />} label="Annuler" onClick={close} />

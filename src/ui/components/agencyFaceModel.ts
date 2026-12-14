@@ -18,13 +18,14 @@ export function agencyMissionPanel(agency: Agency): MissionPanel | undefined {
   const circles = slots.map((slot): MissionCircle => ({
     label: slot.label,
     symbols: slot.trigger.kind === 'color'
-      ? [{ kind: 'signal', color: SLOT_COLORS[slot.trigger.color] }, { kind: 'text', text: '/' }, { kind: 'signal', color: 'black' }]
+      ? [{ kind: 'scanCard', color: SLOT_COLORS[slot.trigger.color]! }, { kind: 'text', text: '/' }, { kind: 'scanCard', color: 'black' }]
       : [{ kind: 'tech', category: slot.trigger.category }],
     reward: slot.reward,
     effectType: 'AGENCY_SLOT',
   }));
   const color = slots[0].trigger.kind === 'color';
-  return { kind: 'triggered', intro: color ? 'Lorsque vous jouez une carte :' : 'Lorsque vous recherchez :', circles };
+  // « Lorsque vous [action principale en hexagone]: » : Jouer une carte (Cosmos), Rechercher une technologie (Helion)
+  return { kind: 'triggered', intro: 'Lorsque vous', introSymbols: [{ kind: 'action', action: color ? 'card' : 'research' }], circles };
 }
 
 /** Couleur de bandeau de chaque agence (d'après les cartes du livret), par numéro */

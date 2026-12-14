@@ -21,6 +21,7 @@
   pointer-events: auto;
 }
 .arkhos-security-slot.empty { border: 1px dashed rgba(127, 168, 201, 0.5); }
+.arkhos-security-watermark { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0.35; pointer-events: none; }
 .arkhos-security-card {
   width: 100px;
   height: 133px;

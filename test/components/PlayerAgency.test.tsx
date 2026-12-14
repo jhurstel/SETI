@@ -63,7 +63,8 @@ describe("PlayerAgency (agence sur le plateau du joueur)", () => {
       onAction={jest.fn()} onNextPlayer={jest.fn()} handleTooltipHover={hover} handleTooltipLeave={jest.fn()} />);
     fireEvent.mouseEnter(screen.getByRole('button', { name: ActionType.RESEARCH_TECH }));
     const tooltip = render(<>{hover.mock.calls[hover.mock.calls.length - 1][1]}</>).container;
-    expect(tooltip.textContent).toContain('Turing Systems : technologie Informatique recherchée, 1 Média');
+    expect(tooltip.textContent).toContain('et si');
+    expect(tooltip.querySelector('.seti-board-tooltip-word.tight')?.textContent).toBe(':');
   });
 
   test("cadre de l'agence : son nom autour des actions, sa face en infobulle", async () => {

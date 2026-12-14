@@ -1,13 +1,12 @@
 import React, { useMemo } from 'react';
 import { actionCost, agencyPassive, hasTechAbility } from '../../core/agencyRules';
-import { AgencySystem } from '../../systems/AgencySystem';
-import { Game, ActionType, GAME_CONSTANTS, GamePhase, InteractionState } from '../../core/types';
+import { Game, ActionType, GAME_CONSTANTS, GamePhase, InteractionState, SectorType } from '../../core/types';
 import { ProbeSystem } from '../../systems/ProbeSystem';
 import { TurnManager } from '../../engine/TurnManager';
 import { ActionValidator, MainActionType } from '../../engine/ActionValidator';
 import { requirePlayer } from '../../core/players';
 import { ActionHexIcon, ActionIconKind, EndTurnIcon, ResourceIcon } from '../components/GameIcons';
-import { ActionTooltip, AmountSymbol, ResourceSymbols, PieceSymbol, ScanSymbol, BlueTraceSymbol, CardCostSymbol, TechSymbol } from '../components/BoardTooltips';
+import { ActionTooltip, AmountSymbol, ResourceSymbols, PieceSymbol, ScanSymbol, BlueTraceSymbol, CardCostSymbol, TechSymbol, ComputingMediaSymbol, MissionMediaSymbol } from '../components/BoardTooltips';
 import { TrackSlot } from './PlayerTracks';
 import type { TutorialAction } from '../../tutorial/types';
 
@@ -48,14 +47,14 @@ export const PlayerActions: React.FC<{
     let action = '';
     let bonusLabel = 'Bonus';
 
-    // Agence (extension) : nom rappelé à côté d'un coût ou d'une limite qu'elle modifie
-    const agencyName = AgencySystem.agencyOf(game, currentPlayer)?.name;
+    // Agence (extension) : le coût modifié est dessiné tel quel (aussi sur l'hexagone de l'action), sans nom ni note
     switch (actionType) {
       case ActionType.LAUNCH_PROBE: {
         cost = <ResourceSymbols bonus={{ credits: actionCost(game, currentPlayer, 'launch').credits }} />;
-        // Limite de sondes du joueur, avec la sonde de plus de son agence (Orbital Dynamics)
-        const limit = ProbeSystem.maxProbesInSystem(game, currentPlayer.id);
-        bonus = <PieceSymbol kind="probe" label="Sonde" note={limit.agency > 0 ? `limite ${limit.max} sondes, dont +${limit.agency} ${agencyName}` : undefined} />;
+        // Sentinel Probe Network : la sonde lancée marque aussi un signal dans son secteur
+        bonus = agencyPassive(game, currentPlayer, 'ON_LAUNCH_SIGNAL')
+          ? <><PieceSymbol kind="probe" label="Sonde" /><span className="seti-board-tooltip-word">et</span><ResourceSymbols bonus={{ signals: [{ amount: 1, scope: SectorType.ANY }] }} /><span className="seti-board-tooltip-word">dans son secteur</span></>
+          : <PieceSymbol kind="probe" label="Sonde" />;
         action = 'Cliquez pour lancer une sonde depuis la Terre';
         break;
       }
@@ -86,7 +85,7 @@ export const PlayerActions: React.FC<{
       case ActionType.ANALYZE_DATA:
         // Deep Sky Survey : analyse sans énergie (coût du moteur, 0 affiché)
         cost = agencyPassive(game, currentPlayer, 'ANALYZE_NO_ENERGY')
-          ? <><AmountSymbol kind="energy" amount={actionCost(game, currentPlayer, 'analyze').energy} label="Énergie" /> <span className="tooltip-caption">({agencyName})</span></>
+          ? <AmountSymbol kind="energy" amount={actionCost(game, currentPlayer, 'analyze').energy} label="Énergie" />
           : <ResourceSymbols bonus={{ energy: actionCost(game, currentPlayer, 'analyze').energy }} />;
         bonus = <BlueTraceSymbol />;
         action = 'Cliquez pour analyser les données';
@@ -94,10 +93,10 @@ export const PlayerActions: React.FC<{
 
       case ActionType.RESEARCH_TECH:
         // Fenwick Research Center : 5 Médias au lieu de 6 (coût du moteur)
-        cost = <ResourceSymbols bonus={{ media: actionCost(game, currentPlayer, 'research').media }}
-          note={agencyPassive(game, currentPlayer, 'RESEARCH_MEDIA_COST') ? agencyName : undefined} />;
+        cost = <ResourceSymbols bonus={{ media: actionCost(game, currentPlayer, 'research').media }} />;
         // Le Système solaire tourne avant de prendre la technologie
-        bonus = <><ResourceSymbols bonus={{ rotation: 1 }} /><TechSymbol /></>;
+        // Turing Systems : une technologie Informatique recherchée rapporte aussi 1 Média
+        bonus = <><ResourceSymbols bonus={{ rotation: 1 }} /><TechSymbol />{agencyPassive(game, currentPlayer, 'ON_RESEARCH') && <ComputingMediaSymbol />}</>;
         action = 'Cliquez pour rechercher une technologie';
         break;
 
@@ -116,19 +115,14 @@ export const PlayerActions: React.FC<{
         break;
 
       case ActionType.PLAY_CARD:
-        // Pas de ligne Bonus : les effets dépendent de la carte
-        bonus = undefined;
+        // Pas de ligne Bonus : les effets dépendent de la carte ; Mission Relay : 1 Média pour une carte Mission
+        bonus = agencyPassive(game, currentPlayer, 'ON_PLAY_MISSION_MEDIA') ? <MissionMediaSymbol /> : undefined;
         action = 'Cliquez pour jouer une carte de votre main';
         cost = <CardCostSymbol />;
         break;
     }
 
-    // Capacité de l'agence qui s'ajoute à l'action (Turing, Sentinel, Mission Relay)
-    let agencyLine: string | undefined;
-    if (actionType === ActionType.LAUNCH_PROBE && agencyPassive(game, currentPlayer, 'ON_LAUNCH_SIGNAL')) agencyLine = `${agencyName} : la sonde marque aussi un signal dans son secteur`;
-    if (actionType === ActionType.RESEARCH_TECH && agencyPassive(game, currentPlayer, 'ON_RESEARCH')) agencyLine = `${agencyName} : technologie Informatique recherchée, 1 Média`;
-    if (actionType === ActionType.PLAY_CARD && agencyPassive(game, currentPlayer, 'ON_PLAY_MISSION_MEDIA')) agencyLine = `${agencyName} : carte Mission jouée, 1 Média`;
-    return <ActionTooltip title={actionType} cost={cost} bonus={bonus} bonusLabel={bonusLabel} available={!reason} hint={reason ?? action} agency={agencyLine} />;
+    return <ActionTooltip title={actionType} cost={cost} bonus={bonus} bonusLabel={bonusLabel} available={!reason} hint={reason ?? action} />;
   };
 
   // Une interaction obligatoire en cours (ex : technologie à choisir) empêche de finir le tour ou de passer

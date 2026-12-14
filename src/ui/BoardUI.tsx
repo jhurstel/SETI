@@ -10,6 +10,7 @@ import { ActionValidator } from '../engine/ActionValidator';
 import { AnalyzeDataAction } from '../actions/AnalyzeDataAction';
 import { ProbeSystem } from '../systems/ProbeSystem';
 import { CardSystem } from '../systems/CardSystem';
+import { AgencySystem } from '../systems/AgencySystem';
 import { ResourceSystem } from '../systems/ResourceSystem';
 import { ComputerSystem } from '../systems/ComputerSystem';
 import { ScanSystem } from '../systems/ScanSystem';
@@ -325,7 +326,13 @@ export const BoardUI: React.FC = () => {
   const handleDecipher = (symbol: GlyphSymbol, slotIndex: number) => { run({ type: 'DECIPHER_GLYPH', symbol, slotIndex }); };
 
   /** Commandes de l'agence du joueur (extension) : la session applique la règle */
-  const handleAgencyCommand = (command: Command) => { run(command); };
+  // Action gratuite de l'agence : avertissement si un gain connu d'avance serait perdu (déplacement sans sonde…), comme pour une carte
+  const handleAgencyCommand = (command: Command) => {
+    const execute = () => { run(command); };
+    const bonus = command.type === 'AGENCY_ACTION' && game ? AgencySystem.actionPreviewBonus(game, actingPlayer(game)) : undefined;
+    if (bonus && checkBonusAndConfirm(bonus, execute)) return;
+    execute();
+  };
 
   const handleNextPlayer = async () => {
     if (!game || !GameSession.canEndTurn(game)) {

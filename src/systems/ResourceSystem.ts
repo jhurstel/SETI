@@ -506,7 +506,11 @@ export class ResourceSystem {
     }
 
     // Effets interactifs (File d'attente)
-    if (bonuses.movements) {
+    // Aucune sonde (ni capsule) à déplacer : les déplacements gratuits sont perdus, sans choix à faire
+    const mover = updatedGame.players.find(p => p.id === playerId);
+    if (bonuses.movements && mover && !ProbeSystem.hasMovablePiece(mover)) {
+      logs.push(`ne peut pas utiliser ${bonuses.movements > 1 ? `ses ${bonuses.movements} déplacements gratuits` : 'son déplacement gratuit'} (aucune sonde dans le système solaire)`);
+    } else if (bonuses.movements) {
       let autoSelectProbeId: string | undefined;
       if (player) {
         const probesInSystem = player.probes.filter(p => p.state === ProbeState.IN_SOLAR_SYSTEM);

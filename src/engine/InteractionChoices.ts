@@ -201,7 +201,7 @@ export class InteractionChoices {
    * S'il reste des cartes à prendre, la même interaction suit (nextInteraction).
    */
   static acquireCard(game: Game, playerId: string, interaction: Interaction<'ACQUIRING_CARD'>, cardId?: string): ChoiceResult {
-    const res = CardSystem.acquireCard(game, playerId, cardId, { isFree: interaction.isFree, triggerFreeAction: interaction.triggerFreeAction }, interaction.sequenceId);
+    const res = CardSystem.acquireCard(game, playerId, cardId, { isFree: interaction.isFree, triggerFreeAction: interaction.triggerFreeAction, gainRevenueCorner: interaction.gainRevenueCorner }, interaction.sequenceId);
     if (res.error) return refused(game, res.error);
     return {
       updatedGame: res.updatedGame,
@@ -373,12 +373,21 @@ export class InteractionChoices {
     const result = new GameEngine(game).executeAction(action);
     if (!result.success || !result.updatedState) return refused(game, result.error || 'Déplacement impossible');
     const interrupted = action.newPendingInteractions.some(i => i.type === 'CHOOSING_MEDIA_OR_MOVE');
+    const remaining = moving && !interrupted ? free - used : 0;
+    const distinctProbes = moving?.distinctProbes ? [...moving.distinctProbes, probeId] : undefined;
+    // Orbital Dynamics : plus aucune autre sonde à avancer, le déplacement restant est perdu (pas de choix à attendre)
+    const mover = requirePlayer(result.updatedState, playerId);
+    const noOtherProbe = !!distinctProbes && !mover.probes.some(p => !distinctProbes.includes(p.id) && ProbeSystem.hasMovablePiece({ probes: [p] }));
+    const historyEntries = [...action.historyEntries];
+    if (remaining > 0 && noOtherProbe) {
+      historyEntries.push({ message: `n'a pas d'autre sonde à déplacer : ${remaining > 1 ? `${remaining} déplacements restent inutilisés` : 'le déplacement restant est inutilisé'}`, playerId, sequenceId });
+    }
     return {
       updatedGame: result.updatedState,
-      historyEntries: action.historyEntries,
+      historyEntries,
       newPendingInteractions: action.newPendingInteractions,
-      nextInteraction: moving && !interrupted && free - used > 0
-        ? { ...moving, count: free - used, ...(moving.distinctProbes ? { distinctProbes: [...moving.distinctProbes, probeId] } : {}) }
+      nextInteraction: moving && remaining > 0 && !noOtherProbe
+        ? { ...moving, count: remaining, ...(distinctProbes ? { distinctProbes } : {}) }
         : undefined,
     };
   }

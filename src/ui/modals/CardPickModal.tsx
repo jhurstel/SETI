@@ -15,13 +15,19 @@ export const ChoiceCardTile: React.FC<{
   highlightedAttribute: HighlightedAttribute;
   onClick: () => void;
   onHover: (tooltip: { content: React.ReactNode, rect: DOMRect } | null) => void;
-}> = ({ card, selected, highlightedAttribute, onClick, onHover }) => (
+  /** Carte qui ne peut pas être choisie : estompée, sans clic, la raison au-dessus de son infobulle */
+  disabledReason?: string;
+}> = ({ card, selected, highlightedAttribute, onClick, onHover, disabledReason }) => (
   <div
-    onClick={onClick}
+    onClick={disabledReason ? undefined : onClick}
     data-tap-tooltip
-    onMouseEnter={(e) => onHover({ content: <CardTooltip card={card} />, rect: e.currentTarget.getBoundingClientRect() })}
+    aria-disabled={!!disabledReason}
+    onMouseEnter={(e) => onHover({
+      content: disabledReason ? <><div className="seti-choice-card-reason">{disabledReason}</div><CardTooltip card={card} /></> : <CardTooltip card={card} />,
+      rect: e.currentTarget.getBoundingClientRect(),
+    })}
     onMouseLeave={() => onHover(null)}
-    className={`seti-common-card seti-card-wrapper seti-choice-card-tile ${selected ? 'selected' : ''}`}
+    className={`seti-common-card seti-card-wrapper seti-choice-card-tile ${selected ? 'selected' : ''}${disabledReason ? ' disabled' : ''}`}
     style={{
       width: '140px',
       height: '200px',

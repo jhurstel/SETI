@@ -149,10 +149,10 @@ export class TechnologySystem {
       const res = ResourceSystem.processBonuses(agencyGain.bonus, updatedGame, playerId, 'agency', '');
       updatedGame = res.updatedGame;
       player = requirePlayer(updatedGame, playerId);
-      historyEntries.push({ message: `${res.logs.join(', ')} (${agencyGain.texts.join(', ')})`, playerId, sequenceId: '' });
+      historyEntries.push({ message: `${res.logs.join(', ')} ${agencyGain.texts.join(', ')}`, playerId, sequenceId: '' });
       newPendingInteractions.push(...res.newPendingInteractions);
     }
-    if (agencyGain.triggered) historyEntries.push({ message: "déclenche une mission d'agence à recouvrir", playerId, sequenceId: '' });
+    if (agencyGain.triggered) historyEntries.push({ message: 'déclenche une mission à recouvrir', playerId, sequenceId: '' });
 
     // Traitement des missions conditionnelles (GAIN_ON_TECH)
     const hasFulfillable = CardSystem.processMissionBuffs(player, buff => buff.type === 'GAIN_ON_ANY_TECH' || buff.type === TECH_TRIGGERS[tech.type]);

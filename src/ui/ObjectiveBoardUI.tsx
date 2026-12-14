@@ -266,8 +266,9 @@ const ObjectiveBoardUIView: React.FC<ObjectiveBoardUIProps> = ({ game, interacti
                                     let markerClass = 'seti-objective-marker';
                                     if (player) markerClass += ' occupied';
                                     else if (isNextAvailable) markerClass += ' available';
-                                    // Emplacement qui attend le précédent : grisé (le premier libre reste clair)
-                                    else if (idx > tile.markers.length) markerClass += ' default requires-previous';
+                                    // Emplacement qui attend le précédent, ou tuile déjà validée par le joueur (Mission Relay) : grisé
+                                    // (le premier libre reste clair)
+                                    else if (idx > tile.markers.length || hasMarkerOnTile) markerClass += ' default requires-previous';
                                     else markerClass += ' default';
 
                                     return (

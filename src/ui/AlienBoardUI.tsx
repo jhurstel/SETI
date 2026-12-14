@@ -149,7 +149,10 @@ const SecurityCardSlot: React.FC<{ card?: Card; color: LifeTraceType; setActiveT
         return (
             <div className="arkhos-security-slot empty"
                 onMouseEnter={e => setActiveTooltip({ content: <SlotTooltip status="Carte Sécurité désactivée" statusColor={SLOT_COLORS.neutral} note={`La carte Sécurité ${TRACE_WORDS[color]} est dans votre main`} />, rect: e.currentTarget.getBoundingClientRect() })}
-                onMouseLeave={() => setActiveTooltip(null)} />
+                onMouseLeave={() => setActiveTooltip(null)}>
+                {/* Carte désactivée : cadenas ouvert en filigrane */}
+                <span className="arkhos-security-watermark"><PadlockIcon size={30} open /></span>
+            </div>
         );
     }
     return (

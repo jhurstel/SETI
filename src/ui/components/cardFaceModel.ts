@@ -34,7 +34,9 @@ export type ConditionSymbol =
   /** `embedded` : le nombre est incrusté dans le symbole, comme pour les ressources (ET.52 à ET.54) */
   | { kind: 'lifetrace'; color?: 'red' | 'yellow' | 'blue'; count?: number; embedded?: boolean }
   | { kind: 'signal'; color?: FaceColor; count?: number }
-  | { kind: 'action'; action: 'launch' | 'orbit' | 'land' | 'scan' }
+  /** Carte jouée dont le triangle du secteur (coin haut droit) est de cette couleur (Cosmos Strategy Group) */
+  | { kind: 'scanCard'; color: FaceColor }
+  | { kind: 'action'; action: 'launch' | 'orbit' | 'land' | 'scan' | 'card' | 'research' }
   /** `repeat` : le symbole est répété autant de fois que le nombre, même au-delà de 3 (ET.49) */
   | { kind: 'orbiterOrLander' | 'orbiter' | 'lander'; count?: number; repeat?: boolean }
   /** Mission accomplie, répétée `count` fois (ET.55) */
@@ -75,6 +77,8 @@ export interface MissionPanel {
   kind: 'triggered' | 'conditional';
   /** Intitulé commun (« Lorsque vous visitez : ») quand tous les cercles ont le même déclencheur */
   intro?: string;
+  /** Symboles qui terminent l'intitulé, avant ses deux-points (Cosmos : action « Jouer une carte ») */
+  introSymbols?: ConditionSymbol[];
   circles: MissionCircle[];
 }
 
@@ -525,7 +529,7 @@ const RESOURCE_OF_BONUS: Partial<Record<keyof Bonus, ResourceIconKind>> = {
 };
 
 export function richText(value: string, options: { techs?: boolean; resourceWords?: boolean } = {}): ConditionSymbol[] {
-  const base = /\n|\b(\d+|une?|chaque)\s+Signa(?:l|ux)\b(?:\s+dans un secteur (Rouge|Jaune|Bleu|Noir)\b)?|(\d+)\s*(PVs?|Jetons? signal|Données?|Médias?|Crédits?|[EÉ]nergies?|Cartes?|Pioches?|Déplacements?|Atterrissages?|Tokens?)\b|(?:(\d+|une?)\s+)?Traces? de Vie(?:\s+(Rouges?|Jaunes?|Bleue?s?))?|\b(orbiteurs?|atterrisseurs?)\b|(?:jetons|spécimen|specimen)s? Mascamites?/gi;
+  const base = /\n|\b(\d+|une?|chaque)\s+Signa(?:l|ux)\b(?:\s+dans un secteur (Rouge|Jaune|Bleu|Noir)\b)?|(\d+)\s*(PVs?|Jetons? signal|Données?|Médias?|Crédits?|[EÉ]nergies?|Cartes?|Pioches?|Déplacements?|Atterrissages?|Réservations?|Tokens?)\b|(?:(\d+|une?)\s+)?Traces? de Vie(?:\s+(Rouges?|Jaunes?|Bleue?s?))?|\b(orbiteurs?|atterrisseurs?)\b|(?:jetons|spécimen|specimen)s? Mascamites?/gi;
   // Catégories en mots (faces des agences) ; sinon groupe qui ne trouve jamais rien, pour garder la place des captures
   const techAlt = options.techs ? `(?:d')?\\b(exploration|observation|informatique)\\b` : '(\\b\\B)';
   // Cartes de l'extension : « Technologie Informatique » et les ressources nommées sans quantité deviennent leur symbole
@@ -564,7 +568,7 @@ export function richText(value: string, options: { techs?: boolean; resourceWord
       const key = resource.toLowerCase();
       const bonus: Bonus = key.startsWith('pv') ? { pv: n } : key.startsWith('jeton') ? { signalToken: n } : key.startsWith('donn') ? { data: n } : key.startsWith('méd') ? { media: n }
         : key.startsWith('créd') ? { credits: n } : /^[eé]ner/.test(key) ? { energy: n } : key.startsWith('pioch') ? { card: n }
-        : key.startsWith('carte') ? { anycard: n } : key.startsWith('dépl') ? { movements: n } : key.startsWith('atter') ? { landing: n } : { token: n };
+        : key.startsWith('carte') ? { anycard: n } : key.startsWith('dépl') ? { movements: n } : key.startsWith('atter') ? { landing: n } : key.startsWith('rés') ? { revenue: n } : { token: n };
       // Quantité nulle (« Si vous avez 0 Énergie ») : le symbole avec « 0 », qu'un gain ne dessinerait pas
       const zeroKind = n === 0 ? RESOURCE_OF_BONUS[Object.keys(bonus)[0] as keyof Bonus] : undefined;
       symbols.push(zeroKind ? { kind: 'resource', resource: zeroKind, amount: 0 } : { kind: 'bonus', bonus });

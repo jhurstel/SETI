@@ -14,6 +14,7 @@ import { uniqueId } from '../core/ids';
 import { addImmediateEffects, applyPassiveEffect, lifeTraceColor, PlayCardContext } from './PlayCardEffects';
 import { privateText } from '../core/historyText';
 import { requirePlayer } from '../core/players';
+import { REVENUE_GAINS } from '../core/agencyRules';
 
 /** Missions déclenchées en jouant une carte, selon son coût */
 /** Orbiteurs ou atterrisseurs demandés par la mission « total » (carte 132, Navette Spatiale) */
@@ -157,7 +158,7 @@ export class CardSystem {
      * Gain ou achat (3 Médias) d'une carte de la rangée ou de la pioche (cardId absent).
      * Avec triggerFreeAction (Subventions, carte 11), la carte est révélée et son action gratuite appliquée.
      */
-    static acquireCard(game: Game, playerId: string, cardId: string | undefined, options: { isFree?: boolean; triggerFreeAction?: boolean } = {}, sequenceId?: string): {
+    static acquireCard(game: Game, playerId: string, cardId: string | undefined, options: { isFree?: boolean; triggerFreeAction?: boolean; gainRevenueCorner?: boolean } = {}, sequenceId?: string): {
         updatedGame: Game; historyEntries: HistoryEntry[]; newPendingInteractions: InteractionState[]; error?: string;
     } {
         const handBefore = game.players.find(p => p.id === playerId)?.cards.map(c => c.id) || [];
@@ -165,7 +166,7 @@ export class CardSystem {
         if (bought.error) return { updatedGame: game, historyEntries: [], newPendingInteractions: [], error: bought.error };
 
         // Partie déjà copiée par buyCard (sans erreur) : modifiée sans nouvelle copie
-        const updatedGame = bought.updatedGame;
+        let updatedGame = bought.updatedGame;
         const player = updatedGame.players.find(p => p.id === playerId)!;
         // Carte reçue, révélée par son action gratuite (cartes figées et partagées : remplacée, pas modifiée)
         const index = player.cards.findIndex(c => !handBefore.includes(c.id));
@@ -179,6 +180,12 @@ export class CardSystem {
             : `paye 3 médias pour acheter ${cardId ? `"${cardName}" depuis la rangée` : `${privateText(playerId, `"${cardName}"`, 'une carte')} depuis la pioche`}`;
 
         if (options.triggerFreeAction && card) {
+            // Déplacement gratuit : perdu sans sonde (ni capsule) à déplacer, sans choix à faire
+            const freeMove = () => {
+                if (!ProbeSystem.hasMovablePiece(player)) return ', inutilisé (aucune sonde dans le système solaire)';
+                newPendingInteractions.push({ type: 'MOVING_PROBE', count: 1, sequenceId });
+                return '';
+            };
             switch (card.freeAction) {
                 case FreeActionType.MEDIA:
                     player.mediaCoverage = Math.min(player.mediaCoverage + 1, GAME_CONSTANTS.MAX_MEDIA_COVERAGE);
@@ -189,13 +196,11 @@ export class CardSystem {
                     message += ' et gagne 1 Donnée';
                     break;
                 case FreeActionType.MOVEMENT:
-                    newPendingInteractions.push({ type: 'MOVING_PROBE', count: 1, sequenceId });
-                    message += ' et gagne 1 Déplacement';
+                    message += ' et gagne 1 Déplacement' + freeMove();
                     break;
                 case FreeActionType.PV_MOVEMENT:
                     player.score += 1;
-                    newPendingInteractions.push({ type: 'MOVING_PROBE', count: 1, sequenceId });
-                    message += ' et gagne 1 PV et 1 Déplacement';
+                    message += ' et gagne 1 PV et 1 Déplacement' + freeMove();
                     break;
                 case FreeActionType.PV_DATA:
                     player.score += 1;
@@ -208,7 +213,16 @@ export class CardSystem {
                     break;
             }
         }
-        return { updatedGame, historyEntries: [{ message, playerId, sequenceId }], newPendingInteractions };
+        // Mission Relay : la ressource du coin Revenus de la carte gagnée
+        const extraEntries: HistoryEntry[] = [];
+        if (options.gainRevenueCorner && card) {
+            const res = ResourceSystem.processBonuses(REVENUE_GAINS[card.revenue] ?? {}, updatedGame, playerId, 'agency', sequenceId ?? '');
+            updatedGame = res.updatedGame;
+            if (res.logs.length) message += ` et ${res.logs.join(', ')} (coin Revenus)`;
+            extraEntries.push(...res.historyEntries);
+            newPendingInteractions.push(...res.newPendingInteractions);
+        }
+        return { updatedGame, historyEntries: [{ message, playerId, sequenceId }, ...extraEntries], newPendingInteractions };
     }
 
     /**

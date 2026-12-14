@@ -546,6 +546,14 @@ const tileGlyph = (techId: string): React.ReactNode => {
   );
 };
 
+/** Sablier (capacité temporaire : technologie empruntée par Turing Systems) */
+export const HourglassIcon: React.FC<{ size?: number }> = ({ size = 24 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" className="icon-block" aria-hidden="true">
+    <path d="M6 3 H18 M6 21 H18 M7 3 C7 9 17 12 17 21 M17 3 C17 9 7 12 7 21" fill="none" stroke="#fff" strokeWidth={2} strokeLinecap="round" />
+    <path d="M9 18.5 Q12 15.5 15 18.5 Z M10 7 H14 L12 9.5 Z" fill="#fff" />
+  </svg>
+);
+
 /** Tuile Technologie (forme du matériel : coin coupé, tranche sombre), à la couleur de sa catégorie */
 export const TechTileIcon: React.FC<{ techId: string; width?: number; height?: number }> = ({ techId, width = 58, height = 82 }) => {
   const uid = useUid();

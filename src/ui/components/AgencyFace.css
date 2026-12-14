@@ -315,7 +315,7 @@
 
 /* Plateau du joueur : cadre à la couleur de l'agence autour des actions principales, son nom (face en infobulle) */
 /* Bord haut épais à la couleur de l'agence, qui porte son nom */
-.seti-agency-frame { position: relative; margin-top: 4px; padding: 34px 6px 6px; border: 2px solid var(--agency-color); border-radius: 10px; overflow: hidden; }
+.seti-agency-frame { position: relative; margin-top: 4px; padding: 34px 6px 6px; border: 2px solid var(--agency-color); border-radius: 10px; overflow: hidden; flex-shrink: 0; }
 /* Bandeau du nom : dégradé à la couleur de l'agence, reflet et fines rayures, comme sur les faces */
 .seti-agency-frame::before {
   content: '';
@@ -354,8 +354,9 @@
 .seti-agency-line .seti-agency-action-badge { width: 36px; height: 36px; font-size: 0.95rem; }
 .seti-agency-line .seti-agency-action-slot:not(.available):not(.unavailable):not(.used) { opacity: 1; }
 /* Cosmos, Helion : missions sur la moitié gauche, action gratuite centrée sur la moitié droite */
-.seti-agency-line.with-mission { display: grid; grid-template-columns: 1fr 1fr; align-items: center; justify-items: center; gap: 10px; }
-.seti-agency-line.with-mission .card-face.large.seti-agency-mission { width: 100%; }
+/* Missions de l'agence (Cosmos, Helion) : boîte aux proportions d'un panneau de carte Mission, l'action gratuite centrée dans la place restante */
+.seti-agency-line.with-mission { display: grid; grid-template-columns: 150px 1fr; align-items: center; justify-items: center; gap: 10px; }
+.seti-agency-line.with-mission .card-face.large.seti-agency-mission { width: 150px; }
 .seti-agency-line-free { flex-direction: column; gap: 2px; }
 /* Le panneau des missions occupe toute la hauteur de la 2e ligne */
 .seti-agency-line.with-mission { align-items: stretch; align-content: stretch; grid-template-rows: 100%; }
@@ -363,3 +364,6 @@
 .seti-agency-line.with-mission .seti-agency-mission .card-face-panel { flex: 1; display: flex; flex-direction: column; justify-content: center; }
 .seti-agency-line.with-mission .seti-agency-line-free { align-self: center; }
 
+
+/* Infobulle qui montre une face d'agence (historique, nom du cadre) : aussi large que la face, pour être recalée dans l'écran */
+.seti-tooltip:has(.seti-agency-face) { max-width: none; }

@@ -287,7 +287,7 @@ export class ProbeSystem {
       // Une seule ligne : « lance 1 sonde depuis la Terre et marque un signal … (Sentinel Probe Network) »
       const [signalEntry, ...signalRest] = signal.historyEntries;
       const [launchEntry, ...launchRest] = historyEntries;
-      const merged = { ...launchEntry, message: `${launchEntry.message} et ${signalEntry.message} (${AgencySystem.agencyOf(updatedGame, player)!.name})` };
+      const merged = { ...launchEntry, message: `${launchEntry.message} et ${signalEntry.message} grâce à "${AgencySystem.agencyOf(updatedGame, player)!.name}"` };
       return {
         updatedGame: signal.updatedGame,
         probeId: probe.id,

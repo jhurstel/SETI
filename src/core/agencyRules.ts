@@ -2,7 +2,7 @@
  * Capacités passives des agences (extension) qui changent une règle simple : coût d'une action principale, limite de
  * sondes. Pur (lit seulement la partie) : utilisé par les systèmes, les robots et l'interface pour afficher les coûts.
  */
-import { Agency, AgencyEffect, Bonus, Game, GAME_CONSTANTS, LifeTraceType, Player, SectorType, TechnologyCategory, XenolabTile } from './types';
+import { Agency, AgencyEffect, Bonus, Game, GAME_CONSTANTS, LifeTraceType, Player, RevenueType, SectorType, TechnologyCategory, XenolabTile } from './types';
 
 /** Capacité passive `type` de l'agence du joueur (undefined sans agence ou sans cette capacité) */
 export function agencyPassive(game: Game, player: Player, type: string): AgencyEffect | undefined {
@@ -68,6 +68,22 @@ export function hasTechAbility(player: Player, prefix: string): boolean {
     || (player.agency?.borrowedTechId?.startsWith(prefix) ?? false);
 }
 
+/** Capacité utilisée seulement parce que le joueur l'emprunte ce tour (Turing Systems), sans l'avoir acquise : temporaire */
+/**
+ * Marque d'une technologie du plateau joueur : empruntée ce tour (Turing Systems, sablier) ou convertie (Helion Assembly :
+ * posée à côté du plateau pour une réservation, toujours acquise mais sans sa capacité)
+ */
+export function techMark(player: Player, prefix: string): 'borrowed' | 'converted' | undefined {
+  if (isBorrowedTech(player, prefix)) return 'borrowed';
+  return player.agency?.parkedTechIds?.some(id => id.startsWith(prefix)) ? 'converted' : undefined;
+}
+
+export function isBorrowedTech(player: Player, prefix: string): boolean {
+  const parked = player.agency?.parkedTechIds ?? [];
+  return (player.agency?.borrowedTechId?.startsWith(prefix) ?? false)
+    && !player.technologies.some(t => t.id.startsWith(prefix) && !parked.includes(t.id));
+}
+
 /** Raison d'un coût que le joueur ne peut pas payer (crédits, puis énergie, puis Médias) ; undefined s'il peut payer */
 export function missingCostReason(player: Player, cost: ActionCost): string | undefined {
   const plural = (n: number) => (n > 1 ? 's' : '');
@@ -121,3 +137,9 @@ export const REWARD_SLOTS: Record<string, RewardSlot[]> = {
 export function rewardSlotsOf(agency: Agency | undefined): RewardSlot[] {
   return agency?.passive.flatMap(effect => REWARD_SLOTS[effect.type] ?? []) ?? [];
 }
+
+/** Ressource du coin Revenus d'une carte (Mission Relay) */
+export const REVENUE_GAINS: Partial<Record<RevenueType, Bonus>> = {
+  [RevenueType.CREDIT]: { credits: 1 }, [RevenueType.ENERGY]: { energy: 1 }, [RevenueType.CARD]: { card: 1 },
+  [RevenueType.DATA]: { data: 1 }, [RevenueType.MEDIA]: { media: 1 },
+};

@@ -21,6 +21,8 @@ interface PassModalProps {
   /** Choix facultatif : renoncer (bouton à bascule, cercle barré tant qu'aucune carte n'est choisie) */
   onRefuse?: () => void;
   refuseLabel?: string;
+  /** Raison pour laquelle une carte ne peut pas être choisie (estompée) ; undefined si elle le peut */
+  disabledReason?: (card: Card) => string | undefined;
 }
 
 /**
@@ -28,7 +30,7 @@ interface PassModalProps {
  * sélection, bouton de pied = validation ; choix facultatif (`onRefuse`) : un seul bouton, qui bascule entre le renoncement
  * et la validation
  */
-export const PassModal: React.FC<PassModalProps> = ({ visible, cards, onConfirm, currentRound, title, subtitle, confirmLabel, confirmIcon, highlightedAttribute = 'freeAction', onRefuse, refuseLabel }) => {
+export const PassModal: React.FC<PassModalProps> = ({ visible, cards, onConfirm, currentRound, title, subtitle, confirmLabel, confirmIcon, highlightedAttribute = 'freeAction', onRefuse, refuseLabel, disabledReason }) => {
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
   const [activeTooltip, setActiveTooltip] = useState<{ content: React.ReactNode, rect: DOMRect } | null>(null);
   useCloseTooltipOnClick(() => setActiveTooltip(null));
@@ -61,6 +63,7 @@ export const PassModal: React.FC<PassModalProps> = ({ visible, cards, onConfirm,
               highlightedAttribute={highlightedAttribute}
               onClick={() => setSelectedCardId(selectedCardId === card.id && onRefuse ? null : card.id)}
               onHover={setActiveTooltip}
+              disabledReason={disabledReason?.(card)}
             />
           ))}
       </ChoiceModal>

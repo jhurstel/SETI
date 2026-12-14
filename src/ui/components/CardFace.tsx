@@ -56,6 +56,7 @@ const ConditionIcon: React.FC<{ symbol: ConditionSymbol; size: number }> = ({ sy
     }
     case 'missionDone': return <Counted count={symbol.count} repeat><MissionCompleteIcon size={size} /></Counted>;
     case 'signal': return <Counted count={symbol.count}><SignalGainIcon color={symbol.color ? SYMBOL_COLORS[symbol.color] : undefined} size={size + 2} /></Counted>;
+    case 'scanCard': return <ScanCardIcon color={SYMBOL_COLORS[symbol.color]} size={size + 4} />;
     case 'action': return <ActionHexIcon kind={symbol.action} size={size + 2} />;
     case 'orbiterOrLander': return <Counted count={symbol.count}><OrbiterOrLanderIcon size={size + 2} /></Counted>;
     case 'orbiter': return <Counted count={symbol.count}><OrbiterIcon size={size + 2} /></Counted>;
@@ -69,6 +70,14 @@ const ConditionIcon: React.FC<{ symbol: ConditionSymbol; size: number }> = ({ sy
     case 'break': return <span className="card-face-break" aria-hidden="true" />;
   }
 };
+
+/** Carte miniature au contour et au grand triangle du secteur (coin haut droit) de la couleur donnée (Cosmos Strategy Group) */
+export const ScanCardIcon: React.FC<{ color: string; size?: number }> = ({ color, size = 18 }) => (
+  <svg width={size * 0.72} height={size} viewBox="0 0 13 18" className="icon-block" aria-hidden="true">
+    <rect x="0.8" y="0.8" width="11.4" height="16.4" rx="1.6" fill="#f4f1ea" stroke={color} strokeWidth="1.6" />
+    <path d="M3.4 0.8 H10.6 Q12.2 0.8 12.2 2.4 V9.6 Z" fill={color} />
+  </svg>
+);
 
 /** Jeton Mascamite avec une coche verte : on gagne la récompense du spécimen (glossaire des Mascamites) */
 export const ResolvedSpecimenIcon: React.FC<{ size?: number }> = ({ size = 22 }) => (
@@ -209,7 +218,12 @@ export const MissionPanelView: React.FC<{ mission: MissionPanel; size: number; s
   const introSide = !!mission.intro && mission.circles.length <= 2;
   return (
     <div className={`card-face-panel mission triggered${introSide ? ' intro-side' : mission.intro ? ' intro-top' : ''}`}>
-      {mission.intro && <div className="card-face-panel-intro" style={chars(mission.intro)}>{mission.intro}</div>}
+      {mission.intro && (
+        <div className={`card-face-panel-intro${mission.introSymbols ? ' with-symbols' : ''}`} style={chars(mission.intro)}>
+          {mission.intro}
+          {mission.introSymbols && <> {mission.introSymbols.map((symbol, i) => <ConditionIcon key={i} symbol={symbol} size={size} />)}<span className="card-face-intro-colon">:</span></>}
+        </div>
+      )}
       <div className="card-face-circles">
         {mission.circles.map((circle, i) => (
           <div key={i} className="card-face-circle-column">

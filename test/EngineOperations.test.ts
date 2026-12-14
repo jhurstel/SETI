@@ -77,6 +77,7 @@ describe('Opérations du moteur utilisées par l\'interface', () => {
     });
 
     test('Subventions avec une carte Déplacement : un déplacement gratuit à effectuer', () => {
+      game = ProbeSystem.launchProbe(game, P1, true).updatedGame; // sonde à déplacer
       game.decks.cardRow[0] = makeCard('mv', { freeAction: FreeActionType.MOVEMENT });
       const res = CardSystem.acquireCard(game, P1, 'mv', { isFree: true, triggerFreeAction: true }, 'seq');
       expect(res.newPendingInteractions).toEqual([{ type: 'MOVING_PROBE', count: 1, sequenceId: 'seq' }]);

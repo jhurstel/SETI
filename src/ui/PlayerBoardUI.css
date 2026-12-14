@@ -815,6 +815,10 @@
   height: 46px;
   gap: 4px;
 }
+/* Pistes Exploration et Observation : la tuile laisse voir le contour de son emplacement */
+.obs-track-container .seti-tech-spot-tile {
+  inset: 2px;
+}
 
 .obs-track-container.compact .obs-track-slot.ghost {
   width: 30px;

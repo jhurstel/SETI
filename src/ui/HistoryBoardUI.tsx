@@ -6,7 +6,7 @@ import { AmoebaSectionSymbol } from './components/AmoebaIcons';
 import { ExplorationSymbol } from './components/ArkhosIcons';
 import { GlyphRewardsContext } from './glyphRewards';
 import { useFoldablePanel } from './hooks/useFoldablePanel';
-import { Card, Game, Technology, CardType, HistoryEntry, LifeTraceType, SectorType } from '../core/types';
+import { Card, Game, Technology, HistoryEntry, LifeTraceType, SectorType } from '../core/types';
 import { CardTooltip } from '../ui/components/CardTooltip';
 import { ExplorationCardLarge } from './components/ArkhosBoard';
 import { arkhosState } from '../core/arkhos';
@@ -21,6 +21,7 @@ import { Repeated, SectorSignalIcon } from './components/BonusIcons';
 import { PLAYER_NAME, PLAYER_NAME_PART, textFor } from '../core/historyText';
 import { maskText } from '../tutorial/unlock';
 import { useSpeciesMask } from './speciesMask';
+import { findHistoryCard } from './historyCards';
 
 // Ressources dessinées avec les pastilles du livret (les autres gardent leur symbole texte)
 // « Pioche » : carte piochée (« ? ») ; « Carte » : carte au choix, de la rangée ou de la pioche
@@ -70,62 +71,7 @@ interface HistoryBoardUIProps {
 
 /** Entrées de l'historique, indentées sous leur action (panneau de la partie, fenêtre de fin de partie) */
 export const HistoryList: React.FC<Pick<HistoryBoardUIProps, 'historyLog' | 'game' | 'setActiveTooltip'>> = ({ historyLog, game, setActiveTooltip }) => {
-    const findCardByName = useCallback((name: string): Card | undefined => {
-        if (!name) return undefined;
-        const cleanName = name.trim();
-        const searchIn = (list?: Card[]) => list?.find(c => c.name === cleanName);
-
-        for (const p of game.players) {
-            const c = searchIn(p.cards);
-            if (c) return c;
-            const cPlayed = searchIn(p.playedCards);
-            if (cPlayed) return cPlayed;
-            const cReserved = searchIn(p.reservedCards);
-            if (cReserved) return cReserved;
-            // Arkhos : cartes Sécurité encore devant le joueur
-            const cSecurity = searchIn(p.arkhosSecurity);
-            if (cSecurity) return cSecurity;
-            
-            // Recherche dans les missions (reconstruction partielle de la carte)
-            if (p.missions) {
-                const mission = p.missions.find(m => m.name === cleanName);
-                if (mission) {
-                    if (mission.originalCard) return mission.originalCard;
-                    return {
-                        id: mission.cardId,
-                        name: mission.name,
-                        description: mission.description,
-                        type: CardType.CONDITIONAL_MISSION,
-                        cost: 0,
-                    } as Card;
-                }
-            }
-        }
-        const cRow = searchIn(game.decks.cardRow);
-        if (cRow) return cRow;
-
-        const cDeck = searchIn(game.decks.cards);
-        if (cDeck) return cDeck;
-
-        const cDiscard = searchIn(game.decks.discardPile);
-        if (cDiscard) return cDiscard;
-
-        if (game.decks.roundDecks) {
-            for (const key in game.decks.roundDecks) {
-                const cRound = searchIn(game.decks.roundDecks[key]);
-                if (cRound) return cRound;
-            }
-        }
-
-        if (game.species) {
-            for (const s of game.species) {
-                const cSpecies = searchIn(s.cards);
-                if (cSpecies) return cSpecies;
-            }
-        }
-
-        return undefined;
-    }, [game]);
+    const findCardByName = useCallback((name: string): Card | undefined => findHistoryCard(game, name), [game]);
 
     /**
      * Technologie citée par l'historique (« acquiert technologie "Observation I" ») : catégorie puis niveau, le niveau

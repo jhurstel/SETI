@@ -3,7 +3,7 @@
  * marqueurs neutres à 2 joueurs). Les capacités et actions gratuites des agences s'ajoutent ici.
  */
 import { Agency, AgencyActionParams, AgencyState, ObjectiveCategory, Bonus, Card, CardType, FreeActionType, Game, HistoryEntry, InteractionState, LifeTraceLocation, LifeTraceType, Player, QuickStartCard, QuickStartTop, RevenueType, RuleCheck, SectorType, Technology, TechnologyCategory, XenolabTile } from '../core/types';
-import { agencyPassive, RewardSlot, rewardSlotsOf, XENOLAB_TILES } from '../core/agencyRules';
+import { agencyPassive, REVENUE_GAINS, RewardSlot, rewardSlotsOf, XENOLAB_TILES } from '../core/agencyRules';
 import { handCards } from '../core/hand';
 import { CardSystem } from './CardSystem';
 import { cloneGame } from '../core/cloneGame';
@@ -20,11 +20,6 @@ const RIGHT_ALIEN_BOARD = 1;
 /** Pile d'une technologie (« exploration-1 » pour « exploration-1-2 ») */
 const techStack = (id: string) => id.substring(0, id.lastIndexOf('-'));
 
-/** Ressource du coin Revenus d'une carte (Mission Relay) */
-const REVENUE_GAINS: Partial<Record<RevenueType, Bonus>> = {
-  [RevenueType.CREDIT]: { credits: 1 }, [RevenueType.ENERGY]: { energy: 1 }, [RevenueType.CARD]: { card: 1 },
-  [RevenueType.DATA]: { data: 1 }, [RevenueType.MEDIA]: { media: 1 },
-};
 
 /** Catégories et ressources des codes du CSV (`ON_RESEARCH:computing:media:1`) */
 const CATEGORY_CODES: Record<string, TechnologyCategory> = {
@@ -201,7 +196,10 @@ export class AgencySystem {
     const futurespan = player.agency?.futurespan;
     if (!futurespan) return { canPrepare: false, reason: "Vous n'avez pas de jeton Futurespan" };
     if (futurespan.card || futurespan.position !== undefined) return { canPrepare: false, reason: 'Une carte est déjà préparée' };
-    if (!handCards(player).some(c => c.id === cardId)) return { canPrepare: false, reason: 'Carte absente de votre main' };
+    const card = handCards(player).find(c => c.id === cardId);
+    if (!card) return { canPrepare: false, reason: 'Carte absente de votre main' };
+    // Le jeton avance selon un coût de 1 à 4 crédits : une carte à 0 crédit ne se prépare pas
+    if (card.cost < 1) return { canPrepare: false, reason: 'Une carte qui coûte 0 crédit ne peut pas être préparée' };
     return { canPrepare: true };
   }
 
@@ -381,6 +379,19 @@ export class AgencySystem {
     }
   }
 
+  /**
+   * Gain connu d'avance de l'action gratuite de l'agence (Stratus Core : actions gratuites de la rangée ; Sentinel : celle de la carte jouée), pour avertir
+   * le joueur d'un gain perdu (ResourceSystem.lostBonusWarning) ; les autres actions n'en ont pas.
+   */
+  static actionPreviewBonus(game: Game, player: Player): Bonus | undefined {
+    switch (this.agencyOf(game, player)?.action?.type) {
+      case 'ROW_FREE_ACTIONS': return ResourceSystem.mergeBonuses(...game.decks.cardRow.map(card => CardSystem.freeActionGain(card.freeAction)));
+      // Sentinel Probe Network : l'action gratuite de la carte jouée ce tour, à nouveau
+      case 'REPLAY_FREE_ACTION': return player.agency?.playedThisTurn ? CardSystem.freeActionGain(player.agency.playedThisTurn as FreeActionType) : undefined;
+      default: return undefined;
+    }
+  }
+
   /** Technologies Exploration ou Observation que Turing Systems peut emprunter : celles du plateau et des autres joueurs */
   static borrowableTechs(game: Game, player: Player): Technology[] {
     const owned = new Set(player.technologies.map(t => techStack(t.id)));
@@ -413,18 +424,20 @@ export class AgencySystem {
     player.agency = { ...player.agency!, actionUsed: true };
     const historyEntries: HistoryEntry[] = [];
     const newPendingInteractions: InteractionState[] = [];
-    const say = (text: string) => historyEntries.push({ message: `<strong>${agency.name}</strong> : ${text}`, playerId, sequenceId });
+    // Phrase habituelle de l'historique, le nom de l'agence entre guillemets (infobulle de sa face) :
+    // « joue l'action gratuite de "Stratus Core" et gagne … »
+    const say = (text: string) => historyEntries.push({ message: `joue l'action gratuite de "${agency.name}" et ${text}`, playerId, sequenceId });
     const gain = (bonus: Bonus, text: string) => {
       const res = ResourceSystem.processBonuses(bonus, updatedGame, playerId, agency.id, sequenceId);
       updatedGame = res.updatedGame;
-      say(`${text}${res.logs.length ? ` ; ${res.logs.join(', ')}` : ''}`);
+      say(`${text}${res.logs.length ? `, ${res.logs.join(', ')}` : ''}`);
       historyEntries.push(...res.historyEntries);
       newPendingInteractions.push(...res.newPendingInteractions);
     };
 
     switch (action.type) {
       case 'MOVE_PROBES':
-        say(`jusqu'à ${amount} sondes avancent d'une case`);
+        say(`avance jusqu'à ${amount} sondes différentes d'une case chacune`);
         newPendingInteractions.push({ type: 'MOVING_PROBE', count: amount, distinctProbes: [], sequenceId });
         break;
       case 'PAY_MEDIA_DRAW_FREE_ACTION':
@@ -454,29 +467,28 @@ export class AgencySystem {
       }
       case 'DRAW_AND_FREE_SLOTS':
         player.agency = { ...player.agency!, rewardSlots: [] };
-        gain({ card: amount }, 'libère ses emplacements Récompense');
+        gain({ anycard: amount }, 'libère ses emplacements Récompense');
         break;
       case 'REPLAY_FREE_ACTION':
         gain(CardSystem.freeActionGain(player.agency!.playedThisTurn as FreeActionType)!, "gagne à nouveau l'action gratuite de la carte jouée");
         break;
-      case 'PAY_MEDIA_DRAW_REVENUE': {
+      case 'PAY_MEDIA_DRAW_REVENUE':
+        // Carte au choix (rangée ou pioche), puis la ressource de son coin Revenus (CardSystem.acquireCard)
         player.mediaCoverage -= amount;
-        const drawn = CardSystem.drawCards(updatedGame, playerId, 1);
-        const card = requirePlayer(drawn, playerId).cards.at(-1)!;
-        updatedGame = drawn;
-        gain(REVENUE_GAINS[card.revenue] ?? {}, `dépense ${ResourceSystem.formatResource(amount, 'MEDIA')}, pioche une carte et gagne la ressource de son coin Revenus`);
+        say(`dépense ${ResourceSystem.formatResource(amount, 'MEDIA')} pour gagner 1 carte et la ressource de son coin Revenus`);
+        newPendingInteractions.push({ type: 'ACQUIRING_CARD', count: 1, isFree: true, gainRevenueCorner: true, sequenceId });
         break;
-      }
       case 'ADVANCE_FUTURESPAN': {
         const futurespan = player.agency!.futurespan!;
         player.agency = { ...player.agency!, futurespan: { ...futurespan, position: futurespan.position! + amount } };
-        gain({ card: 1 }, `avance le jeton Futurespan de ${amount} cases (case ${futurespan.position! + amount})`);
+        // 1 carte au choix (rangée ou pioche), pas une pioche d'office
+        gain({ anycard: 1 }, `avance le jeton Futurespan de ${amount} cases (case ${futurespan.position! + amount})`);
         break;
       }
       case 'PARK_TECH_AND_FREE_SLOTS': {
         const tech = this.parkableTechs(player).find(t => t.id === params.techId) ?? this.parkableTechs(player)[0];
         player.agency = { ...player.agency!, parkedTechIds: [...(player.agency!.parkedTechIds ?? []), tech.id], rewardSlots: [] };
-        say(`pose la technologie "${tech.type} ${tech.name}" à côté de son plateau et libère ses emplacements Récompense`);
+        say(`convertit la technologie "${tech.type} ${tech.name}" pour gagner 1 Réservation et libère ses emplacements Récompense`);
         newPendingInteractions.push({ type: 'RESERVING_CARD', count: 1, selectedCards: [], sequenceId });
         break;
       }
@@ -543,11 +555,13 @@ export class AgencySystem {
       triggeredSlots: state.triggeredSlots!.filter(t => t.trigger !== trigger),
     };
     const agency = this.agencyOf(updatedGame, player)!;
+    const allCovered = rewardSlotsOf(agency).every(s => player.agency!.rewardSlots!.includes(s.key));
     const sequenceId = `agency-slot-${uniqueId()}`;
     const res = ResourceSystem.processBonuses(slot.reward, updatedGame, playerId, agency.id, sequenceId);
     return {
       updatedGame: res.updatedGame,
-      historyEntries: [{ message: `<strong>${agency.name}</strong> : mission ${slot.label} accomplie${res.logs.length ? `, ${res.logs.join(', ')}` : ''}`, playerId, sequenceId }, ...res.historyEntries],
+      // Même message qu'un cercle de carte Mission (InteractionResolver.claimMissionRequirement), le nom de l'agence entre guillemets
+      historyEntries: [{ message: `${allCovered ? 'accomplit' : 'valide un objectif de'} la mission "${agency.name}" (${slot.label})${res.logs.length ? ` et ${res.logs.join(', ')}` : ''}`, playerId, sequenceId }, ...res.historyEntries],
       newPendingInteractions: res.newPendingInteractions,
     };
   }
@@ -567,7 +581,7 @@ export class AgencySystem {
     if (turing && CATEGORY_CODES[turing.params[0]] === category) {
       const [, resource, value] = turing.params;
       ResourceSystem.accumulateBonus({ [RESOURCE_KEYS[resource]]: Number(value) }, bonus);
-      texts.push(`${this.agencyOf(game, player)!.name}`);
+      texts.push(`grâce à "${this.agencyOf(game, player)!.name}" (technologie Informatique)`);
     }
     const triggered = this.triggerSlots(game, player, slot => slot.trigger.kind === 'tech' && slot.trigger.category === category);
     return { bonus, texts, triggered };
@@ -586,7 +600,7 @@ export class AgencySystem {
     const relay = agencyPassive(game, player, 'ON_PLAY_MISSION_MEDIA');
     if (relay && (card.type === CardType.TRIGGERED_MISSION || card.type === CardType.CONDITIONAL_MISSION)) {
       ResourceSystem.accumulateBonus({ media: Number(relay.params[0]) }, bonus);
-      texts.push(`${this.agencyOf(game, player)!.name}, carte Mission`);
+      texts.push(`grâce à "${this.agencyOf(game, player)!.name}" (carte Mission jouée)`);
     }
     if (this.agencyOf(game, player)?.action?.type === 'REPLAY_FREE_ACTION' && !card.id.startsWith('ET.')) {
       player.agency = { ...player.agency, playedThisTurn: card.freeAction };
