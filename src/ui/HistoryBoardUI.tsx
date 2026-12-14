@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useCallback } from 'react';
+import React, { useRef, useEffect, useCallback, useLayoutEffect } from 'react';
 import { useFoldablePanel } from './hooks/useFoldablePanel';
 import { Card, Game, Technology, CardType, HistoryEntry, SectorType } from '../core/types';
 import { CardTooltip } from '../ui/components/CardTooltip';
@@ -341,6 +341,19 @@ export const HistoryList: React.FC<Pick<HistoryBoardUIProps, 'historyLog' | 'gam
     );
 };
 
+/**
+ * Flèche d'annulation dessinée en SVG (le caractère ↩ devient un emoji sur téléphone) ; `toTurnStart` : une barre
+ * devant la flèche, retour au début du tour.
+ */
+const UndoIcon: React.FC<{ toTurnStart?: boolean }> = ({ toTurnStart = false }) => (
+    <svg className="seti-undo-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.4"
+        strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        {toTurnStart && <path d="M3.5 4v10" />}
+        <path d={toTurnStart ? 'M11 14 7 9.5l4-4.5' : 'M9 14 4.5 9.5 9 5'} />
+        <path d={toTurnStart ? 'M7 9.5h8a4.75 4.75 0 0 1 0 9.5h-3' : 'M4.5 9.5H15a4.75 4.75 0 0 1 0 9.5h-4'} />
+    </svg>
+);
+
 const HistoryBoardUIView: React.FC<HistoryBoardUIProps> = ({ historyLog, game, onUndo, onUndoTurn, undoBlockedReason, setActiveTooltip }) => {
     // Replié au départ ; un clic ailleurs le replie, comme les autres panneaux. Tutoriel : ouvert quand l'étape le décrit
     const panelRef = useRef<HTMLDivElement>(null);
@@ -353,34 +366,40 @@ const HistoryBoardUIView: React.FC<HistoryBoardUIProps> = ({ historyLog, game, o
         }
     }, [historyLog]);
 
+    // Replié, le contenu n'a pas de hauteur : à l'ouverture (clic, appui ou survol), aller directement à la fin
+    const scrollToEnd = useCallback(() => {
+        const content = historyContentRef.current;
+        if (content) content.scrollTop = content.scrollHeight;
+    }, []);
+    useLayoutEffect(() => { if (panel.isOpen) scrollToEnd(); }, [panel.isOpen, scrollToEnd]);
+
     return (
         <div className="seti-history-wrapper" data-tutorial="history">
-            <div ref={panelRef} className={`seti-foldable-container seti-history-container seti-icon-panel ${panel.stateClass}`} onMouseLeave={panel.onMouseLeave}>
+            <div ref={panelRef} className={`seti-foldable-container seti-history-container seti-icon-panel ${panel.stateClass}`}
+                onMouseEnter={() => { if (!panel.isOpen) requestAnimationFrame(scrollToEnd); }} onMouseLeave={panel.onMouseLeave}>
                 <div className="seti-foldable-header" onClick={panel.toggle}>
                     <span className="panel-icon">📜</span>
                     <span className="panel-title seti-history-title">Historique</span>
                     {onUndoTurn && (
                         <button
                             className="panel-title seti-history-undo-btn"
+                            aria-label="Revenir au début du tour"
                             onMouseEnter={(e) => setActiveTooltip({ content: 'Revenir au début de mon tour', rect: e.currentTarget.getBoundingClientRect() })}
                             onMouseLeave={() => setActiveTooltip(null)}
                             onClick={(e) => { e.stopPropagation(); onUndoTurn(); }}
                         >
-                            {/* Deux flèches superposées, décalées en diagonale */}
-                            <span className="seti-undo-turn-icon" aria-label="Revenir au début du tour">
-                                <span>↩</span>
-                                <span>↩</span>
-                            </span>
+                            <UndoIcon toTurnStart />
                         </button>
                     )}
                     {onUndo && (
                         <button
                             className="panel-title seti-history-undo-btn"
+                            aria-label="Annuler la dernière action"
                             onMouseEnter={(e) => setActiveTooltip({ content: 'Annuler la dernière action', rect: e.currentTarget.getBoundingClientRect() })}
                             onMouseLeave={() => setActiveTooltip(null)}
                             onClick={(e) => { e.stopPropagation(); onUndo(); }}
                         >
-                            ↩
+                            <UndoIcon />
                         </button>
                     )}
                     {!onUndo && undoBlockedReason && (
@@ -392,7 +411,7 @@ const HistoryBoardUIView: React.FC<HistoryBoardUIProps> = ({ historyLog, game, o
                             onMouseLeave={() => setActiveTooltip(null)}
                             onClick={(e) => e.stopPropagation()}
                         >
-                            ↩
+                            <UndoIcon />
                         </button>
                     )}
                 </div>

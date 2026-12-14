@@ -132,6 +132,17 @@ input:not([type]), input[type="text"], input[type="number"], textarea {
 .seti-icon-panel.collapsed:hover:not(.no-hover) .seti-foldable-header::after {
   display: block;
 }
+/* Mobile : bandeau d'un panneau ouvert (objectifs, technologies, rangée, planètes, historique, Alien) moins haut, titre
+   plus petit ; replié, l'icône garde sa taille */
+@media (max-width: 600px) {
+  .seti-foldable-container.open > .seti-foldable-header,
+  .seti-foldable-container:hover:not(.no-hover) > .seti-foldable-header {
+    height: 28px;
+    min-height: 28px;
+    font-size: 0.85rem;
+  }
+}
+
 /* Emplacement d'une tuile Technologie (composant TechSpot) : même taille sur toutes les pistes */
 .seti-tech-spot {
   box-sizing: border-box;
@@ -409,12 +420,12 @@ input:not([type]), input[type="text"], input[type="number"], textarea {
   transform: scale(1.05);
 }
 
-/* Mobile : cartes réduites, toutes sur une ligne (défilement horizontal s'il en faut) ; un appui ouvre la carte en
-   grand (CardPreview), où on la choisit */
+/* Mobile : cartes réduites, toutes sur une ligne (défilement horizontal s'il en faut) ; un appui sélectionne la carte
+   et l'affiche en grand dans son infobulle */
 @media (max-width: 600px) {
   .seti-choice-card-tile.seti-common-card {
-    /* 5 cartes (réservation de la mise en place) sur la largeur d'un téléphone */
-    zoom: 0.4;
+    /* 4 cartes sur la largeur d'un téléphone (la 5e de la réservation de mise en place en partie hors de l'écran) */
+    zoom: 0.5;
   }
   .seti-choice-modal-options:has(.seti-choice-card-tile) {
     flex-wrap: nowrap;

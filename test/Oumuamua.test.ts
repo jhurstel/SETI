@@ -56,6 +56,16 @@ describe('Oumuamua', () => {
       expect(oumuamuaPlanet(game).orbiters).toEqual([]);
     });
 
+    test("bonus de l'atterrissage, pour l'avertissement de perte (données au-delà de 6) : celui de la case que prendra la sonde", () => {
+      // Régression : la planète d'Oumuamua n'était pas trouvée, aucun avertissement avant de perdre ses Données
+      expect(ProbeSystem.getSlotBonus(game, 'oumuamua', 'land')).toEqual(oumuamuaPlanet(game).landSlots[0]);
+      expect(ProbeSystem.getSlotBonus(game, 'oumuamua', 'land')?.data).toBe(3);
+      const probe = probeOnOumuamua(game);
+      const landed = ProbeSystem.landProbe(game, P1, probe.id, 'oumuamua').updatedGame;
+      const slots = oumuamuaPlanet(landed).landSlots;
+      expect(ProbeSystem.getSlotBonus(landed, 'oumuamua', 'land')).toEqual(slots[Math.min(1, slots.length - 1)]);
+    });
+
     test('atterrissage : premier atterrisseur, 3 Données, 9 PV et 2 Tokens ; le joueur y est alors présent', () => {
       const probe = probeOnOumuamua(game);
       expect(ProbeSystem.canLand(game, P1, probe.id).canLand).toBe(true);

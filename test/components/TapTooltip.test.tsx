@@ -43,3 +43,55 @@ test('un appui rouvre l\'infobulle fermée entre-temps (au lieu de la « referme
   tap(getByTestId('card'));
   expect(hasActiveTooltip()).toBe(true);
 });
+
+/** Carte avec un bouton à infobulle sur appui long (Jouer, Défausser, cercle de mission) */
+const CardWithButton: React.FC<{ onPlay: () => void }> = ({ onPlay }) => {
+  useCloseTooltipOnClick(() => setActiveTooltip(null));
+  return (
+    <div data-tap-tooltip
+      onMouseEnter={e => setActiveTooltip({ content: 'carte', rect: e.currentTarget.getBoundingClientRect() })}>
+      <button data-long-press-tooltip data-testid="play" onClick={onPlay}
+        onMouseEnter={e => setActiveTooltip({ content: 'jouer', rect: e.currentTarget.getBoundingClientRect() })}>
+        jouer
+      </button>
+    </div>
+  );
+};
+
+/** Appui du doigt suivi du survol que le navigateur envoie avant le clic */
+function tapWithHover(el: Element) {
+  const down = new MouseEvent('pointerdown', { bubbles: true });
+  Object.defineProperty(down, 'pointerType', { value: 'touch' });
+  el.dispatchEvent(down);
+  el.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
+  fireEvent.mouseOver(el);
+  fireEvent.click(el);
+}
+
+test('un appui sur un bouton à infobulle sur appui long fait le clic sans infobulle', () => {
+  const onPlay = jest.fn();
+  const { getByTestId } = render(<CardWithButton onPlay={onPlay} />);
+  tapWithHover(getByTestId('play'));
+  expect(onPlay).toHaveBeenCalledTimes(1);
+  expect(hasActiveTooltip()).toBe(false);
+});
+
+test('un appui long sur ce bouton ouvre son infobulle sans le clic', () => {
+  jest.useFakeTimers();
+  try {
+    const onPlay = jest.fn();
+    const { getByTestId } = render(<CardWithButton onPlay={onPlay} />);
+    const button = getByTestId('play');
+    const down = new MouseEvent('pointerdown', { bubbles: true });
+    Object.defineProperty(down, 'pointerType', { value: 'touch' });
+    button.dispatchEvent(down);
+    jest.advanceTimersByTime(500);
+    expect(hasActiveTooltip()).toBe(true);
+    button.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
+    fireEvent.click(button);
+    expect(onPlay).not.toHaveBeenCalled();
+    expect(hasActiveTooltip()).toBe(true);
+  } finally {
+    jest.useRealTimers();
+  }
+});

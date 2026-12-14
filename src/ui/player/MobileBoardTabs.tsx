@@ -9,10 +9,10 @@ import { MOBILE_LAYOUT_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 export type MobileSheet = 'exploration' | 'observation' | 'computer' | 'missions';
 
 const BOARDS: { id: MobileSheet; label: string; icon: React.ReactNode }[] = [
-  { id: 'exploration', label: 'Exploration', icon: <TechCategoryIcon category={TechnologyCategory.EXPLORATION} size={20} /> },
-  { id: 'observation', label: 'Observation', icon: <TechCategoryIcon category={TechnologyCategory.OBSERVATION} size={20} /> },
-  { id: 'computer', label: 'Informatique', icon: <TechCategoryIcon category={TechnologyCategory.COMPUTING} size={20} /> },
-  { id: 'missions', label: 'Missions', icon: <MissionCardIcon size={20} /> },
+  { id: 'exploration', label: 'Exploration', icon: <TechCategoryIcon category={TechnologyCategory.EXPLORATION} size={16} /> },
+  { id: 'observation', label: 'Observation', icon: <TechCategoryIcon category={TechnologyCategory.OBSERVATION} size={16} /> },
+  { id: 'computer', label: 'Informatique', icon: <TechCategoryIcon category={TechnologyCategory.COMPUTING} size={16} /> },
+  { id: 'missions', label: 'Missions', icon: <MissionCardIcon size={16} /> },
 ];
 
 /** Onglets des joueurs (mobile) : un appui sur eux ne referme pas la fenêtre du plateau */

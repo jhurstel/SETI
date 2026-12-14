@@ -766,6 +766,8 @@ export class ScanSystem {
     if (launchRes.probeId) {
       updatedGame = launchRes.updatedGame;
       historyEntries.push({ message: 'lance 1 sonde depuis la Terre (Observation IV)', playerId, sequenceId });
+      // Ce qui suit le lancement (mission déclenchée) reste dans l'historique
+      historyEntries.push(...launchRes.historyEntries.slice(1).map(e => ({ ...e, sequenceId })));
     }
     return { updatedGame, historyEntries, newPendingInteractions: [] };
   }

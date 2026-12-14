@@ -603,10 +603,31 @@ box-shadow: 0 0 15px rgba(74, 158, 255, 0.5);
   }
 }
 
-/* Mobile : pas de bouton « main en grand » sous le système solaire (la main y est déjà à la largeur de l'écran) */
+/* Mobile : pas de bouton « main en grand » sous le système solaire (la main y est déjà à la largeur de l'écran) ;
+   3 cartes dans la largeur pour la main et le plateau Missions (la face se met à l'échelle de son cadre) */
 @media (max-width: 600px) {
   .seti-mobile-dock .seti-hand-expand-btn {
     display: none;
+  }
+
+  .seti-mobile-dock .seti-cards-list .seti-common-card {
+    width: 100px;
+    min-width: 100px;
+    height: 143px;
+    min-height: 143px;
+  }
+
+  /* Plateau Missions (fenêtre un peu plus étroite que le cadre de la main) : 3 cartes dans la largeur ; missions
+     accomplies empilées (8 px visibles) */
+  .seti-mobile-sheet .seti-cards-list .seti-common-card {
+    width: 96px;
+    min-width: 96px;
+    height: 137px;
+    min-height: 137px;
+  }
+
+  .seti-mobile-sheet .seti-mission-pile > .seti-common-card.seti-mission-pile-card + .seti-mission-pile-card {
+    margin-left: -88px;
   }
 }
 
@@ -739,8 +760,8 @@ box-shadow: 0 0 15px rgba(74, 158, 255, 0.5);
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 34px;
-    height: 28px;
+    width: 28px;
+    height: 22px;
     padding: 0;
     border: 1px solid rgba(255, 255, 255, 0.25);
     border-radius: 6px;

@@ -157,7 +157,9 @@ const Circle: React.FC<{ circle: MissionCircle; size: number; state?: MissionCir
   if (state?.fulfillable && !state.completed) classes.push('fulfillable');
   if (state?.flash && !state.completed) classes.push('seti-flash-green');
   return (
+    // Cercle à recouvrir : un appui le valide sans ouvrir l'infobulle de la carte (appui long pour la voir)
     <span className={classes.join(' ')} onClick={state?.fulfillable && !state.completed ? state.onClick : undefined}
+      data-long-press-tooltip={state?.fulfillable && !state.completed ? true : undefined}
       style={state?.completed && state.markerColor ? { borderColor: state.markerColor } : undefined}>
       {state?.completed && <span className="card-face-marker" style={state.markerColor ? { backgroundColor: state.markerColor } : undefined} />}
       {circle.rewardText ? <span className="card-face-reward-text">{circle.rewardText}</span> : <Gains bonus={circle.reward} size={gainCount(circle.reward) > 1 ? Math.round(size * (slot ? 0.85 : 0.7)) : size} />}

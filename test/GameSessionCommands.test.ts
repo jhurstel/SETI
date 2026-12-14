@@ -59,6 +59,16 @@ describe('GameSession : commandes et aiguillage des choix', () => {
       expect(dispatch(withInteraction({ type: 'ACQUIRING_CARD', count: 1, isFree: true }), { type: 'SKIP' }).error).toBe('Cette action ne peut pas être abandonnée');
       expect(dispatch(withInteraction({ type: 'PLACING_LIFE_TRACE', color: LifeTraceType.RED }), { type: 'SKIP' }).error).toBe('Cette action ne peut pas être abandonnée');
     });
+
+    test("abandon des déplacements gratuits : dit dans l'historique, dans la séquence du gain", () => {
+      const g = withInteraction({ type: 'MOVING_PROBE', count: 2, sequenceId: 'seq-gain' });
+      const snapshot = JSON.stringify(g);
+      const res = dispatch(g, { type: 'SKIP' });
+      expect(res.error).toBeUndefined();
+      expect(res.game.interaction).toBeFalsy();
+      expect(res.entries).toContainEqual(expect.objectContaining({ message: 'abandonne 2 déplacements gratuits', playerId: P1, sequenceId: 'seq-gain' }));
+      expect(JSON.stringify(g)).toBe(snapshot);
+    });
   });
 
   describe('commandes', () => {

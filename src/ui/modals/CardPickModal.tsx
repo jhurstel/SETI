@@ -1,6 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { MOBILE_LAYOUT_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
-import { CardPreview } from './CardPreview';
 import { Card } from '../../core/types';
 import { CardTooltip } from '../components/CardTooltip';
 import { CardContent } from '../components/HandCard';
@@ -11,9 +9,9 @@ import { useCloseTooltipOnClick } from '../hooks/useCloseTooltipOnClick';
 type HighlightedAttribute = 'revenue' | 'scan' | 'freeAction';
 
 /**
- * Carte cliquable d'une fenêtre de choix, dessinée comme sur le plateau joueur. À la souris : clic = sélection,
- * survol = infobulle. Sur mobile, un appui ne peut pas faire les deux : il ouvre la carte en grand (`CardPreview`) avec
- * un bouton pour la choisir (ou la retirer de la sélection).
+ * Carte cliquable d'une fenêtre de choix, dessinée comme sur le plateau joueur : clic = sélection, survol = infobulle
+ * (la carte en grand). Écran tactile : un appui la sélectionne et ouvre son infobulle, qui reste ouverte
+ * (`data-tap-tooltip`) ; le bouton de la fenêtre la valide.
  */
 export const ChoiceCardTile: React.FC<{
   card: Card;
@@ -21,27 +19,17 @@ export const ChoiceCardTile: React.FC<{
   highlightedAttribute: HighlightedAttribute;
   onClick: () => void;
   onHover: (tooltip: { content: React.ReactNode, rect: DOMRect } | null) => void;
-}> = ({ card, selected, highlightedAttribute, onClick, onHover }) => {
-  const isMobile = useMediaQuery(MOBILE_LAYOUT_QUERY);
-  const [preview, setPreview] = useState(false);
-  return (
-    <>
-      <div
-        onClick={isMobile ? () => setPreview(true) : onClick}
-        data-tap-tooltip={isMobile ? undefined : true}
-        onMouseEnter={isMobile ? undefined : (e) => onHover({ content: <CardTooltip card={card} />, rect: e.currentTarget.getBoundingClientRect() })}
-        onMouseLeave={isMobile ? undefined : () => onHover(null)}
-        className={`seti-common-card seti-card-wrapper seti-choice-card-tile${selected ? ' selected' : ''}`}
-      >
-        <CardContent card={card} highlightedAttribute={highlightedAttribute} />
-      </div>
-      {preview && (
-        <CardPreview card={card} onClose={() => setPreview(false)}
-          action={<ChoiceFooterButton secondary={selected} onClick={() => { onClick(); setPreview(false); }}>{selected ? 'Retirer' : 'Choisir'}</ChoiceFooterButton>} />
-      )}
-    </>
-  );
-};
+}> = ({ card, selected, highlightedAttribute, onClick, onHover }) => (
+  <div
+    onClick={onClick}
+    data-tap-tooltip
+    onMouseEnter={(e) => onHover({ content: <CardTooltip card={card} />, rect: e.currentTarget.getBoundingClientRect() })}
+    onMouseLeave={() => onHover(null)}
+    className={`seti-common-card seti-card-wrapper seti-choice-card-tile${selected ? ' selected' : ''}`}
+  >
+    <CardContent card={card} highlightedAttribute={highlightedAttribute} />
+  </div>
+);
 
 interface CardPickModalProps {
   title: string;

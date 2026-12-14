@@ -166,6 +166,8 @@ const PlayerBoardUIView: React.FC<PlayerBoardUIProps> = ({ game, playerId, inter
     return (
       <button
         aria-label={ariaLabel}
+        // Écran tactile : un appui joue ou défausse la carte, l'infobulle demande un appui long
+        data-long-press-tooltip
         onClick={(e) => {
           e.stopPropagation();
           if (!disabled) onClick(e);

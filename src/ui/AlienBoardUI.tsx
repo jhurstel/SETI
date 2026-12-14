@@ -1,5 +1,6 @@
 import React, { useState, useRef, useCallback } from 'react';
 import { useFoldablePanel } from './hooks/useFoldablePanel';
+import { useMobileFitZoom } from './hooks/useMobileFitZoom';
 import { Game, GamePhase, InteractionState, LifeTraceType, Species, Card, AlienBoardType, Bonus, LifeTraceLocation, CardType, LifeTrace, Player } from '../core/types';
 import { ResourceSystem } from '../systems/ResourceSystem';
 import { BonusIcons } from './components/BonusIcons';
@@ -365,6 +366,10 @@ const AlienBoardUIView: React.FC<AlienBoardUIProps> = ({ game, boardIndex, inter
     const panelRef = useRef<HTMLDivElement>(null);
     // Ouvert par une trace à placer (ou forcé), il reste ouvert après le choix : le joueur le replie
     const panel = useFoldablePanel(panelRef, { tutorialTarget: 'species', forcedOpen: isPlacingTrace || !!forceOpen, closeWhenReleased: false });
+    // Mobile : le plateau ouvert tient dans la hauteur du système solaire
+    const containerRef = useRef<HTMLDivElement>(null);
+    const contentRef = useRef<HTMLDivElement>(null);
+    useMobileFitZoom(containerRef, contentRef, 0.6);
 
     const handleMouseLeaveWithDelay = () => {
         hoverTimeoutRef.current = setTimeout(() => {
@@ -667,10 +672,10 @@ const AlienBoardUIView: React.FC<AlienBoardUIProps> = ({ game, boardIndex, inter
     };
 
     return (
-        <div className={`alien-board-container ${side}`} data-tutorial="species">
+        <div ref={containerRef} className={`alien-board-container ${side}`} data-tutorial="species">
             <div ref={panelRef} onMouseLeave={panel.onMouseLeave}
                 className={`seti-foldable-container seti-icon-panel alien-foldable-container ${panel.isOpen || isPinnedTooltipOpen ? 'open' : 'collapsed'}${panel.noHover ? ' no-hover' : ''}`}>
-                <div className="seti-foldable-content alien-foldable-content">
+                <div ref={contentRef} className="seti-foldable-content alien-foldable-content">
                     {masked && (
                         <>
                             <div className="alien-species-header">

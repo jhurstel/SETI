@@ -8,6 +8,9 @@ import { hasActiveTooltip } from '../tooltipStore';
  *   l'infobulle reste ouverte ; un nouvel appui sur le même élément la referme, un appui ailleurs aussi.
  * - Appui long sur n'importe quel élément qui a une infobulle : elle s'ouvre (survol simulé) et reste ouverte, sans
  *   déclencher le clic ni le menu du navigateur.
+ * - Élément marqué `data-long-press-tooltip` (boutons Jouer et Défausser d'une carte, cercle de mission à recouvrir) :
+ *   un appui simple ne fait que le clic, sans infobulle (ni la sienne ni celle de la carte qui le contient) ; seul un
+ *   appui long l'ouvre.
  */
 const LONG_PRESS_MS = 450;
 const LONG_PRESS_TOLERANCE = 10;
@@ -33,14 +36,29 @@ function cancelLongPress() {
   longPressStart = null;
 }
 
+/** Survol simulé en cours (appui long) : il passe même sur un élément à infobulle sur appui long */
+let simulating = false;
+
 /** Survol simulé de l'élément pressé : ouvre son infobulle (onMouseEnter de React, comme à la souris) */
 function simulateHover(target: Element) {
-  target.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, cancelable: true, view: window }));
+  simulating = true;
+  try {
+    target.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, cancelable: true, view: window }));
+  } finally {
+    simulating = false;
+  }
 }
+
+/** Élément dont l'infobulle ne s'ouvre que sur un appui long */
+const longPressOnly = (target: EventTarget | null) => target instanceof Element && !!target.closest('[data-long-press-tooltip]');
 
 if (typeof document !== 'undefined') {
   // Survol (réel ou simulé) depuis le dernier appui : sans lui, l'infobulle de l'élément touché ne s'est pas ouverte
-  document.addEventListener('mouseover', (e: MouseEvent) => { hoveredSincePress = e.target instanceof Element ? e.target : null; }, true);
+  document.addEventListener('mouseover', (e: MouseEvent) => {
+    // Survol envoyé par le navigateur après un appui simple sur un élément à infobulle sur appui long : ignoré
+    if (isTouch() && !simulating && longPressOnly(e.target)) { e.stopPropagation(); return; }
+    hoveredSincePress = e.target instanceof Element ? e.target : null;
+  }, true);
 
   document.addEventListener('pointerdown', (e: PointerEvent) => {
     lastPointerType = e.pointerType;
@@ -87,7 +105,8 @@ if (typeof document !== 'undefined') {
       return;
     }
     const target = e.target as Element | null;
-    const anchor = target?.closest?.('[data-tap-tooltip]') ?? null;
+    // Appui simple sur un élément à infobulle sur appui long : un clic ordinaire, qui referme les infobulles
+    const anchor = longPressOnly(target) ? null : target?.closest?.('[data-tap-tooltip]') ?? null;
     if (!anchor) { tapAnchor = null; return; }
     if (anchor === tapAnchor && hasActiveTooltip()) {
       // Nouvel appui sur l'élément dont l'infobulle est ouverte : elle se ferme

@@ -59,12 +59,24 @@ export class ProbeSystem {
   }
 
   /** Bonus de l'emplacement d'orbite ou d'atterrissage visé (planète ou satellite). */
-  static getSlotBonus(game: Game, planetId: string, mode: 'orbit' | 'land', slotIndex: number): Bonus | undefined {
-    const planet = game.board.planets.find(p => p.id === planetId);
-    if (planet) return mode === 'orbit' ? planet.orbitSlots?.[slotIndex] : planet.landSlots?.[slotIndex];
-    if (mode === 'orbit') return undefined;
-    const parent = game.board.planets.find(p => p.satellites?.some(s => s.id === planetId));
-    return parent?.satellites?.find(s => s.id === planetId)?.landBonus;
+  static getSlotBonus(game: Game, planetId: string, mode: 'orbit' | 'land', slotIndex?: number): Bonus | undefined {
+    if (mode === 'orbit') {
+      const planet = game.board.planets.find(p => p.id === planetId);
+      return slotIndex === undefined ? undefined : planet?.orbitSlots?.[slotIndex];
+    }
+    // Planète, planète d'Oumuamua ou lune ; sans case choisie, celle que prendra l'atterrisseur (comme landProbe)
+    const body = this.landingBody(game, planetId);
+    if (!body) return undefined;
+    const landSlots = (body as Planet).landSlots;
+    if (!landSlots) return (body as Satellite).landBonus;
+    let index = slotIndex;
+    if (index === undefined) {
+      const occupied = new Set(body.landers.map(p => p.planetSlotIndex));
+      index = 0;
+      while (occupied.has(index)) index++;
+    }
+    // Au-delà des cases imprimées : le bonus de la dernière case
+    return landSlots[Math.min(index, landSlots.length - 1)];
   }
 
   /**

@@ -229,6 +229,14 @@ describe('Opérations du moteur utilisées par l\'interface', () => {
       expect(ResourceSystem.lostBonusWarning(game, P1, { data: 1 })).toContain('limite de données');
       player.data = 0;
       expect(ResourceSystem.lostBonusWarning(game, P1, { data: 1 })).toBeNull();
+      // Perte partielle (atterrissage sur Oumuamua : 3 Données avec 5 en réserve) : 2 sur 3 perdues
+      player.data = 5;
+      expect(ResourceSystem.lostBonusWarning(game, P1, { data: 3 })).toContain('2 données sur 3 seront perdues');
+      expect(ResourceSystem.lostBonusWarning(game, P1, { data: 1 })).toBeNull();
+      player.mediaCoverage = 9;
+      expect(ResourceSystem.lostBonusWarning(game, P1, { media: 2 })).toContain('1 média sur 2 sera perdu');
+      player.mediaCoverage = 0;
+      player.data = 0;
       player.probes = [];
       expect(ResourceSystem.lostBonusWarning(game, P1, { movements: 1 })).toContain('aucune sonde');
       expect(ResourceSystem.lostBonusWarning(game, P1, { movements: 1, probe: 1 })).toBeNull();

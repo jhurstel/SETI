@@ -276,12 +276,19 @@ export class ResourceSystem {
     if (bonus.revenue && CardSystem.getHandCards(player).length === 0) {
       return "Vous n'avez aucune carte en main pour effectuer la réservation (bonus). Le bonus sera perdu. Voulez-vous continuer ?";
     }
-    // Gain seulement : une donnée ou un média à payer (récompense négative) n'est pas un gain perdu
-    if ((bonus.data ?? 0) > 0 && player.data >= GAME_CONSTANTS.MAX_DATA) {
-      return "Vous avez atteint la limite de données. Le gain de données sera perdu. Voulez-vous continuer ?";
+    // Gain seulement : une donnée ou un média à payer (récompense négative) n'est pas un gain perdu. Perdu en partie
+    // aussi : 3 Données avec 5 en réserve, la limite (6) n'en garde qu'une
+    const lostData = Math.min(bonus.data ?? 0, player.data + (bonus.data ?? 0) - GAME_CONSTANTS.MAX_DATA);
+    if ((bonus.data ?? 0) > 0 && lostData > 0) {
+      return lostData === bonus.data
+        ? "Vous avez atteint la limite de données. Le gain de données sera perdu. Voulez-vous continuer ?"
+        : `Vous dépasseriez la limite de données (${GAME_CONSTANTS.MAX_DATA}) : ${lostData} donnée${lostData > 1 ? 's' : ''} sur ${bonus.data} ${lostData > 1 ? 'seront perdues' : 'sera perdue'}. Voulez-vous continuer ?`;
     }
-    if ((bonus.media ?? 0) > 0 && player.mediaCoverage >= GAME_CONSTANTS.MAX_MEDIA_COVERAGE) {
-      return "Vous avez atteint la limite de couverture médiatique. Le gain de médias (bonus) sera perdu. Voulez-vous continuer ?";
+    const lostMedia = Math.min(bonus.media ?? 0, player.mediaCoverage + (bonus.media ?? 0) - GAME_CONSTANTS.MAX_MEDIA_COVERAGE);
+    if ((bonus.media ?? 0) > 0 && lostMedia > 0) {
+      return lostMedia === bonus.media
+        ? "Vous avez atteint la limite de couverture médiatique. Le gain de médias (bonus) sera perdu. Voulez-vous continuer ?"
+        : `Vous dépasseriez la limite de couverture médiatique (${GAME_CONSTANTS.MAX_MEDIA_COVERAGE}) : ${lostMedia} média${lostMedia > 1 ? 's' : ''} sur ${bonus.media} ${lostMedia > 1 ? 'seront perdus' : 'sera perdu'}. Voulez-vous continuer ?`;
     }
     if (bonus.technologies?.some(t => {
       const categories = Array.isArray(t.scope) ? t.scope : (t.scope === TechnologyCategory.ANY ? undefined : [t.scope]);
@@ -383,6 +390,8 @@ export class ResourceSystem {
           updatedGame = result.updatedGame;
           launchedProbeIds.push(result.probeId);
           logs.push(`lance 1 sonde depuis la Terre`);
+          // Le lancement est déjà dans le message du bonus ; ce qui le suit (mission déclenchée) reste dans l'historique
+          historyEntries.push(...result.historyEntries.slice(1).map(e => ({ ...e, sequenceId })));
         } else {
           logs.push(`ne peut pas lancer de sonde (limite atteinte)`);
         }

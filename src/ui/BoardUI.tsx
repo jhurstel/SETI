@@ -29,6 +29,8 @@ import { PassModal } from './modals/PassModal';
 import { DiscardCardIcon, ResourceIcon, ResourceIconKind, SignalGainIcon } from './components/GameIcons';
 import { ReservationIcon } from './components/ObjectiveSymbol';
 import { CardPickModal } from './modals/CardPickModal';
+import { AcquireCardModal } from './modals/AcquireCardModal';
+import { MOBILE_LAYOUT_QUERY, useMediaQuery } from './hooks/useMediaQuery';
 import { setActiveTooltip } from './tooltipStore';
 import { TooltipLayer } from './TooltipLayer';
 import { ObjectiveBoardUI } from './ObjectiveBoardUI';
@@ -306,6 +308,8 @@ export const BoardUI: React.FC = () => {
   const resetInterface = () => {
     setLocalMode(null);
   };
+  // Mobile : prise d'une carte de la rangée ou d'une carte Alien dans une fenêtre centrale (AcquireCardModal)
+  const isMobile = useMediaQuery(MOBILE_LAYOUT_QUERY);
   const { onUndo, onUndoTurn, undoBlockedReason } = useUndo({
     isOnline, online, session, me,
     onError: showMessage,
@@ -519,8 +523,8 @@ export const BoardUI: React.FC = () => {
       }
     };
 
-    // Avertissement si le bonus de l'emplacement serait perdu
-    const bonus = slotIndex !== undefined ? ProbeSystem.getSlotBonus(game, planetId, kind, slotIndex) : undefined;
+    // Avertissement si le bonus de l'emplacement serait perdu (atterrissage sans case choisie : celle que prendra la sonde)
+    const bonus = ProbeSystem.getSlotBonus(game, planetId, kind, slotIndex);
     if (bonus && checkBonusAndConfirm(bonus, execute)) return;
     execute();
   };
@@ -558,7 +562,14 @@ export const BoardUI: React.FC = () => {
 
   const handleBackgroundClick = () => {
     setActionFocus(null);
-    if (interactionState.type === 'MOVING_PROBE') run({ type: 'SKIP' });
+    if (interactionState.type !== 'MOVING_PROBE') return;
+    // Un clic à côté est vite arrivé (zoom, déplacement du plateau) : l'abandon se confirme
+    const count = interactionState.count;
+    setConfirmModalState({
+      visible: true, cardId: null,
+      message: `Abandonner ${count > 1 ? `vos ${count} déplacements gratuits` : 'votre déplacement gratuit'} ?`,
+      onConfirm: () => { run({ type: 'SKIP' }); },
+    });
   };
 
   // --- Cartes, technologies, objectifs ---
@@ -673,7 +684,11 @@ export const BoardUI: React.FC = () => {
   };
 
   const handleMissionClick = (missionId: string, requirementId: string) => {
-    confirmMissionReward(missionId, requirementId, () => { run({ type: 'CLAIM_MISSION', missionId, requirementId }); });
+    confirmMissionReward(missionId, requirementId, () => {
+      // Mobile : le plateau Missions se referme pour laisser la place au choix qui suit la récompense (déplacement, carte…)
+      setMobileSheet(null);
+      run({ type: 'CLAIM_MISSION', missionId, requirementId });
+    });
   };
 
   // Partie chargée ou nouvelle partie (locale : on quitte la partie en ligne, qui reste reprenable)
@@ -1075,6 +1090,36 @@ export const BoardUI: React.FC = () => {
         interactionState={interactionState}
         onChoice={h.handleMascamiteClick}
       />
+
+      {/* Mobile : carte à prendre dans la rangée principale ou sa pioche */}
+      {isMobile && interactionState.type === 'ACQUIRING_CARD' && actingPlayer(game).type === 'human' && (
+        <AcquireCardModal
+          title={`Prenez ${interactionState.count > 1 ? `${interactionState.count} cartes` : 'une carte'}`}
+          subtitle="Une carte de la rangée principale ou la première de la pioche."
+          cards={game.decks.cardRow}
+          deckCount={game.decks.cards.length}
+          highlightedAttribute={interactionState.triggerFreeAction ? 'freeAction' : 'scan'}
+          onConfirm={h.handleCardRowClick}
+        />
+      )}
+
+      {/* Mobile : carte Alien à prendre dans la rangée de l'espèce ou sa pioche */}
+      {isMobile && interactionState.type === 'ACQUIRING_ALIEN_CARD' && actingPlayer(game).type === 'human' && (() => {
+        const species = game.species.find(s => s.id === interactionState.speciesId);
+        if (!species) return null;
+        // Tutoriel : l'espèce masquée n'est pas nommée
+        const masked = speciesMaskValue.species.includes(species.name);
+        return (
+          <AcquireCardModal
+            title={`Prenez ${interactionState.count > 1 ? `${interactionState.count} cartes` : 'une carte'} ${masked ? 'Alien' : species.name}`}
+            subtitle="Une carte face visible de l'espèce ou la première de sa pioche."
+            cards={species.cardRow ?? []}
+            deckCount={species.cards.length}
+            species={masked ? undefined : species.name}
+            onConfirm={cardId => h.handleSpeciesCardClick(species.id, cardId ?? 'deck')}
+          />
+        );
+      })()}
 
       {/* Modal pour une mission déclenchée hors de son tour */}
       <MissionRequirementModal

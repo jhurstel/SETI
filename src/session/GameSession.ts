@@ -258,7 +258,7 @@ export class GameSession {
     if (active) {
       if (InteractionQueue.ownerId(game, active) !== playerId) refuse("Ce n'est pas à vous de jouer");
       if (command.type === 'CHOOSE') return this.choose(game, playerId, active, command.choice, outcome);
-      if (command.type === 'SKIP') return this.skip(game, active);
+      if (command.type === 'SKIP') return this.skip(game, playerId, active, outcome);
       if (command.type === 'MOVE_PROBE' && active.type === 'MOVING_PROBE') return this.moveProbe(game, playerId, command, outcome);
       refuse("Terminez d'abord l'action en cours");
     }
@@ -359,8 +359,12 @@ export class GameSession {
     return res.updatedGame;
   }
 
-  private static skip(game: Game, active: InteractionState): Game {
+  private static skip(game: Game, playerId: string, active: InteractionState, outcome: Outcome): Game {
     if (!isSkippable(active)) refuse('Cette action ne peut pas être abandonnée');
+    // Déplacements gratuits laissés : dits dans la séquence du gain qui les a donnés
+    if (active.type === 'MOVING_PROBE') {
+      outcome.add([{ message: `abandonne ${active.count} déplacement${active.count > 1 ? 's' : ''} gratuit${active.count > 1 ? 's' : ''}`, playerId }], active.sequenceId);
+    }
     return InteractionQueue.clear(game);
   }
 
