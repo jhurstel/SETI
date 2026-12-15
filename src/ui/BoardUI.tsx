@@ -26,7 +26,7 @@ import { SpaceBackdrop } from './components/SpaceBackdrop';
 import { FirstPlayerDraw } from './components/FirstPlayerDraw';
 import { useDebugSetting } from './hooks/useDebugSetting';
 import { PassModal } from './modals/PassModal';
-import { DiscardCardIcon, ResourceIcon, ResourceIconKind, SignalGainIcon } from './components/GameIcons';
+import { DiscardCardIcon, ResourceIcon, ResourceIconKind, SignalGainIcon, SignalIcon } from './components/GameIcons';
 import { ReservationIcon } from './components/ObjectiveSymbol';
 import { CardPickModal } from './modals/CardPickModal';
 import { AcquireCardModal } from './modals/AcquireCardModal';
@@ -1099,6 +1099,19 @@ export const BoardUI: React.FC = () => {
           cards={game.decks.cardRow}
           deckCount={game.decks.cards.length}
           highlightedAttribute={interactionState.triggerFreeAction ? 'freeAction' : 'scan'}
+          onConfirm={h.handleCardRowClick}
+        />
+      )}
+
+      {/* Mobile : carte de la rangée dont le secteur reçoit un signal (scan, bonus de signal de la rangée) */}
+      {isMobile && interactionState.type === 'SELECTING_SCAN_CARD' && actingPlayer(game).type === 'human' && (
+        <AcquireCardModal
+          title="Signal d'une carte de la rangée"
+          subtitle="La carte est défaussée et le secteur de sa couleur reçoit le signal."
+          cards={game.decks.cardRow}
+          highlightedAttribute="scan"
+          confirmLabel="Marquer"
+          confirmIcon={<SignalIcon badge="card" size={22} />}
           onConfirm={h.handleCardRowClick}
         />
       )}
