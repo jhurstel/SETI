@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { RowCardIcon } from './components/GameIcons';
 import { useFoldablePanel } from './hooks/useFoldablePanel';
+import { MOBILE_LAYOUT_QUERY, useMediaQuery } from './hooks/useMediaQuery';
 import { useInteractiveTooltip, ActiveTooltip } from './hooks/useInteractiveTooltip';
 import { Game, InteractionState } from '../core/types';
 import { HandCard } from './components/HandCard';
@@ -16,10 +17,13 @@ interface CardRowUIProps {
 
 const CardRowUIView: React.FC<CardRowUIProps> = ({ game, interactionState, onCardClick, setActiveTooltip }) => {
     const isActive = interactionState.type === 'ACQUIRING_CARD' || interactionState.type === 'SELECTING_SCAN_CARD';
-    const isInitiallyOpen = interactionState.type === 'ACQUIRING_CARD' || interactionState.type === 'SELECTING_SCAN_CARD';
+    // Mobile : le choix se fait dans une fenêtre centrale (AcquireCardModal) ; la rangée reste repliée, pour que
+    // « Voir le plateau » montre le système solaire
+    const isMobile = useMediaQuery(MOBILE_LAYOUT_QUERY);
+    const forcedOpen = isActive && !isMobile;
     const panelRef = useRef<HTMLDivElement>(null);
     // Tutoriel : la rangée s'ouvre quand l'étape la décrit
-    const panel = useFoldablePanel(panelRef, { tutorialTarget: 'card-row', forcedOpen: isActive, initiallyOpen: isInitiallyOpen });
+    const panel = useFoldablePanel(panelRef, { tutorialTarget: 'card-row', forcedOpen, initiallyOpen: forcedOpen });
 
     const currentPlayer = game.players[game.currentPlayerIndex];
 

@@ -206,9 +206,11 @@ export const BoardUI: React.FC = () => {
     setTutorialFocus({ active: !!tutorial.active && (!tutorial.finished || !!tutorial.lockReason), block: tutorial.block, target: tutorial.step?.target, duringChoice: tutorial.duringChoice });
   }, [tutorial.active, tutorial.finished, tutorial.lockReason, tutorial.block, tutorial.step, tutorial.duringChoice]);
   // Mobile : une case de l'ordinateur à choisir (ou l'analyse) garde l'Informatique ouverte sur le système solaire ;
-  // une étape du tutoriel qui décrit l'ordinateur ou les missions ouvre ce plateau
+  // une étape du tutoriel qui décrit l'ordinateur ou les missions ouvre ce plateau, une fois le choix en cours terminé
+  // (Télescope Lovell : son scan, carte de la rangée puis secteur, se fait sur le système solaire avant le carré)
   const tutorialTarget = tutorial.active && !tutorial.finished ? tutorial.step?.target : undefined;
-  const tutorialSheet: MobileSheet | null = tutorialTarget === 'computer' || tutorialTarget === 'missions' ? tutorialTarget : null;
+  const tutorialSheet: MobileSheet | null = (tutorialTarget === 'computer' || tutorialTarget === 'missions') && (interactionState.type === 'IDLE' || tutorial.duringChoice)
+    ? tutorialTarget : null;
   const mobileSheetForced = interactionState.type === 'SELECTING_COMPUTER_SLOT' || interactionState.type === 'ANALYZING' || tutorialSheet !== null;
   const mobileSheet: MobileSheet | null = interactionState.type === 'SELECTING_COMPUTER_SLOT' || interactionState.type === 'ANALYZING'
     ? 'computer' : tutorialSheet ?? mobileSheetChoice;
@@ -1341,7 +1343,7 @@ export const BoardUI: React.FC = () => {
             onSpeciesCardClick={h.handleSpeciesCardClick}
             setActiveTooltip={setActiveTooltip}
             onOpenDocumentation={h.openDocumentationAt}
-            forceOpen={interactionState.type === 'ACQUIRING_ALIEN_CARD' && game.species.find(s => s.id === interactionState.speciesId)?.name === game.board.alienBoards[0].speciesId}
+            forceOpen={!isMobile && interactionState.type === 'ACQUIRING_ALIEN_CARD' && game.species.find(s => s.id === interactionState.speciesId)?.name === game.board.alienBoards[0].speciesId}
           />
 
           {/* Plateau Alien en bas à droite */}
@@ -1353,7 +1355,7 @@ export const BoardUI: React.FC = () => {
             onSpeciesCardClick={h.handleSpeciesCardClick}
             setActiveTooltip={setActiveTooltip}
             onOpenDocumentation={h.openDocumentationAt}
-            forceOpen={interactionState.type === 'ACQUIRING_ALIEN_CARD' && game.species.find(s => s.id === interactionState.speciesId)?.name === game.board.alienBoards[1].speciesId}
+            forceOpen={!isMobile && interactionState.type === 'ACQUIRING_ALIEN_CARD' && game.species.find(s => s.id === interactionState.speciesId)?.name === game.board.alienBoards[1].speciesId}
           />
 
           {/* Mobile : fenêtre du plateau Exploration, Observation, Informatique ou Missions, ouverte par l'onglet du joueur */}
