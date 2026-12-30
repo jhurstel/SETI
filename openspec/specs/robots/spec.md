@@ -73,3 +73,52 @@ Un niveau d'adversaire passif, réservé au tutoriel et absent du choix des nive
 #### Scenario: Nouvelle partie
 - **WHEN** le joueur choisit les niveaux des robots d'une nouvelle partie ou d'une salle en ligne
 - **THEN** l'adversaire passif ne figure pas parmi les niveaux proposés
+
+### Requirement: Robots et Arkhos
+Les robots SHALL jouer Arkhos par les mêmes opérations que le joueur humain : ils placent leurs traces sur le plateau du vaisseau selon leurs cadenas (sinon sur un emplacement excédentaire), décident de désactiver ou non une carte Sécurité, et utilisent leurs cartes Sécurité en main (action gratuite pour une exploration mineure, action principale pour une exploration majeure) d'après leur évaluation. La valeur qu'ils donnent à une exploration SHALL rester celle d'une récompense inconnue (le paquet est caché), sans lire les cartes du paquet.
+
+#### Scenario: Désactivation par un robot
+- **WHEN** un robot marque un emplacement excédentaire d'Arkhos et qu'il a encore la carte Sécurité de cette couleur devant lui
+- **THEN** il répond au choix de désactivation par la même opération que le joueur humain, et la partie se poursuit sans blocage
+
+#### Scenario: Pas de triche sur le paquet
+- **WHEN** un robot évalue une exploration
+- **THEN** son choix ne dépend pas de l'ordre des cartes du paquet Exploration
+
+#### Scenario: Partie complète avec Arkhos
+- **WHEN** des robots de chaque niveau jouent une partie complète de l'extension où Arkhos est en jeu
+- **THEN** la partie arrive au décompte final sans erreur ni blocage
+
+### Requirement: Robots et contenu de l'extension
+Avec l'extension, un robot SHALL choisir son agence et ses cartes Démarrage rapide, faire ses réservations, utiliser l'action gratuite et les tuiles ou jetons de son agence, les jetons Signal pendant ses actions Scanner et déchiffrer ses jetons Glyphe, par les mêmes opérations que le joueur humain, et tenir compte de ces éléments dans son évaluation. Le réglage des robots SHALL être mesuré avec et sans l'extension.
+
+#### Scenario: Choix de mise en place
+- **WHEN** un robot reçoit 2 agences et 3 cartes Démarrage rapide
+- **THEN** il en garde 1 et 2 par la même opération que le joueur humain, sans voir les choix des autres joueurs
+
+#### Scenario: Action gratuite d'agence
+- **WHEN** l'action gratuite de l'agence d'un robot est disponible et utile dans sa simulation
+- **THEN** il l'utilise pendant son tour, une fois par manche
+
+#### Scenario: Jeton Signal utile
+- **WHEN** un robot qui a un jeton Signal fait l'action Scanner et qu'un signal de plus lui ferait couvrir un secteur
+- **THEN** il peut défausser son jeton pour ce signal
+
+#### Scenario: Déchiffrement
+- **WHEN** un robot détient un jeton Glyphe dont le symbole n'est pas déchiffré et qu'un emplacement compatible est libre
+- **THEN** il peut le déchiffrer en action gratuite pendant son tour
+
+#### Scenario: Parties sans l'extension
+- **WHEN** des robots jouent une partie sans l'extension
+- **THEN** leurs décisions sont les mêmes qu'avant ce changement pour la même graine
+
+### Requirement: Robots et organites de l'Amibe
+Les robots SHALL jouer l'Amibe par les mêmes opérations que le joueur humain : ils choisissent l'organite d'un symbole Amibe de carte, et la valeur qu'ils donnent à une case de piste de l'Amibe tient compte des organites présents dans sa section au moment du choix.
+
+#### Scenario: Choix de l'organite par un robot
+- **WHEN** un robot gagne un symbole Amibe dont la section porte plusieurs organites
+- **THEN** il choisit l'un d'eux par la même opération que le joueur humain, et la partie se poursuit sans blocage
+
+#### Scenario: Partie complète avec l'Amibe
+- **WHEN** des robots de chaque niveau jouent une partie complète de l'extension où l'Amibe est en jeu
+- **THEN** la partie arrive au décompte final sans erreur ni blocage

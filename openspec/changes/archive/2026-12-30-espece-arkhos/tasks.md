@@ -46,7 +46,7 @@
 ## 9. Vérification
 
 - [x] 9.1 `npm run check`, `npm run test:coverage` (100 % des lignes du moteur), `npm run bench:ai` (empreinte inchangée sans l'extension)
-- [ ] 9.2 Relecture visuelle d'une partie de l'extension avec Arkhos (découverte, exploration, désactivation, niveaux)
+- [x] 9.2 Relecture visuelle d'une partie de l'extension avec Arkhos (découverte, exploration, désactivation, niveaux)
 
 ## Workflow follow-up
 

@@ -332,3 +332,48 @@ Les chapitres où le joueur découvre une espèce (les cinq chapitres d'espèce 
 #### Scenario: Solutions des chapitres
 - **WHEN** la solution d'un de ces chapitres est jouée de bout en bout
 - **THEN** le chapitre se termine, la découverte ayant eu lieu à la fin du tour
+
+### Requirement: Chapitre d'Arkhos
+Le tutoriel SHALL proposer un chapitre d'Arkhos, sur le modèle des chapitres d'espèce : position reproductible avec l'extension activée, deux emplacements de découverte occupés, découverte par la troisième trace posée par le joueur (avec ses explorations mineures et la distribution des cartes Sécurité), puis une trace sur un emplacement excédentaire qui désactive une carte Sécurité, puis l'action gratuite de cette carte (une exploration mineure). Les cases de niveau 1 ouvertes par ce cadenas SHALL être présentées dans le texte, sans pose demandée. Il SHALL être verrouillé tant qu'Arkhos n'a pas été découverte dans une vraie partie, et ses règles SHALL rester masquées dans la documentation jusque-là.
+
+#### Scenario: Mécanique principale pratiquée
+- **WHEN** le joueur suit les étapes du chapitre d'Arkhos
+- **THEN** il fait au moins une exploration, désactive une carte Sécurité et apprend que les cases de niveau 1 lui sont ouvertes avant la fin du chapitre
+
+#### Scenario: Chapitre verrouillé
+- **WHEN** le joueur n'a jamais découvert Arkhos dans une vraie partie
+- **THEN** le chapitre est verrouillé dans le menu et la section d'Arkhos de la documentation est masquée
+
+#### Scenario: Déblocage
+- **WHEN** Arkhos est découverte dans une vraie partie avec l'extension
+- **THEN** son chapitre est débloqué et sa section de la documentation devient lisible
+
+### Requirement: Chapitre des Glyphides
+Le tutoriel SHALL proposer un chapitre des Glyphides, sur le modèle des chapitres d'espèce : position reproductible avec l'extension activée, deux emplacements de découverte occupés, découverte par la troisième trace posée par le joueur, puis gain d'un jeton Glyphe et déchiffrement sur le plateau Traduction. Il SHALL être verrouillé tant que les Glyphides n'ont pas été découvertes dans une vraie partie, et leurs règles SHALL rester masquées dans la documentation jusque-là.
+
+#### Scenario: Mécanique principale pratiquée
+- **WHEN** le joueur suit les étapes du chapitre des Glyphides
+- **THEN** il gagne un jeton Glyphe et le déchiffre sur le plateau Traduction avant la fin du chapitre
+
+#### Scenario: Chapitre verrouillé
+- **WHEN** le joueur n'a jamais découvert les Glyphides dans une vraie partie
+- **THEN** le chapitre est verrouillé dans le menu et la section des Glyphides de la documentation est masquée
+
+#### Scenario: Déblocage
+- **WHEN** les Glyphides sont découvertes dans une vraie partie avec l'extension
+- **THEN** leur chapitre est débloqué et leur section de la documentation devient lisible
+
+### Requirement: Chapitre de l'Amibe
+Le tutoriel SHALL proposer un chapitre de l'Amibe, sur le modèle des chapitres d'espèce : position reproductible avec l'extension activée, deux emplacements de découverte occupés, découverte par la troisième trace posée par le joueur, puis une trace sur une case de l'Amibe qui rapporte les organites d'une section et les fait muter. Il SHALL être verrouillé tant que l'Amibe n'a pas été découverte dans une vraie partie, et ses règles SHALL rester masquées dans la documentation jusque-là.
+
+#### Scenario: Mécanique principale pratiquée
+- **WHEN** le joueur suit les étapes du chapitre de l'Amibe
+- **THEN** il gagne les bonus des organites d'une section en marquant une case de piste, et voit ces organites muter avant la fin du chapitre
+
+#### Scenario: Chapitre verrouillé
+- **WHEN** le joueur n'a jamais découvert l'Amibe dans une vraie partie
+- **THEN** le chapitre est verrouillé dans le menu et la section de l'Amibe de la documentation est masquée
+
+#### Scenario: Déblocage
+- **WHEN** l'Amibe est découverte dans une vraie partie avec l'extension
+- **THEN** son chapitre est débloqué et sa section de la documentation devient lisible
