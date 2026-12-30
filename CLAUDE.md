@@ -53,7 +53,7 @@ src/engine/        # Orchestration : GameEngine, GameFactory, TurnManager, Inter
 src/session/       # GameSession.dispatch (point d'entrée unique), file d'interactions, journal, salles, protocole, vues filtrées
 src/ai/            # Robots : AITurn, AIController, AIEvaluator, AIBehavior, CardValue, Determinize
 src/tutorial/      # Tutoriel (TS pur) : chapitres (dont un par espèce, speciesChapters), préparation des positions, étapes et ellipses, guidage, aides au contexte, déblocage des espèces et masquage de leurs règles (unlock, docMask) ; textes dans public/docs/tutoriel.md
-src/ui/            # React : BoardUI et plateaux mémoïsés, hooks, fenêtres
+src/ui/            # React : BoardUI (board/), plateaux mémoïsés (alien/, solar/, player/), hooks, fenêtres
 server/            # Serveur WebSocket du jeu en ligne (GameServer, RobotPool)
 test/, e2e/        # Jest (une vraie partie : createTestGame) ; Playwright
 tools/             # check-cycles, bench/ (performance des robots), spsa/ (réglage des poids), tutorial/ (graines des chapitres)

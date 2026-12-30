@@ -13,6 +13,7 @@ import { InteractionChoices } from '../src/engine/InteractionChoices';
 import { ScoreManager } from '../src/engine/ScoreManager';
 import { GameSession } from '../src/session/GameSession';
 import { CardSystem } from '../src/systems/CardSystem';
+import { probeCells } from '../src/core/missionConditions';
 import { ScanSystem } from '../src/systems/ScanSystem';
 import { TechnologySystem } from '../src/systems/TechnologySystem';
 import { createTestGame, getPlayer, mockFetchFromPublic } from './helpers/gameFixture';
@@ -481,7 +482,7 @@ describe('Cartes à choix (EXT.2, 17, 19, 20, 28, 29)', () => {
     const after = choose(state, { kind: 'PLANET', planetId: 'mars' });
     const probe = getPlayer(after, P1).probes.find(p => p.id === 'orbiter-player_0-mars')!;
     expect(probe.state).toBe(ProbeState.IN_SOLAR_SYSTEM);
-    expect(CardSystem.probeCells(after, getPlayer(after, P1)).some(cell => cell.planetId === 'mars')).toBe(true);
+    expect(probeCells(after, getPlayer(after, P1)).some(cell => cell.planetId === 'mars')).toBe(true);
     expect(after.board.planets.find(p => p.id === 'mars')!.orbiters).toHaveLength(0);
     expect(after.board.solarSystem.probes.some(p => p.id === probe.id)).toBe(true);
     expect(getPlayer(robot(state, [state.interaction!]).updatedGame, P1).probes.find(p => p.id === probe.id)!.state).toBe(ProbeState.IN_SOLAR_SYSTEM);

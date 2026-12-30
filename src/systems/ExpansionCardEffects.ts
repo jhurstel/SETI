@@ -2,7 +2,7 @@ import { Game, HistoryEntry, InteractionState, Player, Probe, ProbeState } from 
 import { cloneGame } from '../core/cloneGame';
 import { requirePlayer } from '../core/players';
 import { createRotationState, getAbsoluteSectorForProbe, getAdjacentCells, getObjectPosition } from '../core/SolarSystemPosition';
-import { CardSystem } from './CardSystem';
+import { probeCells } from '../core/missionConditions';
 import { ResourceSystem } from './ResourceSystem';
 import { ScanSystem } from './ScanSystem';
 
@@ -45,10 +45,10 @@ export function keepCardCondition(game: Game, player: Player, condition: string 
     const solar = game.board.solarSystem;
     const earth = getObjectPosition('earth', solar.rotationAngleLevel1, solar.rotationAngleLevel2, solar.rotationAngleLevel3, solar.extraCelestialObjects)!;
     const adjacent = getAdjacentCells(earth.disk, earth.absoluteSector);
-    return CardSystem.probeCells(game, player).some(cell => adjacent.some(adj => adj.disk === cell.disk && adj.sector === cell.sector));
+    return probeCells(game, player).some(cell => adjacent.some(adj => adj.disk === cell.disk && adj.sector === cell.sector));
   }
   if (condition === 'opponent_probe_on_earth') {
-    return game.players.some(other => other.id !== player.id && CardSystem.probeCells(game, other).some(cell => cell.planetId === 'earth'));
+    return game.players.some(other => other.id !== player.id && probeCells(game, other).some(cell => cell.planetId === 'earth'));
   }
   return false;
 }

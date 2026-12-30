@@ -1,5 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import './ui/gameStyles';
 import { BoardUI } from './ui/BoardUI';
 import './ui/styles.css';
 import './ui/styles/components.css';

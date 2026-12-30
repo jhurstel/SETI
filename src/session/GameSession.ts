@@ -236,6 +236,7 @@ export class GameSession {
   /**
    * Termine le tour d'un robot en erreur : il passe comme un robot qui n'a plus rien à jouer ; si la passe échoue
    * aussi (ou n'est plus permise, action principale faite), on va au joueur suivant sans appliquer d'autre règle.
+   * Pendant la mise en place, il est seulement sauté : passer lui ferait perdre la première manche.
    */
   static forceRobotTurn(game: Game): DispatchResult {
     const attempt = (run: (outcome: Outcome) => Game): DispatchResult => {
@@ -248,6 +249,7 @@ export class GameSession {
         return { game, entries: [], notifications: [], error: errorText(error) };
       }
     };
+    if (game.phase === GamePhase.SETUP) return attempt(outcome => this.skipRobotTurn(game, outcome));
     const robot = game.players[game.currentPlayerIndex];
     const passed = attempt(outcome => {
       const decision = AIBehavior.createPassDecision(robot);

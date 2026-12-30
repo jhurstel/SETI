@@ -63,12 +63,18 @@ describe('robot en erreur : son tour se termine, la partie continue', () => {
     expect(res.game.currentPlayerIndex).not.toBe(1);
   });
 
-  test('mise en place : le robot est sauté', () => {
+  test('mise en place : le robot est sauté, sans passer pour la première manche', () => {
     game.phase = GamePhase.SETUP;
     game.firstPlayerIndex = 1;
+    const before = structuredClone(game);
     const res = GameSession.applyRobotStep(game, { kind: 'FAILED' });
     expect(res.error).toBeUndefined();
     expect(res.game.currentPlayerIndex).not.toBe(1);
+    expect(res.game.phase).toBe(GamePhase.SETUP);
+    expect(getPlayer(res.game, ROBOT).hasPassed).toBe(false);
+    expect(getPlayer(res.game, ROBOT).cards).toHaveLength(getPlayer(game, ROBOT).cards.length);
+    expect(res.entries).toEqual([]);
+    expect(game).toEqual(before);
   });
 
   test('rien ne marche : l\'erreur est rendue et la partie inchangée', () => {

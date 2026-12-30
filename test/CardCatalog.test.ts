@@ -2,6 +2,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { DataLoader } from '../src/core/DataLoader';
 import { CardSystem } from '../src/systems/CardSystem';
+import { boardsWithAllTraceColors } from '../src/core/missionConditions';
+import { parsePassiveEffects } from '../src/core/passiveEffects';
 import { ProbeSystem } from '../src/systems/ProbeSystem';
 import { AIController } from '../src/ai/AIController';
 import { InteractionResolver } from '../src/engine/InteractionResolver';
@@ -51,7 +53,7 @@ describe('Catalogue des cartes', () => {
   test('chaque élément des colonnes Gain et Contrainte est lu, et chaque effet est traité par le moteur', () => {
     const loader = DataLoader as unknown as Record<string, (s: string) => unknown>;
     const engineSrc = sourceFiles(path.join(ROOT, 'src'))
-      .filter(f => /\.(ts|tsx)$/.test(f) && !f.endsWith('DataLoader.ts') && !f.endsWith('types.ts'))
+      .filter(f => /\.(ts|tsx)$/.test(f) && !f.endsWith('DataLoader.ts') && !f.endsWith('passiveEffects.ts') && !f.endsWith('types.ts'))
       .map(f => fs.readFileSync(f, 'utf-8')).join('\n');
     const problems: string[] = [];
 
@@ -65,12 +67,12 @@ describe('Catalogue des cartes', () => {
         });
         contrainte.split('+').map(p => p.trim()).filter(Boolean).forEach(token => {
           const effects = [
-            ...(loader.parsePassiveEffects.call(DataLoader, token) as { type: string }[]),
+            ...parsePassiveEffects(token),
             ...(loader.parsePermanentEffects.call(DataLoader, token) as { type: string }[]),
           ];
           if (effects.length === 0 && loader.parseDanger.call(DataLoader, token) === undefined) problems.push(`${id} : contrainte non lue « ${token} »`);
-          // Un type est traité s'il est nommé dans le moteur, ou construit par un gabarit (`GAIN_ON_VISIT_${…}`)
-          const handled = (type: string) => engineSrc.includes(`'${type}'`) || engineSrc.includes(`\`${type.replace(/_[A-Z0-9]+$/, '_${')}`);
+          // Un type est traité s'il est nommé dans le moteur (texte, ou clé d'une table), ou construit par un gabarit (`GAIN_ON_VISIT_${…}`)
+          const handled = (type: string) => engineSrc.includes(`'${type}'`) || engineSrc.includes(` ${type}: `) || engineSrc.includes(`\`${type.replace(/_[A-Z0-9]+$/, '_${')}`);
           effects
             .filter(e => e.type !== 'END_CONDITION')
             .filter(e => !handled(e.type))
@@ -340,7 +342,7 @@ describe('Règles complétées', () => {
   test('carte 102 : la trace de vie gagnée va sur une espèce où le joueur a les 3 couleurs', async () => {
     const game = await createTestGame(['A', 'B']);
     boardOf(game, AlienBoardType.MASCAMITES, [LifeTraceType.RED, LifeTraceType.YELLOW, LifeTraceType.BLUE]);
-    expect(CardSystem.boardsWithAllTraceColors(game, P1)).toEqual([0]);
+    expect(boardsWithAllTraceColors(game, P1)).toEqual([0]);
     const interactions = CardSystem.missionRewardInteractions(game, P1, 'GAIN_IF_3_LIFETRACES:different:lifetrace:1', [{ type: 'PLACING_LIFE_TRACE', color: LifeTraceType.ANY }]);
     expect(interactions).toEqual([{ type: 'PLACING_LIFE_TRACE', color: LifeTraceType.ANY, boardIndices: [0] }]);
   });

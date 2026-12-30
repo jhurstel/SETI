@@ -945,3 +945,19 @@ box-shadow: 0 0 15px rgba(74, 158, 255, 0.5);
   .seti-choice-modal-title { font-size: 1.1rem; }
   .seti-choice-modal-subtitle { font-size: 0.82rem; }
 }
+
+/* Écran de jeu en cours de téléchargement : le message n'apparaît que si l'attente dure */
+.seti-game-loading {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  color: #cfd8e6;
+  animation: seti-game-loading-in 0.2s 0.4s both;
+}
+
+@keyframes seti-game-loading-in {
+  from { opacity: 0; }
+}

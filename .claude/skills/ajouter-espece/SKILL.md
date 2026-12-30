@@ -9,7 +9,7 @@ Référence : les Glyphides (`src/core/glyphs.ts`, `SpeciesSystem.setupGlyphides
 
 ## 1. Modèle (core, pur)
 
-- `AlienBoardType.<ESPECE>` (`src/core/model/enums.ts`) ; le compilateur réclame alors une entrée dans `SPECIES_DOC` (tutoriel), `SPECIES_DOC_SECTIONS` (`AlienBoardUI`) et `SPECIES_SYMBOLS` (`SymbolGlossary`).
+- `AlienBoardType.<ESPECE>` (`src/core/model/enums.ts`) ; le compilateur réclame alors une entrée dans `SPECIES_DOC` (tutoriel), `SPECIES_DOC_SECTIONS` (`alien/SpeciesHeader`) et `SPECIES_SYMBOLS` (`SymbolGlossary`).
 - Espèce de l'extension : l'ajouter à `EXPANSION_SPECIES` (`src/engine/Board.ts`), **jamais** à `BASE_SPECIES` (même graine, même partie sans l'option ; l'empreinte de `npm run bench:ai` doit rester celle de `main`). Ne la créer dans `GameFactory.createSpecies` qu'avec l'option.
 - État propre : un champ de `Species` (comme `glyphs?: GlyphState`) et, pour le joueur, un champ de `Player` (comme `glyphs`) ; nouveaux symboles en enum aux libellés français du CSV (`GlyphSymbol`). Règles pures (séries, décompte, emplacement ouvert, refus motivés) dans un module `src/core/<espece>.ts`.
 - Gains propres aux cartes : un champ de `Bonus` (`glyph`), un pour les emplacements de piste (`glyphToken`).
@@ -45,7 +45,7 @@ Aucune règle dans un handler : une commande. Les points ci-dessous sont les ret
   - Secteur (`SectorDetails`) : dans le coin droit du secteur (fin du nom dans le sens de lecture), par-dessus la piste ; pas mêlé aux symboles du prochain gain de couverture.
   - Planète : dans **sa case du système solaire** (pas sur le panneau Planètes). Une planète d'un disque rotatif : position calculée dans le repère du disque et **contre-rotation** du jeton (`rotationAngle1/2/3`, Oumuamua +60°), sinon il tourne et se renverse. Dans la fenêtre de la planète (système solaire et panneau Planètes : `PlanetGlyphToken`), en grand dans le coin haut droit **du corps** de la fenêtre, pas de l'en-tête (l'en-tête du système solaire a une ligne de plus).
   - Tuile de technologie : coin bas droit, assez grand, avec sa propre infobulle (elle remplace celle de la tuile au survol), et ajouté aux « Gains immédiats » de `TechTooltip`.
-- Une infobulle où la souris peut entrer, ouverte depuis un panneau repliable (plateau Alien), doit **garder le panneau ouvert** : `setIsPinnedTooltipOpen` d'`AlienBoardUI` (voir le plateau Traduction et `pinningTooltip` des cartes de la rangée Alien).
+- Une infobulle où la souris peut entrer, ouverte depuis un panneau repliable (plateau Alien), doit **garder le panneau ouvert** : `usePinnedTooltip` (`ui/alien/`, voir le plateau Traduction et `setCardTooltip` des cartes de la rangée Alien).
 
 ### Plateau de l'espèce (`AlienBoardUI`)
 

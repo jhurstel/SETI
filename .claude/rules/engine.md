@@ -15,7 +15,9 @@ paths:
 src/core/                    # Modèle, sans aucune dépendance vers les règles (vérifié par npm run check:cycles)
 │   ├── types.ts             # Point d'entrée du modèle : réexporte core/model/* (importer depuis core/types)
 │   ├── model/               # Modèle par domaine : enums, constants, board, cards, species, player, game, interactions (InteractionState, getInteractionLabel), ai
-│   ├── DataLoader.ts        # fetch + parsing CSV des cartes, mini-DSL d'effets (colonne Contrainte)
+│   ├── DataLoader.ts        # fetch + parsing CSV des cartes, mini-DSL d'effets (colonne Gain)
+│   ├── passiveEffects.ts    # Colonne Contrainte : table PASSIVE_READERS (code → lecteur de l'effet), parsePassiveEffects
+│   ├── missionConditions.ts # Conditions de mission GAIN_IF_… qui se lisent dans la partie seule (table MISSION_CONDITIONS) ; celles qui demandent les systèmes : RULE_CONDITIONS de CardSystem
 │   ├── SolarSystemPosition.ts # Géométrie pure : disques A–E × secteurs 1–8, 3 anneaux rotatifs, positions, adjacence
 │   ├── historyKind.ts       # Nature d'une ligne d'historique (historyKind, isSeparator)
 │   ├── hand.ts              # Main d'un joueur (handCards, isExertienCard)
@@ -37,7 +39,7 @@ src/systems/                 # Règles métier, classes à méthodes statiques
 │   ├── ProbeSystem.ts       # Lancer / déplacer / orbite / atterrir, visites, missions, repositionnement après rotation
 │   ├── CardSystem.ts        # Pioche, réserve, jouer une carte (effets), défausse, rangée, buffs GAIN_ON_PLAY/DISCARD
 │   ├── ScanSystem.ts        # Signaux, couverture de secteur, majorités
-│   ├── ResourceSystem.ts    # Ressources, échanges, achat, processBonuses(), formatBonus/formatResource
+│   ├── ResourceSystem.ts    # Ressources, échanges, achat, processBonuses() (étapes dans l'ordre : BONUS_STEPS), formatBonus/formatResource
 │   ├── ComputerSystem.ts    # Ordinateur de données du joueur
 │   ├── TechnologySystem.ts  # Recherche/acquisition de technologies
 │   ├── RotationSystem.ts    # performRotation : rotation du système solaire (sondes entraînées, anomalies activées)

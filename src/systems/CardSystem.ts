@@ -3,8 +3,7 @@ import { GLYPH_SYMBOLS, parseGlyphSymbol } from '../core/glyphs';
 import { parseAmoebaColor } from '../core/amoeba';
 import { effectNumber, effectString, effectAmount } from '../core/cardEffects';
 import { cloneGame } from '../core/cloneGame';
-import { Game, Card, ProbeState, FreeActionType, Bonus, GAME_CONSTANTS, RevenueType, CardType, Mission, HistoryEntry, InteractionState, LifeTraceType, Player, CardEffect, SectorType, TechnologyCategory, CostType, AlienBoardType, LifeTraceLocation, RuleCheck } from '../core/types';
-import { createRotationState, getCell, getAdjacentCells, getObjectPosition, getAbsoluteSectorForProbe, calculateReachableCells } from '../core/SolarSystemPosition';
+import { Game, Card, ProbeState, FreeActionType, Bonus, GAME_CONSTANTS, RevenueType, CardType, Mission, HistoryEntry, InteractionState, LifeTraceType, Player, CardEffect, SectorType, TechnologyCategory, CostType, AlienBoardType, RuleCheck } from '../core/types';
 import { ResourceSystem } from './ResourceSystem';
 import { ProbeSystem } from './ProbeSystem';
 import { ScanSystem } from './ScanSystem';
@@ -15,15 +14,16 @@ import { addImmediateEffects, applyPassiveEffect, lifeTraceColor, PlayCardContex
 import { privateText } from '../core/historyText';
 import { requirePlayer } from '../core/players';
 import { REVENUE_GAINS } from '../core/agencyRules';
+import { boardsWithAllTraceColors, hasAllTraceColors, MISSION_CONDITIONS, MissionCondition, MissionQuery } from '../core/missionConditions';
 
 /** Télescopes spatiaux (un déplacement, puis un signal depuis une sonde) et Grands Observatoires (un signal par sonde) */
 const CARDS_WITH_ORDERED_GAINS = ['27', '28', '29', '30'];
 
-/** Missions déclenchées en jouant une carte, selon son coût */
 /** Orbiteurs ou atterrisseurs demandés par la mission « total » (carte 132, Navette Spatiale) */
 const ORBITERS_OR_LANDERS_TOTAL = 5;
 
-const PLAY_COST_TRIGGERS:Record<number, string> = { 1: 'GAIN_ON_PLAY_1_CREDIT', 2: 'GAIN_ON_PLAY_2_CREDITS', 3: 'GAIN_ON_PLAY_3_CREDITS' };
+/** Missions déclenchées en jouant une carte, selon son coût */
+const PLAY_COST_TRIGGERS: Record<number, string> = { 1: 'GAIN_ON_PLAY_1_CREDIT', 2: 'GAIN_ON_PLAY_2_CREDITS', 3: 'GAIN_ON_PLAY_3_CREDITS' };
 
 /** Actions gratuites des cartes défaussées : ce qu'il faut pour en profiter et ce qu'elles rapportent */
 const FREE_ACTION_DISCARDS: Partial<Record<FreeActionType, { needs: 'probe' | 'data' | 'media' | 'none', gain: string, bonus: Bonus }>> = {
@@ -535,16 +535,6 @@ export class CardSystem {
         }
     }
 
-    /** Plateaux Alien où le joueur a marqué une trace de chaque couleur */
-    static boardsWithAllTraceColors(game: Game, playerId: string): number[] {
-        return game.board.alienBoards
-            .map((board, index) => {
-                const colors = new Set(board.lifeTraces.filter(t => t.playerId === playerId).map(t => t.type));
-                return [LifeTraceType.RED, LifeTraceType.YELLOW, LifeTraceType.BLUE].every(c => colors.has(c)) ? index : -1;
-            })
-            .filter(index => index !== -1);
-    }
-
     /**
      * Récompenses d'une mission qui ne sont pas des ressources (interactions à résoudre) :
      * « specimen:n » (ET.8 à ET.10 : récompense d'un jeton Mascamite de Jupiter ou Saturne) et trace de vie limitée à
@@ -559,7 +549,7 @@ export class CardSystem {
             for (let i = 0; i < times; i++) result.push({ type: 'CONSULTING_SPECIMEN', anyPlanet: true, sequenceId });
         }
         if (parts[0] === 'GAIN_IF_3_LIFETRACES' && parts[1] === 'different') {
-            const boardIndices = this.boardsWithAllTraceColors(game, playerId);
+            const boardIndices = boardsWithAllTraceColors(game, playerId);
             return result.map(i => i.type === 'PLACING_LIFE_TRACE' ? { ...i, boardIndices } : i);
         }
         return result;
@@ -938,309 +928,53 @@ export class CardSystem {
         return rewards;
     }
 
-    /** Cases du système solaire où sont les sondes du joueur (dans l'espace, pas en orbite ni posées) */
-    static probeCells(game: Game, player: Player): { disk: string; sector: number; planetId?: string; hasAsteroid?: boolean; hasComet?: boolean }[] {
-        const solar = game.board.solarSystem;
-        const rotationState = createRotationState(solar.rotationAngleLevel1, solar.rotationAngleLevel2, solar.rotationAngleLevel3);
-        return player.probes.flatMap(p => {
-            if (p.state !== ProbeState.IN_SOLAR_SYSTEM || !p.solarPosition) return [];
-            const absSector = getAbsoluteSectorForProbe(p.solarPosition, rotationState);
-            const cell = getCell(p.solarPosition.disk, absSector, rotationState, solar.extraCelestialObjects);
-            return [{ disk: p.solarPosition.disk, sector: absSector, planetId: cell?.planetId, hasAsteroid: cell?.hasAsteroid, hasComet: cell?.hasComet }];
-        });
-    }
-
-    /** Données posées dans l'ordinateur du joueur */
-    static computerData(player: Player): number {
-        return Object.values(player.dataComputer.slots).filter(slot => slot.filled).length;
-    }
-
+    /**
+     * Récompense d'une mission si sa condition (GAIN_IF_…) est remplie, sinon null ; `skipConditionCheck` : condition déjà
+     * constatée (cercle déclenché), la récompense est rendue telle quelle
+     */
     private static checkMissionCondition(game: Game, playerId: string, conditionType: string, target: string | undefined, rewards: Bonus, parts: string[], skipConditionCheck: boolean): Bonus | null {
-
-        // Vérification des conditions
-        if (conditionType === 'GAIN_IF_ORBITER_OR_LANDER') {
-            const targets = (target || '').split('&');
-
-            // Si on saute la vérification (car l'événement a déjà été validé par le système)
-            if (skipConditionCheck) return rewards;
-
-            // « total » (carte 132) : 5 orbiteurs ou atterrisseurs en tout, lunes comprises
-            if (target === 'total') {
-                const placed = requirePlayer(game, playerId).probes.filter(p => p.state === ProbeState.IN_ORBIT || p.state === ProbeState.LANDED).length;
-                return placed >= ORBITERS_OR_LANDERS_TOTAL ? rewards : null;
-            }
-
-            const hasPresence = targets.every(t => ProbeSystem.hasPresenceOnPlanet(game, playerId, t));
-            if (hasPresence) return rewards;
-        }
-
-        const player = requirePlayer(game, playerId);
-
-        // Si on saute la vérification, on retourne les récompenses directement
-        // Cela s'applique aux missions GAIN_ON_... qui ont été marquées comme fulfillable
         if (skipConditionCheck) return rewards;
-
-        if (conditionType === 'GAIN_IF_3_LANDERS') {
-            const mainPlanets = ['mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'];
-            const landerCount = player.probes.filter(p => p.state === ProbeState.LANDED && p.planetId && mainPlanets.includes(p.planetId)).length;
-            if (landerCount >= 3) return rewards;
-        }
-
-        if (conditionType === 'GAIN_IF_2_ORBITERS') {
-            const orbiterCount = player.probes.filter(p => p.state === ProbeState.IN_ORBIT).length;
-            if (orbiterCount >= 2) return rewards;
-        }
-
-        if (conditionType === 'GAIN_IF_COVERED') {
-            if (target === 'same') {
-                const doubleCovered = game.board.sectors.some(s => s.coveredBy.filter(id => id === playerId).length >= 2);
-                if (doubleCovered) return rewards;
-            } else {
-                let required = 1;
-                let color: SectorType | undefined;
-                if (target === 'red') { color = SectorType.RED; required = 2; }
-                else if (target === 'blue') { color = SectorType.BLUE; required = 2; }
-                else if (target === 'yellow') { color = SectorType.YELLOW; required = 2; }
-                else if (target === 'black') { color = SectorType.BLACK; required = 1; }
-                else if (target === 'any3') {
-                    // EXT.9 : 3 couvertures du joueur, tous secteurs confondus
-                    const covers = game.board.sectors.reduce((n, s) => n + s.coveredBy.filter(id => id === playerId).length, 0);
-                    if (covers >= 3) return rewards;
-                }
-
-                if (color) {
-                    let count = 0;
-                    game.board.sectors.forEach(s => {
-                        if (s.color === color) {
-                            count += s.coveredBy.filter(id => id === playerId).length;
-                        }
-                    });
-                    if (count >= required) return rewards;
-                }
-            }
-        }
-
-        if (conditionType === 'GAIN_IF_4_SIGNALS') {
-            const sectorsWithSignal = game.board.sectors.filter(s => s.signals.some(sig => sig.markedBy === playerId)).length;
-            if (sectorsWithSignal >= 4) return rewards;
-        }
-
-        if (conditionType === 'GAIN_IF_8_MEDIA') {
-            if (player.mediaCoverage >= 8) return rewards;
-        }
-
-        if (conditionType === 'GAIN_IF_50_PV') {
-            if (player.score >= 50) return rewards;
-        }
-
-        if (conditionType === 'GAIN_IF_LIFETRACE_BOTH_SPECIES') {
-            let type: LifeTraceType | undefined;
-            if (target === 'red') type = LifeTraceType.RED;
-            else if (target === 'blue') type = LifeTraceType.BLUE;
-            else if (target === 'yellow') type = LifeTraceType.YELLOW;
-
-            if (type) {
-                const hasOnBoard0 = game.board.alienBoards[0].lifeTraces.some(t => t.type === type && t.playerId === playerId);
-                const hasOnBoard1 = game.board.alienBoards[1].lifeTraces.some(t => t.type === type && t.playerId === playerId);
-                if (hasOnBoard0 && hasOnBoard1) return rewards;
-            }
-        }
-
-        if (conditionType === 'GAIN_IF_3_LIFETRACES') {
-            if (target === 'different') {
-                // Carte 102 : 3 traces de couleurs différentes pour une même espèce
-                if (this.boardsWithAllTraceColors(game, playerId).length > 0) return rewards;
-            } else {
-                let type: LifeTraceType | undefined;
-                if (target === 'red') type = LifeTraceType.RED;
-                else if (target === 'blue') type = LifeTraceType.BLUE;
-                else if (target === 'yellow') type = LifeTraceType.YELLOW;
-
-                if (type) {
-                    const count = player.lifeTraces.filter(t => t.type === type).length;
-                    if (count >= 3) return rewards;
-                }
-            }
-        }
-
-        if (conditionType === 'GAIN_IF_2_LIFETRACES') {
-            // ET.8 à ET.10 (cartes Mascamites) : 2 traces de la couleur « pour cette espèce »
-            const type = lifeTraceColor(target);
-            const count = SpeciesSystem.playerTracesForSpecies(game, playerId, AlienBoardType.MASCAMITES).filter(t => t.type === type).length;
-            if (count >= 2) return rewards;
-        }
-
-        if (conditionType === 'GAIN_IF_PROBE_IN_DEEP_SPACE') {
-            const rotationState = createRotationState(
-                game.board.solarSystem.rotationAngleLevel1,
-                game.board.solarSystem.rotationAngleLevel2,
-                game.board.solarSystem.rotationAngleLevel3
-            );
-            const earthPos = getObjectPosition('earth', rotationState.level1Angle, rotationState.level2Angle, rotationState.level3Angle, game.board.solarSystem.extraCelestialObjects);
-            if (earthPos) {
-                const reachable = calculateReachableCells(earthPos.disk, earthPos.absoluteSector, 100, rotationState, true);
-                const hasDeepProbe = player.probes.some(p => {
-                    if (p.state !== ProbeState.IN_SOLAR_SYSTEM || !p.solarPosition) return false;
-                    const absSector = getAbsoluteSectorForProbe(p.solarPosition, rotationState);
-                    const key = `${p.solarPosition.disk}${absSector}`;
-                    const dist = reachable.get(key)?.movements;
-                    return dist !== undefined && dist >= 5;
-                });
-                if (hasDeepProbe) return rewards;
-            }
-        }
-
-        if (conditionType === 'GAIN_IF_PROBE_ON_COMET') {
-            const rotationState = createRotationState(
-                game.board.solarSystem.rotationAngleLevel1,
-                game.board.solarSystem.rotationAngleLevel2,
-                game.board.solarSystem.rotationAngleLevel3
-            );
-            const hasProbeOnComet = player.probes.some(p => {
-                if (p.state !== ProbeState.IN_SOLAR_SYSTEM || !p.solarPosition) return false;
-                const absSector = getAbsoluteSectorForProbe(p.solarPosition, rotationState);
-                const cell = getCell(p.solarPosition.disk, absSector, rotationState, game.board.solarSystem.extraCelestialObjects);
-                return cell?.hasComet;
-            });
-            if (hasProbeOnComet) return rewards;
-        }
-
-        if (conditionType === 'GAIN_IF_PROBE_ON_ASTEROID') {
-            const rotationState = createRotationState(
-                game.board.solarSystem.rotationAngleLevel1,
-                game.board.solarSystem.rotationAngleLevel2,
-                game.board.solarSystem.rotationAngleLevel3
-            );
-            const earthPos = getObjectPosition('earth', rotationState.level1Angle, rotationState.level2Angle, rotationState.level3Angle, game.board.solarSystem.extraCelestialObjects);
-            if (earthPos) {
-                const adjacentCells = getAdjacentCells(earthPos.disk, earthPos.absoluteSector);
-                const hasProbe = player.probes.some(p => {
-                    if (p.state !== ProbeState.IN_SOLAR_SYSTEM || !p.solarPosition) return false;
-                    const absSector = getAbsoluteSectorForProbe(p.solarPosition, rotationState);
-                    const cell = getCell(p.solarPosition.disk, absSector, rotationState, game.board.solarSystem.extraCelestialObjects);
-                    if (!cell?.hasAsteroid) return false;
-
-                    // Check adjacency to Earth
-                    return adjacentCells.some(adj => adj.disk === p.solarPosition!.disk && adj.sector === absSector);
-                });
-                if (hasProbe) return rewards;
-            }
-        }
-
-        // --- Conditions des cartes de l'extension ---
-
-        if (conditionType === 'GAIN_IF_PROBES_ON_PLANETS') {
-            // EXT.7 : des sondes dans l'espace sur <cible> planètes différentes, Terre exclue
-            const planets = new Set(this.probeCells(game, player).map(cell => cell.planetId).filter(id => id && id !== 'earth'));
-            if (planets.size >= Number(target)) return rewards;
-        }
-
-        if (conditionType === 'GAIN_IF_PROBE_ON_ANY_ASTEROID') {
-            // EXT.11 : une sonde sur un champ d'astéroïdes, où qu'il soit
-            if (this.probeCells(game, player).some(cell => cell.hasAsteroid)) return rewards;
-        }
-
-        if (conditionType === 'GAIN_IF_ZERO') {
-            // EXT.16 (media), EXT.28 (credits&energy&hand) : chaque ressource citée à zéro
-            const amounts: Record<string, number> = {
-                media: player.mediaCoverage, credits: player.credits, energy: player.energy, hand: this.getHandCards(player).length,
-            };
-            if ((target || '').split('&').every(key => amounts[key] === 0)) return rewards;
-        }
-
-        if (conditionType === 'GAIN_IF_DATA_TOTAL') {
-            // EXT.35 : données de la réserve et de l'ordinateur
-            if (player.data + this.computerData(player) >= Number(target)) return rewards;
-        }
-
-        if (conditionType === 'GAIN_IF_SIGNAL_COLORS') {
-            // EXT.41 : un signal du joueur dans un secteur jaune, un rouge, un bleu et un noir
-            const colors = new Set(game.board.sectors.filter(s => s.signals.some(sig => sig.markedBy === playerId)).map(s => s.color));
-            if ([SectorType.YELLOW, SectorType.RED, SectorType.BLUE, SectorType.BLACK].every(c => colors.has(c))) return rewards;
-        }
-
-        if (conditionType === 'GAIN_IF_EVERY_SECTOR') {
-            // EXT.42 : dans chaque secteur, un signal du joueur ou une couverture par le joueur
-            if (game.board.sectors.every(s => s.coveredBy.includes(playerId) || s.signals.some(sig => sig.markedBy === playerId))) return rewards;
-        }
-
-        if (conditionType === 'GAIN_IF_EMPTY_HAND') {
-            if (this.getHandCards(player).length === 0) return rewards;
-        }
-
-        if (conditionType === 'GAIN_IF_ORBITER_AND_LANDER') {
-            // Vérifier si une planète a à la fois un orbiteur et un atterrisseur du joueur
-            const hasBoth = game.board.planets.some(p => {
-                const hasOrbiter = p.orbiters.some(o => o.ownerId === playerId);
-                const hasLander = p.landers.some(l => l.ownerId === playerId);
-                return hasOrbiter && hasLander;
-            });
-            if (hasBoth) return rewards;
-        }
-
-        if (conditionType === 'GAIN_IF_3_TECH_OBS') {
-            const obsTechCount = player.technologies.filter(t => t.type === TechnologyCategory.OBSERVATION).length;
-            if (obsTechCount >= 3) return rewards;
-        }
-
-        if (conditionType === 'GAIN_IF_LANDER') {
-            // ET.22 : un atterrisseur du joueur sur la planète (Oumuamua compris)
-            const planet = target === 'oumuamua'
-                ? game.species.find(s => s.name === AlienBoardType.OUMUAMUA)?.planet
-                : game.board.planets.find(p => p.id === target);
-            if (planet?.landers.some(l => l.ownerId === playerId)) return rewards;
-        }
-
-        if (conditionType === 'GAIN_IF_SIGNAL') {
-            // ET.27 : au moins un signal du joueur marqué dans ce secteur (ex: Oumuamua)
-            const sector = target ? ScanSystem.getSectorById(game, target) : undefined;
-            if (sector?.signals.some(s => s.marked && s.markedBy === playerId)) return rewards;
-        }
-
-        if (conditionType === 'GAIN_IF_3_TOKEN') {
-            // ET.23 : au moins 3 Tokens (la récompense en dépense 2)
-            if ((player.tokens || 0) >= 3) return rewards;
-        }
-
-        if (conditionType === 'GAIN_IF_PAY_FOR_LIFETRACE') {
-            // ET.21 : une trace de vie Oumuamua posée sur un emplacement payé en Tokens
-            const board = game.board.alienBoards.find(b => b.speciesId === AlienBoardType.OUMUAMUA);
-            const species = game.species.find(s => s.name === AlienBoardType.OUMUAMUA);
-            const paid = board && species && board.lifeTraces.some(t => {
-                if (t.playerId !== playerId || t.location !== LifeTraceLocation.SPECIES || t.slotIndex === undefined) return false;
-                const slots = t.type === LifeTraceType.RED ? species.fixedSlots.redlifetrace : t.type === LifeTraceType.YELLOW ? species.fixedSlots.yellowlifetrace : species.fixedSlots.bluelifetrace;
-                return (slots[t.slotIndex]?.token ?? 0) < 0;
-            });
-            if (paid) return rewards;
-        }
-
-        if (conditionType === 'GAIN_IF_LIFETRACES_ALL_COLORS') {
-            // ET.30 : une trace de chaque couleur pour cette espèce
-            const board = game.board.alienBoards.find(b => b.speciesId.toLowerCase() === target);
-            const colors = new Set(board?.lifeTraces.filter(t => t.playerId === playerId).map(t => t.type));
-            if ([LifeTraceType.RED, LifeTraceType.YELLOW, LifeTraceType.BLUE].every(c => colors.has(c))) {
-                // ET.69 : PV par case vide des pistes de l'espèce (hors emplacements Découverte), comptés maintenant
-                if (!rewards.emptySlotPv || !board) return rewards;
-                const boardIndex = game.board.alienBoards.indexOf(board);
-                const empty = [LifeTraceType.RED, LifeTraceType.YELLOW, LifeTraceType.BLUE]
-                    .reduce((n, color) => n + SpeciesSystem.freeSpeciesSlotIndices(game, boardIndex, color).length, 0);
-                const { emptySlotPv, ...rest } = rewards;
-                return { ...rest, pv: (rest.pv ?? 0) + empty * emptySlotPv };
-            }
-        }
-
-        if (conditionType === 'GAIN_IF_SPECIMEN') {
-            // Une capsule du joueur est sur la destination (Terre ou Mars) : récompense de la mission
-            // plus celle du spécimen (« specimen:2 » : deux fois, carte Prélèvement de Reproducteurs)
-            const capsule = target ? ProbeSystem.findCapsuleOnPlanet(game, playerId, target) : undefined;
-            if (capsule?.specimen) {
-                const specimenIndex = parts.indexOf('specimen');
-                const times = specimenIndex !== -1 ? parseInt(parts[specimenIndex + 1], 10) || 1 : 1;
-                for (let i = 0; i < times; i++) ResourceSystem.accumulateBonus(capsule.specimen.bonus, rewards);
-                return rewards;
-            }
-        }
-
-        return null;
+        const query: MissionQuery = { game, player: requirePlayer(game, playerId), target };
+        if (!(MISSION_CONDITIONS[conditionType] ?? RULE_CONDITIONS[conditionType])?.(query)) return null;
+        return CONDITION_REWARDS[conditionType]?.(query, rewards, parts) ?? rewards;
     }
 }
+
+/** Conditions de mission qui demandent les systèmes de règles (les autres : core/missionConditions) */
+const RULE_CONDITIONS: Record<string, MissionCondition> = {
+    // Orbiteur ou atterrisseur sur chaque planète citée ; « total » (carte 132) : 5 en tout, lunes comprises
+    GAIN_IF_ORBITER_OR_LANDER: ({ game, player, target = '' }) => target === 'total'
+        ? player.probes.filter(p => p.state === ProbeState.IN_ORBIT || p.state === ProbeState.LANDED).length >= ORBITERS_OR_LANDERS_TOTAL
+        : target.split('&').every(planet => ProbeSystem.hasPresenceOnPlanet(game, player.id, planet)),
+    // ET.8 à ET.10 (cartes Mascamites) : 2 traces de la couleur « pour cette espèce »
+    GAIN_IF_2_LIFETRACES: ({ game, player, target }) => SpeciesSystem.playerTracesForSpecies(game, player.id, AlienBoardType.MASCAMITES)
+        .filter(t => t.type === lifeTraceColor(target)).length >= 2,
+    // ET.27 : au moins un signal du joueur marqué dans ce secteur (ex: Oumuamua)
+    GAIN_IF_SIGNAL: ({ game, player, target }) => !!target
+        && !!ScanSystem.getSectorById(game, target)?.signals.some(s => s.marked && s.markedBy === player.id),
+    // ET.30 : une trace de chaque couleur pour cette espèce
+    GAIN_IF_LIFETRACES_ALL_COLORS: ({ game, player, target = '' }) => hasAllTraceColors(SpeciesSystem.playerTracesForSpecies(game, player.id, target)),
+    // Une capsule du joueur est sur la destination (Terre ou Mars)
+    GAIN_IF_SPECIMEN: ({ game, player, target }) => !!target && !!ProbeSystem.findCapsuleOnPlanet(game, player.id, target)?.specimen,
+};
+
+/** Récompenses calculées au moment où la mission est réclamée */
+const CONDITION_REWARDS: Record<string, (query: MissionQuery, rewards: Bonus, parts: string[]) => Bonus> = {
+    // ET.69 : PV par case vide des pistes de l'espèce (hors emplacements Découverte), comptés maintenant
+    GAIN_IF_LIFETRACES_ALL_COLORS: ({ game, target }, rewards) => {
+        const { emptySlotPv, ...rest } = rewards;
+        if (!emptySlotPv) return rewards;
+        const boardIndex = game.board.alienBoards.findIndex(b => b.speciesId.toLowerCase() === target);
+        const empty = [LifeTraceType.RED, LifeTraceType.YELLOW, LifeTraceType.BLUE]
+            .reduce((n, color) => n + SpeciesSystem.freeSpeciesSlotIndices(game, boardIndex, color).length, 0);
+        return { ...rest, pv: (rest.pv ?? 0) + empty * emptySlotPv };
+    },
+    // Récompense de la mission plus celle du spécimen (« specimen:2 » : deux fois, carte Prélèvement de Reproducteurs)
+    GAIN_IF_SPECIMEN: ({ game, player, target }, rewards, parts) => {
+        const specimen = ProbeSystem.findCapsuleOnPlanet(game, player.id, target!)!.specimen!;
+        const index = parts.indexOf('specimen');
+        const times = index !== -1 ? parseInt(parts[index + 1], 10) || 1 : 1;
+        for (let i = 0; i < times; i++) ResourceSystem.accumulateBonus(specimen.bonus, rewards);
+        return rewards;
+    },
+};

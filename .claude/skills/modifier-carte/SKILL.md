@@ -19,7 +19,7 @@ description: Ajouter ou modifier une carte SETI (CSV de public/cards/, effets Ga
 
 ## Si l'effet est nouveau
 
-1. Lecture : nouveau type d'effet dans `DataLoader` (et le type dans `src/core/model/cards.ts`) ; lire sa valeur avec les accesseurs de `src/core/cardEffects.ts` (`effectNumber`, `effectString`, `effectAmount`, `effectBonus`), jamais `effect.value` brut.
+1. Lecture : nouveau type d'effet dans `DataLoader` (colonne Gain) ou une entrée de `PASSIVE_READERS` (`src/core/passiveEffects.ts`, colonne Contrainte), une condition `GAIN_IF_…` dans `MISSION_CONDITIONS` (`src/core/missionConditions.ts`) (et le type dans `src/core/model/cards.ts`) ; lire sa valeur avec les accesseurs de `src/core/cardEffects.ts` (`effectNumber`, `effectString`, `effectAmount`, `effectBonus`), jamais `effect.value` brut.
 2. Règle : dans le système concerné (`CardSystem`, `ScanSystem`, `ProbeSystem`, `SpeciesSystem`…), sans modifier la partie reçue. Un `GAIN_ON_…` laissé en effet permanent devient un cercle de mission ; un effet limité à l'action de la carte devient un effet ponctuel ou un buff portant le `sequenceId` de la carte (exemple Oumuamua dans `.claude/rules/game-rules.md`). Un choix → skill `ajouter-interaction`.
 3. Robots : rien à recopier (ils jouent la carte par le moteur), mais vérifier que leur évaluation voit le gain ; `CardCatalog.test.ts` fait jouer chaque carte par un robot.
 4. Tests : effet lu (`DataLoader`), effet appliqué (vraie partie), partie reçue intacte ; `CardCatalog.test.ts` vérifie que chaque type d'effet lu est traité.

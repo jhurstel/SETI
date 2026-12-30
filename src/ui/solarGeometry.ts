@@ -6,15 +6,17 @@ import { INITIAL_ROTATING_LEVEL1_OBJECTS, INITIAL_ROTATING_LEVEL2_OBJECTS, INITI
  * Sert seulement à l'affichage : les règles (positions, rotations, déplacements) sont dans core/SolarSystemPosition.
  */
 
+/** Rayon du soleil et largeur de chaque anneau (A à E), en % du plateau : A de 4 à 12 %, … E de 36 à 44 % */
+export const SUN_RADIUS = 4;
+export const RING_WIDTH = 8;
+
 // Fonction helper pour calculer la position d'un objet céleste
 // Les secteurs sont rendus avec un offset de -90° pour commencer à 12h
 export function calculateObjectPosition(disk: DiskName, sector: SectorNumber, rotationAngle: number = 0) {
   const diskIndex = DISK_NAMES[disk];
   const sectorIndex = sectorToIndex[sector];
-  const diskWidth = 8;
-  const sunRadius = 4;
-  const innerRadius = sunRadius + (diskIndex * diskWidth);
-  const outerRadius = sunRadius + ((diskIndex + 1) * diskWidth);
+  const innerRadius = SUN_RADIUS + (diskIndex * RING_WIDTH);
+  const outerRadius = SUN_RADIUS + ((diskIndex + 1) * RING_WIDTH);
   const objectRadius = (innerRadius + outerRadius) / 2;
   // Utiliser le même calcul que pour le rendu des secteurs (avec -90° offset)
   const sectorStartAngle = -(360 / 8) * sectorIndex - 90;

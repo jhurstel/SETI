@@ -17,6 +17,7 @@ import { historyTimeline } from '../../core/historyTimeline';
 import { ScoreManager } from '../../engine/ScoreManager';
 import { ResourceSystem } from '../../systems/ResourceSystem';
 import { CardSystem } from '../../systems/CardSystem';
+import { ConfirmModal } from './ConfirmModal';
 import { ChoiceModal, ChoiceOption, ChoiceFooterButton, RefuseOrConfirmButton } from './ChoiceModal';
 import { HoverTooltip } from '../components/HoverTooltip';
 import { BonusIcons } from '../components/BonusIcons';
@@ -29,22 +30,6 @@ import { SpeciesSystem } from '../../systems/SpeciesSystem';
 import { effectString } from '../../core/cardEffects';
 import { InteractionChoices } from '../../engine/InteractionChoices';
 import { useCloseTooltipOnClick } from '../hooks/useCloseTooltipOnClick';
-
-export const ConfirmModal = ({ visible, message, onConfirm, onCancel }: { visible: boolean, message: string, onConfirm: () => void, onCancel: () => void }) => {
-  if (!visible) return null;
-  return (
-    <div className="seti-modal-overlay">
-      <div className="seti-modal-content-small confirm-modal">
-        <h3 className="confirm-modal-title">Attention</h3>
-        <p className="confirm-modal-message">{message}</p>
-        <div className="confirm-modal-actions">
-          <button onClick={onCancel} className="confirm-modal-cancel">Annuler</button>
-          <button onClick={onConfirm} className="confirm-modal-confirm">Continuer quand même</button>
-        </div>
-      </div>
-    </div>
-  );
-};
 
 export const CentaurienRewardModal = ({ game, interactionState, onChoice }: { game: Game, interactionState: InteractionState, onChoice: (index: number) => void }) => {
   if (interactionState.type !== 'CHOOSING_CENTAURIEN_REWARD') return null;
@@ -314,7 +299,7 @@ export const LifeTraceTrackWarning = ({ game, interactionState }: { game: Game, 
   }, [game, interactionState]);
   const key = `${interactionState.sequenceId ?? ''}|${warning ?? ''}`;
   const close = () => setDismissedKey(key);
-  return <ConfirmModal visible={!!warning && dismissedKey !== key} message={warning ?? ''} onConfirm={close} onCancel={close} />;
+  return warning && dismissedKey !== key ? <ConfirmModal message={warning} onConfirm={close} onCancel={close} /> : null;
 };
 
 /** Observation IV : chaque bonus grisé avec sa raison s'il est impossible ; on peut y renoncer */

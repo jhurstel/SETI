@@ -53,7 +53,8 @@ test('fin de partie : l\'écran de fin affiche le décompte de chaque joueur et 
   await page.getByText('Continuer', { exact: true }).click();
 
   const endGame = page.locator('.seti-endgame-modal');
-  await expect(endGame).toBeVisible();
+  // L'écran de jeu se télécharge à la demande
+  await expect(endGame).toBeVisible({ timeout: 30_000 });
   await expect(endGame.getByRole('heading', { name: 'FIN DE PARTIE' })).toBeVisible();
   // Une ligne par joueur, avec un vainqueur au moins (trophée)
   await expect(endGame.locator('.seti-endgame-row:not(.header)')).toHaveCount(2);
