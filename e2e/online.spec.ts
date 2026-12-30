@@ -1,5 +1,5 @@
 import { test, expect, Page } from '@playwright/test';
-import { anyAvailableAction, availableAction, dismissFirstPlayerDraw, history, probesOnBoard, reserveIfAsked, undoLastButton } from './helpers';
+import { anyAvailableAction, availableAction, dismissFirstPlayerDraw, history, probesOnBoard, reserveIfAsked, undoLast, undoLastButton } from './helpers';
 
 /** Accueil → Partie en ligne, avec son nom */
 async function openOnline(page: Page, name: string) {
@@ -47,7 +47,7 @@ test('partie en ligne à deux : salle, liste des salles, commande vue des deux c
 
   // Annulation en ligne : seul l'auteur peut annuler son action, et les deux plateaux reviennent en arrière
   await expect(undoLastButton(other)).toHaveCount(0);
-  await undoLastButton(active).click();
+  await undoLast(active);
   await expect(probesOnBoard(active)).toHaveCount(probesBefore);
   await expect(probesOnBoard(other)).toHaveCount(probesBefore);
   await expect(availableAction(active, 'Lancer une sonde')).toBeVisible();
@@ -109,14 +109,14 @@ test("partie en ligne à deux avec l'extension : choix d'agence simultanés, ré
     await expect(setup).toHaveCount(0);
   }
 
-  // Réservations de l'agence, puis la partie commence en manche 2 ; chacun voit son agence
+  // Réservations de l'agence, puis la partie commence (4 manches) ; chacun voit son agence
   await expect.poll(async () => {
     for (const page of [alice, bob]) await reserveAll(page);
     return (await anyAvailableAction(alice).count()) + (await anyAvailableAction(bob).count());
   }, { timeout: 60_000, intervals: [500] }).toBeGreaterThan(0);
   await expect(alice.locator('.seti-agency-frame')).toBeVisible();
   await expect(bob.locator('.seti-agency-frame')).toBeVisible();
-  await expect(history(alice)).toContainText('Manche 2 / 5');
+  await expect(history(alice)).toContainText('Manche 1 / 4');
 
   await alice.context().close();
   await bob.context().close();

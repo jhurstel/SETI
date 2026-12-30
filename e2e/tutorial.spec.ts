@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { TUTORIAL_CHAPTERS } from '../src/tutorial/chapters';
 import { parseTutorialText } from '../src/tutorial/tutorialText';
-import { availableAction, dismissFirstPlayerDraw, reserveIfAsked, startLocalGame, undoLastButton } from './helpers';
+import { availableAction, dismissFirstPlayerDraw, reserveIfAsked, startLocalGame, undoLast } from './helpers';
 
 const text = parseTutorialText(fs.readFileSync(path.resolve(__dirname, '../public/docs/tutoriel.md'), 'utf-8'));
 const bubble = (page: Page) => page.locator('.seti-tutorial-bubble');
@@ -22,7 +22,7 @@ async function clickInBubble(page: Page, name: string) {
 }
 
 /** Progression du tutoriel où ces espèces sont débloquées (proposition du premier lancement refusée) */
-async function unlockAllSpecies(page: Page, species = ['Mascamites', 'Anomalies', 'Oumuamua', 'Centauriens', 'Exertiens', 'Glyphides']) {
+async function unlockAllSpecies(page: Page, species = ['Mascamites', 'Anomalies', 'Oumuamua', 'Centauriens', 'Exertiens', 'Glyphides', 'Amibe', 'Arkhos']) {
   await page.addInitScript(names => {
     localStorage.setItem('seti_tutorial', JSON.stringify({ done: [], dismissed: true, hintsShown: [], contextHelp: false, species: names }));
   }, species);
@@ -93,7 +93,7 @@ test("impasse : crédits échangés, mode annulation ; l'annulation rend l'étap
   await expect(availableAction(page, 'Lancer une sonde')).toHaveCount(0);
 
   // Annulation du dernier échange : l'étape « Lancez une sonde » revient
-  await undoLastButton(page).click();
+  await undoLast(page);
   await expect(bubble(page)).toContainText(text.ecran.steps.lancer.title);
 
   // De nouveau dans l'impasse, puis « Recommencer le chapitre » : retour à la première étape
@@ -165,7 +165,7 @@ test("chapitres d'espèce verrouillés et règles des espèces masquées, puis d
   await page.getByRole('button', { name: 'Plus tard' }).click();
   await page.getByRole('button', { name: /Tutoriel/ }).first().click();
   const menu = page.getByRole('dialog', { name: 'Tutoriel' });
-  await expect(menu.getByRole('button', { name: 'Espèce inconnue (chapitre verrouillé)' })).toHaveCount(6);
+  await expect(menu.getByRole('button', { name: 'Espèce inconnue (chapitre verrouillé)' })).toHaveCount(8);
   await expect(menu).not.toContainText('Anomalies');
   // Pas de bouton Fermer : Échap ramène à l'accueil
   await page.keyboard.press('Escape');
@@ -181,7 +181,7 @@ test("chapitres d'espèce verrouillés et règles des espèces masquées, puis d
   });
   await page.reload();
   await page.getByRole('button', { name: /Tutoriel/ }).first().click();
-  await expect(menu.getByRole('button', { name: 'Espèce inconnue (chapitre verrouillé)' })).toHaveCount(5);
+  await expect(menu.getByRole('button', { name: 'Espèce inconnue (chapitre verrouillé)' })).toHaveCount(7);
   await expect(menu.getByRole('button', { name: new RegExp(`^${text.anomalies.title}`) })).toBeVisible();
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Documentation' }).click();

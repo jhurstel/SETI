@@ -14,7 +14,14 @@ export const probesOnBoard = (page: Page) => page.locator('.seti-probe');
 export const history = (page: Page) => page.locator('.seti-history-list');
 
 /** Bouton « Annuler la dernière action » de l'historique (« Revenir au début du tour » est l'autre flèche) */
-export const undoLastButton = (page: Page) => page.getByRole('button', { name: 'Annuler la dernière action', exact: true });
+export const undoLastButton = (page: Page) => page.locator('.seti-history-undo-btn[aria-label="Annuler la dernière action"]');
+
+/** Annule la dernière action : le bouton n'apparaît qu'une fois le panneau Historique déplié (survol) */
+export async function undoLast(page: Page) {
+  await page.locator('.seti-history-container').hover();
+  await undoLastButton(page).click();
+  await page.mouse.move(1, 1);
+}
 
 /** Ferme l'animation du tirage du premier joueur, si elle est affichée */
 export async function dismissFirstPlayerDraw(page: Page) {
