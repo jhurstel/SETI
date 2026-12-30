@@ -1,5 +1,7 @@
 import type { Game } from '../core/types';
-import { withRandomState } from '../core/random';
+import { getRandomState, withRandomState } from '../core/random';
+import { trace } from '../core/trace';
+import { TurnManager } from '../engine/TurnManager';
 import { AITurn, AIStep } from './AITurn';
 import type { AIEndTurn, AIWorkerRequest, AIWorkerResponse } from './aiWorkerProtocol';
 
@@ -9,13 +11,33 @@ import type { AIEndTurn, AIWorkerRequest, AIWorkerResponse } from './aiWorkerPro
  * (Web Worker du navigateur, worker_thread du serveur) ou plus tard, sans dépendre de ce qui a tiré entre-temps.
  */
 export function computeStep(game: Game): { step: AIStep; rngState: number } {
-  const { result, rngState } = withRandomState(game.rngState, () => AITurn.playStep(game));
-  return { step: result, rngState };
+  try {
+    const { result, rngState } = withRandomState(game.rngState, () => AITurn.playStep(game));
+    return { step: result, rngState };
+  } catch (error) {
+    reportFailure(game, error);
+    // La session termine le tour du robot : une erreur de calcul ne bloque pas la partie
+    return { step: { kind: 'FAILED' }, rngState: game.rngState ?? getRandomState() };
+  }
 }
 
 export function computeEndTurn(game: Game): { end: AIEndTurn; rngState: number } {
-  const { result, rngState } = withRandomState(game.rngState, () => AITurn.endTurn(game));
-  return { end: result, rngState };
+  try {
+    const { result, rngState } = withRandomState(game.rngState, () => AITurn.endTurn(game));
+    return { end: result, rngState };
+  } catch (error) {
+    reportFailure(game, error);
+    // Joueur suivant sans vérifier les paliers de score : ils le seront à la fin de son prochain tour
+    const { result, rngState } = withRandomState(game.rngState, () => TurnManager.advance(game));
+    return { end: result, rngState };
+  }
+}
+
+/** Note l'échec d'un calcul de robot ; une partie sans joueur courant n'est pas jouable : l'erreur est relancée */
+function reportFailure(game: Game, error: unknown): void {
+  const player = game.players[game.currentPlayerIndex];
+  if (!player) throw error;
+  trace.error(`[AI] ${player.name} : calcul impossible, tour terminé de force :`, error);
 }
 
 /** Où se font les calculs des robots : sur place, ou dans un fil séparé (même résultat) */

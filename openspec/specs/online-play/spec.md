@@ -23,6 +23,25 @@ Une salle SHALL appliquer les commandes des joueurs par la même session que le 
 - **WHEN** le fil qui calcule les robots tombe
 - **THEN** il est remplacé et l'étape est calculée sur place
 
+#### Scenario: Robot en erreur
+- **WHEN** l'étape d'un robot ne peut pas être calculée ou est refusée
+- **THEN** l'erreur est notée, le robot passe (ou son tour se termine s'il a fait son action principale) et la partie continue
+
+#### Scenario: Deux lancements simultanés
+- **WHEN** un joueur se reconnecte pendant que la partie de sa salle est en train d'être créée
+- **THEN** une seule partie est créée
+
+### Requirement: Reprise des salles après un redémarrage
+Le serveur SHALL enregistrer chaque salle (sur disque, ou dans une base distante quand elle est configurée) et la reprendre à son démarrage. À son arrêt normal, il SHALL enregistrer les derniers changements avant de fermer les connexions. Les robots d'une salle reprise SHALL attendre le retour d'un joueur. Si la base est injoignable, le serveur SHALL démarrer quand même.
+
+#### Scenario: Redéploiement pendant une partie
+- **WHEN** l'ancien serveur s'arrête après le démarrage du nouveau et que le joueur se reconnecte
+- **THEN** il retrouve sa partie avec son dernier coup
+
+#### Scenario: Base injoignable au démarrage
+- **WHEN** la lecture des salles échoue trois fois
+- **THEN** le serveur démarre sans elles et accepte de nouvelles salles
+
 ### Requirement: Vue propre à chaque joueur
 Le serveur SHALL n'envoyer à un joueur que ce qu'il a le droit de voir : pioches, mains adverses, piles de fin de manche non encore ouvertes, spécimens non vus, cartes Exertiens jouées et leur danger, noms des cartes piochées par les autres dans l'historique.
 
@@ -64,7 +83,7 @@ Le serveur SHALL limiter le nombre de salles (200) et les créations par adresse
 
 #### Scenario: Salle abandonnée
 - **WHEN** une partie en cours n'a reçu aucune activité depuis plus de 7 jours et qu'aucun joueur n'y est connecté
-- **THEN** elle est supprimée de la mémoire et du disque
+- **THEN** elle est supprimée de la mémoire et du lieu d'enregistrement
 
 ### Requirement: Protection contre les abus
 L'adresse IP du client SHALL être celle ajoutée par le proxy de l'hébergeur (dernière valeur de `X-Forwarded-For` ou en-tête configuré), jamais une valeur choisie par le client. Le serveur SHALL limiter les connexions simultanées par adresse (20) et le débit de messages par connexion (40 d'affilée, 10 par seconde).
@@ -76,6 +95,10 @@ L'adresse IP du client SHALL être celle ajoutée par le proxy de l'hébergeur (
 #### Scenario: Trop de messages
 - **WHEN** une connexion envoie plus de messages que le débit permis
 - **THEN** elle est fermée
+
+#### Scenario: Message trop gros
+- **WHEN** une connexion envoie un message de plus de 64 Ko ou une trame invalide
+- **THEN** cette connexion est fermée et les autres joueurs continuent leur partie
 
 ### Requirement: Serveur gardé éveillé
 Une tâche planifiée gratuite SHALL appeler le contrôle de santé du serveur hébergé environ toutes les 10 minutes, pour qu'il ne s'endorme pas faute de trafic ; elle SHALL pouvoir être lancée à la main et ne SHALL pas faire échouer l'intégration continue du jeu.

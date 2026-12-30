@@ -22,6 +22,7 @@ import { ScanSystem } from '../systems/ScanSystem';
 import { ProbeSystem } from '../systems/ProbeSystem';
 import { TechnologySystem } from '../systems/TechnologySystem';
 import { requirePlayer } from '../core/players';
+import { AIBehavior } from '../ai/AIBehavior';
 import { AIController } from '../ai/AIController';
 import { AIStep, AITurn } from '../ai/AITurn';
 import { getRandomState, setRandomState } from '../core/random';
@@ -222,8 +223,57 @@ export class GameSession {
   /**
    * Applique une étape de robot calculée par AITurn (éventuellement dans un Web Worker) : action, fin de tour, passe.
    * Les interactions destinées à un joueur humain entrent dans la file : le robot attend qu'elles soient résolues.
+   * Une étape impossible à calculer (FAILED) ou refusée termine de force le tour du robot : la partie ne se bloque pas.
    */
   static applyRobotStep(game: Game, step: RobotStepInput, rngState?: number): DispatchResult {
+    const result = step.kind === 'FAILED' ? undefined : this.tryRobotStep(game, step, rngState);
+    if (result && (!result.error || !this.robotCanPlay(game))) return result;
+    if (result) trace.error('[Session] étape de robot refusée, tour terminé de force :', result.error);
+    return this.forceRobotTurn(game);
+  }
+
+  /**
+   * Termine le tour d'un robot en erreur : il passe comme un robot qui n'a plus rien à jouer ; si la passe échoue
+   * aussi (ou n'est plus permise, action principale faite), on va au joueur suivant sans appliquer d'autre règle.
+   */
+  static forceRobotTurn(game: Game): DispatchResult {
+    const attempt = (run: (outcome: Outcome) => Game): DispatchResult => {
+      if (game.rngState !== undefined) setRandomState(game.rngState);
+      const outcome = new Outcome();
+      try {
+        const settled = this.offerTriggeredMissions(game, this.settle(run(outcome), outcome), outcome);
+        return { game: { ...settled, rngState: getRandomState() }, entries: outcome.entries, notifications: namedNotifications(game, settled, outcome.notifications) };
+      } catch (error) {
+        return { game, entries: [], notifications: [], error: error instanceof Error ? error.message : String(error) };
+      }
+    };
+    const robot = game.players[game.currentPlayerIndex];
+    const passed = attempt(outcome => {
+      const decision = AIBehavior.createPassDecision(robot);
+      return this.mainAction(game, new PassAction(robot.id, decision.data.cardsToKeep), outcome, true);
+    });
+    return passed.error ? attempt(outcome => this.skipRobotTurn(game, outcome)) : passed;
+  }
+
+  /** Joueur suivant sans passe ni palier ; le robot qui n'a pas fait d'action principale a passé pour la manche */
+  private static skipRobotTurn(game: Game, outcome: Outcome): Game {
+    if (game.phase === GamePhase.SETUP) {
+      const setup = TurnManager.advanceSetup(game);
+      outcome.add(setup.historyEntries);
+      return setup.updatedGame;
+    }
+    const robot = game.players[game.currentPlayerIndex];
+    let current = game;
+    if (!robot.hasPerformedMainAction) {
+      current = { ...game, players: game.players.map(p => (p.id === robot.id ? { ...p, hasPassed: true } : p)) };
+      outcome.add([{ message: '<strong>passe son tour</strong>', playerId: robot.id, sequenceId: `pass-${uniqueId()}` }]);
+    }
+    const turn = TurnManager.advance(current);
+    outcome.add(turn.historyEntries);
+    return { ...turn.updatedGame, endingTurn: false };
+  }
+
+  private static tryRobotStep(game: Game, step: Exclude<RobotStepInput, { kind: 'FAILED' }>, rngState?: number): DispatchResult {
     // Le générateur reprend là où le calcul de l'étape l'a laissé (robotCompute) ; sans état fourni, l'étape vient
     // d'être calculée sur place et le générateur y est encore
     if (rngState !== undefined) setRandomState(rngState);

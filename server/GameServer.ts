@@ -1,12 +1,13 @@
 import { createServer, IncomingMessage, Server, ServerResponse } from 'http';
 import { randomInt, randomUUID } from 'crypto';
-import { promises as fs, existsSync, mkdirSync, readdirSync, readFileSync } from 'fs';
+import { promises as fs } from 'fs';
 import { AddressInfo } from 'net';
 import * as path from 'path';
 import { WebSocket, WebSocketServer } from 'ws';
 import { DataLoader } from '../src/core/DataLoader';
 import { GAME_VERSION } from '../src/core/version';
 import { GameRoom, SavedRoom } from '../src/session/GameRoom';
+import { FileRoomStore, RoomStore } from './RoomStore';
 import { localRobotComputer, RobotComputer } from '../src/ai/robotCompute';
 import { ClientMessage, RoomSummary, ServerMessage, isCompatibleVersion, parseClientMessage } from '../src/session/protocol';
 
@@ -15,6 +16,10 @@ export interface GameServerOptions {
   publicDir: string;
   /** Dossier où chaque salle est enregistrée (un fichier JSON par salle) ; absent : rien n'est écrit */
   dataDir?: string;
+  /** Autre lieu d'enregistrement des salles (base Redis en production) ; prime sur `dataDir` */
+  store?: RoomStore;
+  /** Délai entre deux essais de lecture des salles au démarrage (ms), 2 s par défaut */
+  loadRetryDelay?: number;
   /** Délai entre deux étapes d'un robot (ms), 1,5 s comme dans le jeu local */
   robotDelay?: number;
   /** Graine des parties (tests) ; absente : tirée au hasard */
@@ -59,6 +64,9 @@ const MAX_MESSAGE = 64 * 1024;
 /** Liste des salles : un salon resté sans joueurs plus d'un jour n'y figure plus */
 const LOBBY_LISTED_FOR = 24 * 60 * 60 * 1000;
 const MAX_LISTED_ROOMS = 30;
+const LOAD_ATTEMPTS = 3;
+/** Durée après le démarrage pendant laquelle une salle est relue au retour de son premier joueur (redéploiement) */
+const REFRESH_WINDOW = 10 * 60 * 1000;
 
 /** Une connexion : la salle et la place qu'elle occupe, une fois arrivée */
 interface Client {
@@ -91,9 +99,17 @@ export class GameServer {
   private readonly creations = new Map<string, number[]>();
   private readonly saving = new Set<string>();
   private readonly pendingSaves = new Set<string>();
+  /** Enregistrements différés et date du dernier, par salle (`RoomStore.saveInterval`) */
+  private readonly saveTimers = new Map<string, NodeJS.Timeout>();
+  private readonly savedAt = new Map<string, number>();
+  private readonly store?: RoomStore;
+  private startedAt = 0;
+  /** Arrêt en cours : plus aucune commande n'est acceptée, les salles sont enregistrées une dernière fois */
+  private closing = false;
 
   constructor(private readonly options: GameServerOptions) {
     DataLoader.setReader(file => fs.readFile(path.join(options.publicDir, file), 'utf-8'));
+    this.store = options.store ?? (options.dataDir ? new FileRoomStore(options.dataDir) : undefined);
     this.http = createServer((req, res) => this.onHttp(req, res));
     this.wss = new WebSocketServer({
       server: this.http,
@@ -102,11 +118,12 @@ export class GameServer {
       verifyClient: ({ origin }: { origin: string }) => !options.allowedOrigins?.length || options.allowedOrigins.includes(origin),
     });
     this.wss.on('connection', (socket, req) => this.onConnection(socket, req));
-    this.loadRooms();
   }
 
-  /** Démarre l'écoute (port 0 : un port libre) et renvoie le port */
-  listen(port: number): Promise<number> {
+  /** Reprend les salles enregistrées, puis démarre l'écoute (port 0 : un port libre) et renvoie le port */
+  async listen(port: number): Promise<number> {
+    await this.loadRooms();
+    this.startedAt = Date.now();
     return new Promise(resolve => {
       this.http.listen(port, () => {
         // Connexions mortes (réseau coupé sans fermeture) : détectées par un ping toutes les 30 s
@@ -127,10 +144,12 @@ export class GameServer {
     if (this.purgeTimer) clearInterval(this.purgeTimer);
     this.robotTimers.forEach(timer => clearTimeout(timer));
     this.robotTimers.clear();
+    // Enregistrer avant de couper : un joueur qui se reconnecte aussitôt au nouveau serveur y retrouve son dernier coup
+    this.closing = true;
+    await this.flushSaves();
     this.clients.forEach(client => client.socket.terminate());
     await new Promise<void>(resolve => this.wss.close(() => resolve()));
     await new Promise<void>(resolve => this.http.close(() => resolve()));
-    await this.flushSaves();
     await this.options.robots?.close?.();
   }
 
@@ -165,6 +184,9 @@ export class GameServer {
   }
 
   private onConnection(socket: WebSocket, req: IncomingMessage) {
+    // Trame invalide ou trop grosse (MAX_MESSAGE) : `ws` ferme cette connexion et émet une erreur, qui arrêterait
+    // le serveur (et toutes les parties) sans écouteur
+    socket.on('error', error => console.warn('[Serveur] connexion fermée :', error.message));
     const address = clientAddress(req.headers, req.socket.remoteAddress, this.options.clientIpHeader);
     // Trop de connexions depuis cette adresse : refusée (une page n'en ouvre qu'une, quelques-unes par foyer)
     const maxConnections = this.options.maxConnectionsPerAddress ?? 20;
@@ -201,6 +223,8 @@ export class GameServer {
 
   private async onMessage(client: Client, message: ClientMessage) {
     if (message.type === 'ping') return this.send(client, { type: 'pong' });
+    // Le client se reconnectera au serveur suivant, qui reprend la salle telle qu'elle est enregistrée
+    if (this.closing) return client.socket.close(1012, 'Redémarrage du serveur');
     if (message.type !== 'command' && message.type !== 'undo' && !isCompatibleVersion(message.version, GAME_VERSION)) {
       return this.send(client, { type: 'error', message: `Version du jeu incompatible (serveur ${GAME_VERSION}, client ${message.version})` });
     }
@@ -222,6 +246,7 @@ export class GameServer {
         return this.enter(client, room, token);
       }
       case 'join': {
+        await this.refresh(message.code);
         const room = this.rooms.get(message.code);
         if (!room) return this.send(client, { type: 'error', message: 'Salle introuvable' });
         const token = randomUUID();
@@ -230,6 +255,7 @@ export class GameServer {
         return this.enter(client, room, token);
       }
       case 'resume': {
+        await this.refresh(message.code);
         const room = this.rooms.get(message.code);
         if (!room?.seatOf(message.token)) return this.send(client, { type: 'error', message: 'Place introuvable' });
         // Une seule connexion par place : l'ancienne (autre onglet, connexion perdue) est fermée
@@ -285,15 +311,15 @@ export class GameServer {
 
   private scheduleRobot(room: GameRoom) {
     const code = room.code;
-    if (this.robotTimers.has(code) || this.computing.has(code) || !room.robotToPlay) return;
+    if (this.closing || this.robotTimers.has(code) || this.computing.has(code) || !room.robotToPlay) return;
     this.robotTimers.set(code, setTimeout(() => {
       this.robotTimers.delete(code);
       this.computing.add(code);
       room.robotStep(this.options.robots ?? localRobotComputer)
         .then(step => {
           this.computing.delete(code);
-          // Salle supprimée pendant le calcul (purge) : rien à faire
-          if (this.rooms.get(code) !== room) return;
+          // Salle supprimée pendant le calcul (purge), ou arrêt du serveur : rien à faire
+          if (this.closing || this.rooms.get(code) !== room) return;
           if (step.played) this.changed(room, step.notifications);
           // Partie changée pendant le calcul : l'étape est recalculée sur la nouvelle partie
           else if (step.stale) this.scheduleRobot(room);
@@ -301,6 +327,10 @@ export class GameServer {
         .catch(error => {
           this.computing.delete(code);
           console.error(`[Serveur] étape de robot impossible dans la salle ${code} :`, error);
+          if (this.closing || this.rooms.get(code) !== room) return;
+          // Le tour du robot est terminé de force : la partie ne reste pas bloquée
+          const forced = room.forceRobotTurn();
+          if (forced.played) this.changed(room, forced.notifications);
         });
     }, this.options.robotDelay ?? 1500));
   }
@@ -352,10 +382,11 @@ export class GameServer {
       if (timer) clearTimeout(timer);
       this.robotTimers.delete(room.code);
       this.pendingSaves.delete(room.code);
-      if (this.options.dataDir) {
-        fs.rm(path.join(this.options.dataDir, `${room.code}.json`), { force: true })
-          .catch(error => console.error(`[Serveur] suppression de la salle ${room.code} impossible :`, error));
-      }
+      clearTimeout(this.saveTimers.get(room.code));
+      this.saveTimers.delete(room.code);
+      this.savedAt.delete(room.code);
+      this.store?.remove(room.code)
+        .catch(error => console.error(`[Serveur] suppression de la salle ${room.code} impossible :`, error));
       purged.push(room.code);
     }
     if (purged.length > 0) console.log(`[Serveur] ${purged.length} salle(s) expirée(s) supprimée(s) : ${purged.join(', ')}`);
@@ -372,48 +403,90 @@ export class GameServer {
   // --- Enregistrement des salles ---
 
   /**
-   * Enregistre la salle. Une écriture à la fois par salle : un changement pendant une écriture en relance
-   * une seule à la fin, avec l'état le plus récent.
+   * Enregistre la salle. Une écriture à la fois par salle, espacée de la précédente (`saveInterval`) : les
+   * changements faits entre-temps donnent une seule écriture ensuite, avec l'état le plus récent.
    */
   private save(room: GameRoom) {
-    const { dataDir } = this.options;
-    if (!dataDir) return;
-    if (this.saving.has(room.code)) {
-      this.pendingSaves.add(room.code);
+    const { store } = this;
+    if (!store) return;
+    const { code } = room;
+    if (this.saving.has(code)) {
+      this.pendingSaves.add(code);
       return;
     }
-    this.saving.add(room.code);
-    const file = path.join(dataDir, `${room.code}.json`);
-    // Écriture dans un fichier temporaire puis renommage : jamais de fichier à moitié écrit
-    const tmp = `${file}.tmp`;
-    fs.writeFile(tmp, JSON.stringify(room.toSaved()))
-      .then(() => fs.rename(tmp, file))
-      .catch(error => console.error(`[Serveur] enregistrement de la salle ${room.code} impossible :`, error))
+    if (this.saveTimers.has(code)) return;
+    const wait = (this.savedAt.get(code) ?? -Infinity) + store.saveInterval - Date.now();
+    if (wait > 0 && !this.closing) {
+      this.saveTimers.set(code, setTimeout(() => {
+        this.saveTimers.delete(code);
+        this.save(room);
+      }, wait));
+      return;
+    }
+    this.saving.add(code);
+    this.savedAt.set(code, Date.now());
+    store.save(room.toSaved())
+      .catch(error => {
+        console.error(`[Serveur] enregistrement de la salle ${code} impossible :`, error);
+        // Base distante : nouvel essai après le délai (coupure passagère)
+        if (store.saveInterval > 0 && !this.closing) this.pendingSaves.add(code);
+      })
       .finally(() => {
-        this.saving.delete(room.code);
-        if (this.pendingSaves.delete(room.code)) this.save(room);
+        this.saving.delete(code);
+        if (this.pendingSaves.delete(code)) this.save(room);
       });
   }
 
-  /** Attend la fin des écritures en cours (arrêt du serveur) */
+  /** Arrêt du serveur : enregistre aussitôt ce qui attendait et attend la fin des écritures (12 s au plus) */
   private async flushSaves(): Promise<void> {
-    for (let i = 0; i < 200 && this.saving.size > 0; i++) await new Promise(resolve => setTimeout(resolve, 10));
+    const waiting = [...this.saveTimers.keys()];
+    this.saveTimers.forEach(timer => clearTimeout(timer));
+    this.saveTimers.clear();
+    waiting.forEach(code => this.save(this.rooms.get(code)!));
+    for (let i = 0; i < 1200 && this.saving.size > 0; i++) await new Promise(resolve => setTimeout(resolve, 10));
   }
 
-  private loadRooms() {
-    const { dataDir } = this.options;
-    if (!dataDir) return;
-    if (!existsSync(dataDir)) mkdirSync(dataDir, { recursive: true });
-    for (const file of readdirSync(dataDir).filter(name => name.endsWith('.json'))) {
+  /** Reprend les salles enregistrées ; trois essais, puis le serveur démarre sans elles plutôt que pas du tout */
+  private async loadRooms(): Promise<void> {
+    if (!this.store) return;
+    for (let attempt = 1; attempt <= LOAD_ATTEMPTS; attempt++) {
       try {
-        const room = GameRoom.fromSaved(JSON.parse(readFileSync(path.join(dataDir, file), 'utf-8')) as SavedRoom);
-        this.rooms.set(room.code, room);
+        (await this.store.loadAll()).forEach(saved => this.restore(saved));
+        break;
       } catch (error) {
-        console.error(`[Serveur] salle ${file} illisible :`, error);
+        console.error(`[Serveur] lecture des salles impossible (essai ${attempt}/${LOAD_ATTEMPTS}) :`, error);
+        if (attempt < LOAD_ATTEMPTS) await new Promise(resolve => setTimeout(resolve, this.options.loadRetryDelay ?? 2000));
       }
     }
-    // Salles expirées pendant l'arrêt du serveur : supprimées avant de relancer les robots des autres
+    // Salles expirées pendant l'arrêt du serveur
     this.purge();
-    this.rooms.forEach(room => this.scheduleRobot(room));
+    // Les robots reprennent quand un joueur revient (`enter`) : pendant un redéploiement, l'ancien serveur peut
+    // encore faire avancer la même partie
+  }
+
+  private restore(saved: SavedRoom) {
+    try {
+      const room = GameRoom.fromSaved(saved);
+      this.rooms.set(room.code, room);
+    } catch (error) {
+      console.error(`[Serveur] salle ${saved.code} illisible :`, error);
+    }
+  }
+
+  /**
+   * Redéploiement : ce serveur a lu les salles pendant que l'ancien les faisait encore jouer. Au retour du premier
+   * joueur d'une salle, peu après le démarrage, sa version enregistrée est reprise si elle est plus récente.
+   */
+  private async refresh(code: string): Promise<void> {
+    if (!this.store || Date.now() - this.startedAt > REFRESH_WINDOW) return;
+    const inUse = () => this.saving.has(code) || this.saveTimers.has(code) || [...this.clients].some(client => client.code === code);
+    if (inUse()) return;
+    try {
+      const saved = await this.store.load(code);
+      const room = this.rooms.get(code);
+      if (saved && !inUse() && (!room || (saved.updatedAt ?? saved.createdAt) > room.updatedAt)) this.restore(saved);
+    } catch (error) {
+      console.error(`[Serveur] relecture de la salle ${code} impossible :`, error);
+    }
   }
 }

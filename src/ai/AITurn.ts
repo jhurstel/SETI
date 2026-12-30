@@ -37,6 +37,7 @@ import { trace } from '../core/trace';
  * - SETUP_RESERVED : carte réservée pendant la mise en place → passer au joueur suivant du SETUP
  * - UPDATED : une action (gratuite ou principale) a été jouée, le robot continue son tour
  * - END_TURN : le robot a fini son tour
+ * - FAILED : le calcul a échoué (robotCompute) ; la session termine le tour de force (GameSession.forceRobotTurn)
  * - PASS : le robot passe pour la manche (à exécuter via PassAction) ; la carte de fin de manche se choisit ensuite
  */
 export type AIStep =
@@ -44,7 +45,8 @@ export type AIStep =
   | { kind: 'SETUP_RESERVED'; updatedGame: Game; historyEntries: HistoryEntry[] }
   | { kind: 'UPDATED'; updatedGame: Game; historyEntries: HistoryEntry[]; humanInteractions?: InteractionState[] }
   | { kind: 'END_TURN' }
-  | { kind: 'PASS'; cardsToKeep: string[] };
+  | { kind: 'PASS'; cardsToKeep: string[] }
+  | { kind: 'FAILED' };
 
 /** humanInteractions : interactions destinées à un joueur humain, à confier à l'interface. */
 type StepResult = { updatedGame: Game; historyEntries: HistoryEntry[]; humanInteractions?: InteractionState[] };

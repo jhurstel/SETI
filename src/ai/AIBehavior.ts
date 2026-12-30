@@ -169,7 +169,7 @@ export class AIBehavior {
      * Crée une décision de passer : le robot garde les cartes qu'il pourra jouer (au hasard pour le niveau PASS des tests,
      * les premières de sa main pour l'adversaire passif du tutoriel)
      */
-    static createPassDecision(player: Player): AIDecision {
+    static createPassDecision(player: Player): Extract<AIDecision, { action: ActionType.PASS }> {
         const hand = CardSystem.getHandCards(player);
         const keepCount = Math.min(hand.length, GAME_CONSTANTS.HAND_SIZE_AFTER_PASS);
         const level = this.getDifficulty(player);

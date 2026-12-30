@@ -2,7 +2,7 @@ import { Game, GamePhase, HistoryEntry } from '../core/types';
 import { uniqueId } from '../core/ids';
 import { SavedGame, deserializeGame, serializeGame } from '../core/GamePersistence';
 import { localRobotComputer, RobotComputer } from '../ai/robotCompute';
-import { GameSession } from './GameSession';
+import { DispatchResult, GameSession } from './GameSession';
 import { GameSetup, SeatConfig } from './GameSetup';
 import { Command } from './commands';
 import { viewEntries, viewFor } from './PlayerView';
@@ -85,6 +85,8 @@ export class GameRoom {
   private barrierOf?: string;
   /** Dernière activité (arrivée, commande, étape de robot…), notée par le serveur avec `touch` */
   updatedAt: number;
+  /** Lancement en cours : la salle est encore un salon pendant la lecture des cartes */
+  private starting?: Promise<void>;
 
   private constructor(
     readonly code: string,
@@ -156,10 +158,18 @@ export class GameRoom {
     return token ? this.seats.find(seat => seat.token === token) : undefined;
   }
 
-  /** Lance la partie (premier joueur demandé à la création, sinon tiré au hasard) quand toutes les places sont prises */
+  /**
+   * Lance la partie (premier joueur demandé à la création, sinon tiré au hasard) quand toutes les places sont prises.
+   * Un deuxième appel pendant le lancement (joueur qui se reconnecte aussitôt) attend le premier : une seule partie.
+   */
   async start(seed?: number): Promise<void> {
     if (this.status !== 'lobby') throw new Error('La partie a déjà commencé');
     if (!this.isReady) throw new Error('Toutes les places ne sont pas prises');
+    this.starting ??= this.createGame(seed).finally(() => { this.starting = undefined; });
+    return this.starting;
+  }
+
+  private async createGame(seed?: number): Promise<void> {
     // Plusieurs salles peuvent créer leur partie en même temps : la mise en place tire sans interruption (GameFactory)
     const { game, entries } = await GameSetup.newGame(this.seats, { seed, firstPlayer: this.firstPlayer, expansion: this.expansion });
     const started = GameSession.start(game);
@@ -272,9 +282,20 @@ export class GameRoom {
     } else {
       result = GameSession.applyRobotStep(game, computed.step, computed.rngState);
     }
+    return this.applyRobotResult(result);
+  }
+
+  /** Termine de force le tour du robot dont l'étape n'a pas pu être calculée (panne) : la partie continue */
+  forceRobotTurn(): { played: boolean; notifications: string[] } {
+    if (!this.robotToPlay || !this.game) return { played: false, notifications: [] };
+    return this.applyRobotResult(GameSession.forceRobotTurn(this.game));
+  }
+
+  private applyRobotResult(result: DispatchResult): { played: boolean; notifications: string[] } {
+    const game = this.game;
     if (result.error) {
       trace.error(`[Salle ${this.code}] étape de robot refusée :`, result.error);
-      return none;
+      return { played: false, notifications: [] };
     }
     // Un robot a joué : plus d'annulation possible pour le joueur précédent
     if (result.game !== game) {
