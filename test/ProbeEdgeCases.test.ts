@@ -1,3 +1,4 @@
+import { CardSystem } from '../src/systems/CardSystem';
 import { ProbeSystem } from '../src/systems/ProbeSystem';
 import { createRotationState, getAdjacentCells, getCell, getObjectPosition } from '../src/core/SolarSystemPosition';
 import { DiskName, Game, Mission, Probe, ProbeState, SectorNumber } from '../src/core/types';
@@ -66,6 +67,16 @@ describe('Sondes : cas limites et refus', () => {
       const res = ProbeSystem.launchProbe(game, P1);
       expect(res.probeId).not.toBeNull();
       expect(res.historyEntries.some(e => e.message === 'déclenche une mission à recouvrir')).toBe(true);
+    });
+
+    test('mission « lancer une sonde » : signalée aussi quand une carte lance la sonde', () => {
+      addTriggeredMission(game, 'GAIN_ON_LAUNCH');
+      getPlayer(game, P1).cards.push(makeCard('lanceur', { cost: 1, immediateEffects: [{ type: 'GAIN', target: 'PROBE', value: 1 }] }));
+      const snapshot = JSON.stringify(game);
+      const res = CardSystem.playCard(game, P1, 'lanceur');
+      expect(res.updatedGame.board.solarSystem.probes.filter(p => p.ownerId === P1)).toHaveLength(1);
+      expect(res.historyEntries.filter(e => e.message === 'déclenche une mission à recouvrir')).toHaveLength(1);
+      expect(JSON.stringify(game)).toBe(snapshot);
     });
   });
 

@@ -123,3 +123,12 @@
     height: 166px;
     min-height: 166px;
 }
+
+/* Mobile : la pioche et les 3 cartes occupent la largeur de l'écran, sans défilement (le contenu du panneau est déjà
+   réduit, BoardUI.css) */
+@media (max-width: 600px) {
+    .seti-card-row-content {
+        justify-content: space-between;
+        padding: 4px 0;
+    }
+}

@@ -7,7 +7,36 @@
 }
 
 /* Boutons Documentation et Paramètres, à droite des onglets */
-.seti-player-tabs .seti-header-icon-btn {
+.seti-header-icons {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+
+/* Mobile : les icônes passent au-dessus du système solaire, à droite du toast (BoardUI) */
+.seti-header-icons-toast {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .seti-player-tabs .seti-header-icons-tabs {
+    display: none;
+  }
+
+  .seti-header-icons-toast {
+    display: flex;
+    margin-left: 4px;
+  }
+}
+
+.seti-player-tabs .seti-header-icons-tabs {
+  margin-left: auto;
+  margin-right: 8px;
+  align-self: center;
+}
+
+.seti-header-icons .seti-header-icon-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -20,15 +49,7 @@
   cursor: pointer;
 }
 
-.seti-player-tabs .seti-header-icon-btn:first-of-type {
-  margin-left: auto;
-}
-
-.seti-player-tabs .seti-header-icon-btn:last-of-type {
-  margin-right: 8px;
-}
-
-.seti-player-tabs .seti-header-icon-btn:hover {
+.seti-header-icons .seti-header-icon-btn:hover {
   color: #e8eefc;
 }
 
@@ -372,6 +393,13 @@
   display: flex;
   gap: 5px;
 }
+/* Carte non jouable : son contenu grisé ; ses boutons Jouer et Défausser gardent leur couleur (Défausser peut rester
+   possible), au-dessus de la carte */
+.seti-card-grayed > :not(.seti-action-btn) {
+  opacity: 0.7;
+  filter: grayscale(0.8);
+}
+
 .seti-hand-card-play-btn {
   position: absolute;
   top: 5px;

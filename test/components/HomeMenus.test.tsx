@@ -27,7 +27,7 @@ describe('barre de progression de la partie', () => {
 
   test("fin de partie avec l'extension : une ligne par manche, numérotées de 1 à 4", () => {
     const { container } = render(<HistoryProgressBar rounds={rounds} maxRounds={4} players={players} />);
-    const labels = [...container.querySelectorAll('.seti-progress-round-label')].map(label => label.textContent);
+    const labels = [...container.querySelectorAll('.seti-progress-round-label')].map(label => label.getAttribute('aria-label'));
     expect(labels).toEqual(['Manche 1', 'Manche 2', 'Manche 3', 'Manche 4']);
   });
 });

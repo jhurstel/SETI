@@ -29,10 +29,12 @@ import { SpaceBackdrop } from './components/SpaceBackdrop';
 import { FirstPlayerDraw } from './components/FirstPlayerDraw';
 import { useDebugSetting } from './hooks/useDebugSetting';
 import { PassModal } from './modals/PassModal';
-import { DiscardCardIcon, ResourceIcon, ResourceIconKind, SignalGainIcon } from './components/GameIcons';
+import { DiscardCardIcon, ResourceIcon, ResourceIconKind, SignalGainIcon, SignalIcon } from './components/GameIcons';
 import { ReservationIcon } from './components/ObjectiveSymbol';
 import { CardPickModal } from './modals/CardPickModal';
 import { SetupChoiceModal } from './modals/SetupChoiceModal';
+import { AcquireCardModal } from './modals/AcquireCardModal';
+import { MOBILE_LAYOUT_QUERY, useMediaQuery } from './hooks/useMediaQuery';
 import { setActiveTooltip } from './tooltipStore';
 import { TooltipLayer } from './TooltipLayer';
 import { ObjectiveBoardUI } from './ObjectiveBoardUI';
@@ -65,6 +67,9 @@ import { ErrorNotice } from './components/ErrorNotice';
 import { browserEnv, buildBugReport } from './bugReport';
 import { readAutosave } from './hooks/useAutosave';
 import { BugReportModal } from './modals/BugReportModal';
+import { HeaderIcons } from './player/HeaderIcons';
+import { MobileBoardSheet, MobilePlayerTabs, MobileSheet } from './player/MobileBoardTabs';
+import { useInteractiveTooltip } from './hooks/useInteractiveTooltip';
 
 // Fenêtres chargées à la demande (morceaux séparés du bundle), montées seulement quand elles sont ouvertes
 const OnlineModal = lazy(() => import('./modals/OnlineModal').then(m => ({ default: m.OnlineModal })));
@@ -114,6 +119,10 @@ export const BoardUI: React.FC = () => {
   const localChoice = useLocalChoice();
   // Zone sous le système solaire où le plateau joueur affiche ses actions et sa main sur mobile
   const [mobileDock, setMobileDock] = useState<HTMLDivElement | null>(null);
+  // Mobile : plateau du joueur (Exploration, Observation, Informatique, Missions) ouvert par une languette du système
+  // solaire, et la fenêtre où PlayerBoardUI l'affiche ; une case de l'ordinateur à choisir ouvre l'Informatique
+  const [mobileSheetChoice, setMobileSheet] = useState<MobileSheet | null>(null);
+  const [mobileSheetHost, setMobileSheetHost] = useState<HTMLDivElement | null>(null);
   const showMessage = useCallback((message: string) => setToast({ message, visible: true }), []);
   // Espèces débloquées pour la première fois dans une partie locale : la bande de leur découverte (fin du tour) propose
   // leur chapitre du tutoriel (ouvert par startChapter, défini plus bas)
@@ -203,6 +212,15 @@ export const BoardUI: React.FC = () => {
   useEffect(() => {
     setTutorialFocus({ active: !!tutorial.active && (!tutorial.finished || !!tutorial.lockReason), block: tutorial.block, target: tutorial.step?.target, duringChoice: tutorial.duringChoice });
   }, [tutorial.active, tutorial.finished, tutorial.lockReason, tutorial.block, tutorial.step, tutorial.duringChoice]);
+  // Mobile : une case de l'ordinateur à choisir (ou l'analyse) garde l'Informatique ouverte sur le système solaire ;
+  // une étape du tutoriel qui décrit l'ordinateur ou les missions ouvre ce plateau, une fois le choix en cours terminé
+  // (Télescope Lovell : son scan, carte de la rangée puis secteur, se fait sur le système solaire avant le carré)
+  const tutorialTarget = tutorial.active && !tutorial.finished ? tutorial.step?.target : undefined;
+  const tutorialSheet: MobileSheet | null = (tutorialTarget === 'computer' || tutorialTarget === 'missions') && (interactionState.type === 'IDLE' || tutorial.duringChoice)
+    ? tutorialTarget : null;
+  const mobileSheetForced = interactionState.type === 'SELECTING_COMPUTER_SLOT' || interactionState.type === 'ANALYZING' || tutorialSheet !== null;
+  const mobileSheet: MobileSheet | null = interactionState.type === 'SELECTING_COMPUTER_SLOT' || interactionState.type === 'ANALYZING'
+    ? 'computer' : tutorialSheet ?? mobileSheetChoice;
   const [docSection, setDocSection] = useState<string | undefined>(undefined);
   // Conseils en partie (« Première vraie partie ») : une fois chacun, désactivables dans l'accueil
   const [contextHelp, setContextHelpState] = useState(() => tutorialProgress().contextHelp);
@@ -299,6 +317,8 @@ export const BoardUI: React.FC = () => {
   const resetInterface = () => {
     setLocalMode(null);
   };
+  // Mobile : prise d'une carte de la rangée ou d'une carte Alien dans une fenêtre centrale (AcquireCardModal)
+  const isMobile = useMediaQuery(MOBILE_LAYOUT_QUERY);
   const { onUndo, onUndoTurn, undoBlockedReason } = useUndo({
     isOnline, online, session, me,
     onError: showMessage,
@@ -531,8 +551,8 @@ export const BoardUI: React.FC = () => {
       }
     };
 
-    // Avertissement si le bonus de l'emplacement serait perdu
-    const bonus = slotIndex !== undefined ? ProbeSystem.getSlotBonus(game, planetId, kind, slotIndex) : undefined;
+    // Avertissement si le bonus de l'emplacement serait perdu (atterrissage sans case choisie : celle que prendra la sonde)
+    const bonus = ProbeSystem.getSlotBonus(game, planetId, kind, slotIndex);
     if (bonus && checkBonusAndConfirm(bonus, execute)) return;
     execute();
   };
@@ -570,7 +590,14 @@ export const BoardUI: React.FC = () => {
 
   const handleBackgroundClick = () => {
     setActionFocus(null);
-    if (interactionState.type === 'MOVING_PROBE') run({ type: 'SKIP' });
+    if (interactionState.type !== 'MOVING_PROBE') return;
+    // Un clic à côté est vite arrivé (zoom, déplacement du plateau) : l'abandon se confirme
+    const count = interactionState.count;
+    setConfirmModalState({
+      visible: true, cardId: null,
+      message: `Abandonner ${count > 1 ? `vos ${count} déplacements gratuits` : 'votre déplacement gratuit'} ?`,
+      onConfirm: () => { run({ type: 'SKIP' }); },
+    });
   };
 
   // --- Cartes, technologies, objectifs ---
@@ -690,7 +717,11 @@ export const BoardUI: React.FC = () => {
   };
 
   const handleMissionClick = (missionId: string, requirementId: string) => {
-    confirmMissionReward(missionId, requirementId, () => { run({ type: 'CLAIM_MISSION', missionId, requirementId }); });
+    confirmMissionReward(missionId, requirementId, () => {
+      // Mobile : le plateau Missions se referme pour laisser la place au choix qui suit la récompense (déplacement, carte…)
+      setMobileSheet(null);
+      run({ type: 'CLAIM_MISSION', missionId, requirementId });
+    });
   };
 
   // Partie chargée ou nouvelle partie (locale : on quitte la partie en ligne, qui reste reprenable)
@@ -796,6 +827,9 @@ export const BoardUI: React.FC = () => {
       onClose={() => { setTutorialMenuVisible(false); setSettingsVisible(true); }} />
   );
 
+  // Infobulles des icônes du haut (mobile : à droite du toast)
+  const headerTooltip = useInteractiveTooltip(setActiveTooltip);
+
   // Si le jeu n'est pas initialisé (ou dans le salon d'une partie en ligne), afficher uniquement les modales de démarrage
   // Handlers stables (même identité à chaque rendu) : les plateaux mémoïsés ne se redessinent que si la partie,
   // l'interaction ou leurs autres données changent, pas pour un message, une annonce ou une fenêtre
@@ -888,6 +922,7 @@ export const BoardUI: React.FC = () => {
   // Conseil en partie à montrer (partie locale hors chapitre préparé, conseils activés)
   const contextHint = !isOnline && contextHelp && !isTutorialGame && me && tutorial.text ? nextContextHint(game, me, hintsShown) : null;
   const currentPlayerIdToDisplay = viewedPlayerId || me || currentPlayer.id;
+  const viewedPlayerColor = game.players.find(p => p.id === currentPlayerIdToDisplay)?.color;
   // Tour d'un robot, ou en ligne d'un autre joueur (ou interaction qu'il doit résoudre) : l'écran attend
   const realCurrent = realGame!.players[realGame!.currentPlayerIndex];
   const waitingText = waitingPlayer
@@ -1156,6 +1191,49 @@ export const BoardUI: React.FC = () => {
         onChoice={h.handleMascamiteClick}
       />
 
+      {/* Mobile : carte à prendre dans la rangée principale ou sa pioche */}
+      {isMobile && interactionState.type === 'ACQUIRING_CARD' && actingPlayer(game).type === 'human' && (
+        <AcquireCardModal
+          title={`Prenez ${interactionState.count > 1 ? `${interactionState.count} cartes` : 'une carte'}`}
+          subtitle="Une carte de la rangée principale ou la première de la pioche."
+          cards={game.decks.cardRow}
+          deckCount={game.decks.cards.length}
+          highlightedAttribute={interactionState.triggerFreeAction ? 'freeAction' : 'scan'}
+          onConfirm={h.handleCardRowClick}
+        />
+      )}
+
+      {/* Mobile : carte de la rangée dont le secteur reçoit un signal (scan, bonus de signal de la rangée) */}
+      {isMobile && interactionState.type === 'SELECTING_SCAN_CARD' && actingPlayer(game).type === 'human' && (
+        <AcquireCardModal
+          title="Signal d'une carte de la rangée"
+          subtitle="La carte est défaussée et le secteur de sa couleur reçoit le signal."
+          cards={game.decks.cardRow}
+          highlightedAttribute="scan"
+          confirmLabel="Marquer"
+          confirmIcon={<SignalIcon badge="card" size={22} />}
+          onConfirm={h.handleCardRowClick}
+        />
+      )}
+
+      {/* Mobile : carte Alien à prendre dans la rangée de l'espèce ou sa pioche */}
+      {isMobile && interactionState.type === 'ACQUIRING_ALIEN_CARD' && actingPlayer(game).type === 'human' && (() => {
+        const species = game.species.find(s => s.id === interactionState.speciesId);
+        if (!species) return null;
+        // Tutoriel : l'espèce masquée n'est pas nommée
+        const masked = speciesMaskValue.species.includes(species.name);
+        return (
+          <AcquireCardModal
+            title={`Prenez ${interactionState.count > 1 ? `${interactionState.count} cartes` : 'une carte'} ${masked ? 'Alien' : species.name}`}
+            subtitle="Une carte face visible de l'espèce ou la première de sa pioche."
+            cards={species.cardRow ?? []}
+            deckCount={species.cards.length}
+            species={masked ? undefined : species.name}
+            onConfirm={cardId => h.handleSpeciesCardClick(species.id, cardId ?? 'deck')}
+          />
+        );
+      })()}
+
       {/* Modal pour une mission déclenchée hors de son tour */}
       <MissionRequirementModal
         game={game}
@@ -1245,7 +1323,8 @@ export const BoardUI: React.FC = () => {
       {/* Ecran de fin de partie */}
       {game.phase === GamePhase.FINAL_SCORING && <EndGameModal game={realGame!} historyLog={historyLog} setActiveTooltip={setActiveTooltip} />}
 
-      <div className="seti-root-inner" style={{ '--turn-color': turnColor } as React.CSSProperties}>
+      {/* --board-color : joueur affiché (mobile : son cadre, ses onglets et la fenêtre de ses plateaux) */}
+      <div className="seti-root-inner" style={{ '--turn-color': turnColor, '--board-color': viewedPlayerColor } as React.CSSProperties}>
         <div className="seti-left-panel">
           <div className={"seti-left-panel-wrapper"}>
             <PlayerBoardUI
@@ -1273,6 +1352,8 @@ export const BoardUI: React.FC = () => {
               tutorialBlock={tutorial.block}
               onAgencyCommand={h.handleAgencyCommand}
               mobileDock={mobileDock}
+              mobileSheet={mobileSheet}
+              mobileSheetHost={mobileSheetHost}
             />
           </div>
         </div>
@@ -1282,11 +1363,14 @@ export const BoardUI: React.FC = () => {
           <div className="seti-toast-bar">
             {isWaiting && !settingsVisible ? (
               <div className="seti-toast" role="status">
-                <span className="seti-toast-spinner" />{waitingText} · plateau consultable
+                <span className="seti-toast-spinner" /><span className="seti-toast-text">{waitingText} · plateau consultable</span>
               </div>
             ) : toast && toast.visible && !settingsVisible && (
               <div className="seti-toast">{localChoice ?? toast.message}</div>
             )}
+            {/* Mobile : plein écran, documentation et paramètres à droite du toast (sur ordinateur : à droite des onglets) */}
+            <HeaderIcons className="seti-header-icons-toast" onDocumentationClick={h.openDocumentation} onSettingsClick={h.openSettings}
+              handleTooltipHover={headerTooltip.show} handleTooltipLeave={headerTooltip.scheduleClose} />
           </div>
           <div className="seti-right-board">
           <SolarSystemBoardUI
@@ -1359,7 +1443,7 @@ export const BoardUI: React.FC = () => {
             setActiveTooltip={setActiveTooltip}
             onOpenDocumentation={h.openDocumentationAt}
             onDecipher={h.handleDecipher}
-            forceOpen={interactionState.type === 'ACQUIRING_ALIEN_CARD' && game.species.find(s => s.id === interactionState.speciesId)?.name === game.board.alienBoards[0].speciesId}
+            forceOpen={!isMobile && interactionState.type === 'ACQUIRING_ALIEN_CARD' && game.species.find(s => s.id === interactionState.speciesId)?.name === game.board.alienBoards[0].speciesId}
           />
 
           {/* Plateau Alien en bas à droite */}
@@ -1372,11 +1456,19 @@ export const BoardUI: React.FC = () => {
             setActiveTooltip={setActiveTooltip}
             onOpenDocumentation={h.openDocumentationAt}
             onDecipher={h.handleDecipher}
-            forceOpen={interactionState.type === 'ACQUIRING_ALIEN_CARD' && game.species.find(s => s.id === interactionState.speciesId)?.name === game.board.alienBoards[1].speciesId}
+            forceOpen={!isMobile && interactionState.type === 'ACQUIRING_ALIEN_CARD' && game.species.find(s => s.id === interactionState.speciesId)?.name === game.board.alienBoards[1].speciesId}
           />
+
+          {/* Mobile : fenêtre du plateau Exploration, Observation, Informatique ou Missions, ouverte par l'onglet du joueur */}
+          <MobileBoardSheet open={mobileSheet} forced={mobileSheetForced} onChange={setMobileSheet} setHost={setMobileSheetHost} />
           </div>
-          {/* Mobile : actions et main du plateau joueur, sous le système solaire (portail de PlayerBoardUI) */}
-          <div className="seti-mobile-dock" ref={setMobileDock} />
+          {/* Mobile : onglets des joueurs, posés sur le cadre du joueur affiché : ses ressources, ses actions et sa main
+              (portail de PlayerBoardUI) */}
+          <div className="seti-mobile-player-area">
+            <MobilePlayerTabs game={game} viewedId={currentPlayerIdToDisplay} remoteHumanIds={remoteHumanIds} onViewPlayer={h.viewPlayer}
+              open={mobileSheet} forced={mobileSheetForced} onChange={setMobileSheet} />
+            <div className="seti-mobile-dock" ref={setMobileDock} />
+          </div>
         </div>
       </div>
     </div>

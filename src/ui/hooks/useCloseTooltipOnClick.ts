@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { hasActiveTooltip } from '../tooltipStore';
 
 /*
  * Infobulles sur écran tactile (téléphone, tablette). Un appui simule le survol (l'infobulle s'ouvre) puis le clic,
@@ -7,6 +8,9 @@ import { useEffect, useRef } from 'react';
  *   l'infobulle reste ouverte ; un nouvel appui sur le même élément la referme, un appui ailleurs aussi.
  * - Appui long sur n'importe quel élément qui a une infobulle : elle s'ouvre (survol simulé) et reste ouverte, sans
  *   déclencher le clic ni le menu du navigateur.
+ * - Bouton, grisé ou non (actions, annuler, Jouer et Défausser d'une carte…), ou élément marqué
+ *   `data-long-press-tooltip` (cercle de mission à recouvrir) : un appui simple ne fait que le clic, sans infobulle (ni
+ *   la sienne ni celle de la carte qui le contient) ; seul un appui long l'ouvre.
  */
 const LONG_PRESS_MS = 450;
 const LONG_PRESS_TOLERANCE = 10;
@@ -21,7 +25,8 @@ let keepOnThisClick = false;
 let longPressTimer: ReturnType<typeof setTimeout> | null = null;
 let longPressStart: { x: number; y: number; target: Element } | null = null;
 let longPressFired = false;
-let hoveredSincePress = false;
+/** Élément survolé (survol réel ou simulé) depuis le dernier appui */
+let hoveredSincePress: Element | null = null;
 
 const isTouch = () => lastPointerType === 'touch' || lastPointerType === 'pen';
 
@@ -31,18 +36,48 @@ function cancelLongPress() {
   longPressStart = null;
 }
 
+/** Survol simulé en cours (appui long) : il passe même sur un élément à infobulle sur appui long */
+let simulating = false;
+
 /** Survol simulé de l'élément pressé : ouvre son infobulle (onMouseEnter de React, comme à la souris) */
 function simulateHover(target: Element) {
-  target.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, cancelable: true, view: window }));
+  simulating = true;
+  try {
+    target.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, cancelable: true, view: window }));
+  } finally {
+    simulating = false;
+  }
+}
+
+/** Une infobulle est affichée : celle du jeu (tooltipStore) ou une infobulle locale (HoverTooltip, fenêtres de choix) */
+const tooltipShown = () => hasActiveTooltip() || (typeof document !== 'undefined' && !!document.querySelector('.seti-tooltip'));
+
+/** Boutons du jeu : boutons, hexagones des actions */
+const BUTTON_SELECTOR = 'button, [role="button"], .obs-track-slot';
+
+/**
+ * Élément dont l'infobulle ne s'ouvre que sur un appui long : marqué `data-long-press-tooltip`, ou bouton actif (pas
+ * un bouton qui contient lui-même un élément à infobulle au toucher, comme une carte)
+ */
+function longPressOnly(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false;
+  if (target.closest('[data-long-press-tooltip]')) return true;
+  const button = target.closest(BUTTON_SELECTOR);
+  const tapElement = target.closest('[data-tap-tooltip]');
+  return !!button && !(tapElement && button.contains(tapElement));
 }
 
 if (typeof document !== 'undefined') {
   // Survol (réel ou simulé) depuis le dernier appui : sans lui, l'infobulle de l'élément touché ne s'est pas ouverte
-  document.addEventListener('mouseover', () => { hoveredSincePress = true; }, true);
+  document.addEventListener('mouseover', (e: MouseEvent) => {
+    // Survol envoyé par le navigateur après un appui simple sur un élément à infobulle sur appui long : ignoré
+    if (isTouch() && !simulating && longPressOnly(e.target)) { e.stopPropagation(); return; }
+    hoveredSincePress = e.target instanceof Element ? e.target : null;
+  }, true);
 
   document.addEventListener('pointerdown', (e: PointerEvent) => {
     lastPointerType = e.pointerType;
-    hoveredSincePress = false;
+    hoveredSincePress = null;
     longPressFired = false;
     cancelLongPress();
     if (!isTouch() || !(e.target instanceof Element)) return;
@@ -85,16 +120,18 @@ if (typeof document !== 'undefined') {
       return;
     }
     const target = e.target as Element | null;
-    const anchor = target?.closest?.('[data-tap-tooltip]') ?? null;
+    // Appui simple sur un élément à infobulle sur appui long : un clic ordinaire, qui referme les infobulles
+    const anchor = longPressOnly(target) ? null : target?.closest?.('[data-tap-tooltip]') ?? null;
     if (!anchor) { tapAnchor = null; return; }
-    if (anchor === tapAnchor) {
+    if (anchor === tapAnchor && tooltipShown()) {
       // Nouvel appui sur l'élément dont l'infobulle est ouverte : elle se ferme
       tapAnchor = null;
       return;
     }
     // Le navigateur ne renvoie pas de survol quand on touche de nouveau l'élément déjà « survolé » (infobulle refermée
-    // par l'appui précédent) : on le simule pour la rouvrir
-    if (!hoveredSincePress && target) simulateHover(target);
+    // entre-temps : appui précédent, autre plateau, partie mise à jour) : on le simule pour la rouvrir. De même si le
+    // survol reçu n'est pas celui de cet élément ou n'a ouvert aucune infobulle.
+    if (target && (!tooltipShown() || !hoveredSincePress || !anchor.contains(hoveredSincePress))) simulateHover(target);
     tapAnchor = anchor;
     keepOnThisClick = true;
   }, true);
@@ -103,6 +140,15 @@ if (typeof document !== 'undefined') {
 /** Le clic doit laisser l'infobulle ouverte (appui tactile qui vient de l'ouvrir, ou appui long) */
 function keepsTooltipOpen(e: MouseEvent): boolean {
   return e === decidedClick && keepOnThisClick;
+}
+
+/**
+ * Appui tactile qui vient d'ouvrir (ou de rouvrir) l'infobulle de l'élément touché, au lieu de la refermer. Une carte
+ * de la main sélectionnée dont l'infobulle a été refermée (appui sur l'infobulle, ailleurs…) reste alors sélectionnée :
+ * sélection et infobulle vont ensemble.
+ */
+export function tapOpenedTooltip(e: MouseEvent): boolean {
+  return isTouch() && e === decidedClick && keepOnThisClick;
 }
 
 /**

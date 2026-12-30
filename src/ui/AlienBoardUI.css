@@ -839,3 +839,14 @@
 
 /* Amibe : organites que rapporterait la case, dans son infobulle */
 .alien-slot-organelles { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; }
+
+/* Icône du plateau : grisée tant que l'espèce n'est pas découverte, verte (couleur de l'emoji) ensuite */
+.alien-panel-icon {
+  filter: grayscale(1) brightness(0.8);
+  opacity: 0.6;
+}
+
+.alien-panel-icon.discovered {
+  filter: none;
+  opacity: 1;
+}

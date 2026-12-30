@@ -13,8 +13,8 @@ export const probesOnBoard = (page: Page) => page.locator('.seti-probe');
 /** Historique de la partie */
 export const history = (page: Page) => page.locator('.seti-history-list');
 
-/** Bouton « Annuler la dernière action » de l'historique (une flèche ; « début du tour » en a deux) */
-export const undoLastButton = (page: Page) => page.locator('.seti-history-undo-btn').filter({ hasText: /^↩$/ });
+/** Bouton « Annuler la dernière action » de l'historique (« Revenir au début du tour » est l'autre flèche) */
+export const undoLastButton = (page: Page) => page.getByRole('button', { name: 'Annuler la dernière action', exact: true });
 
 /** Ferme l'animation du tirage du premier joueur, si elle est affichée */
 export async function dismissFirstPlayerDraw(page: Page) {

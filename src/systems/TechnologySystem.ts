@@ -140,27 +140,8 @@ export class TechnologySystem {
     // Glyphides (extension) : jeton Glyphe de la pile (posé tant qu'elle avait sa tuile 2 PV)
     const glyph = SpeciesSystem.takeGlyph(updatedGame, playerId, 'onTechStacks', tech.id.substring(0, tech.id.lastIndexOf('-')));
     if (glyph) gains.push(glyph.replace('gagne ', ''));
-    historyEntries.push({ message: `acquiert technologie "${tech.type} ${tech.name}"${gains.length > 0 ? ` et gagne ${gains.join(', ')}` : ''}`, playerId, sequenceId: '' });
-    historyEntries.push(...subEntries);
 
-    // Agence (extension) : Turing (Média pour une technologie Informatique), Helion (emplacement Récompense)
-    const agencyGain = AgencySystem.onResearch(updatedGame, player, tech.type);
-    if (agencyGain.texts.length > 0) {
-      const res = ResourceSystem.processBonuses(agencyGain.bonus, updatedGame, playerId, 'agency', '');
-      updatedGame = res.updatedGame;
-      player = requirePlayer(updatedGame, playerId);
-      historyEntries.push({ message: `${res.logs.join(', ')} ${agencyGain.texts.join(', ')}`, playerId, sequenceId: '' });
-      newPendingInteractions.push(...res.newPendingInteractions);
-    }
-    if (agencyGain.triggered) historyEntries.push({ message: 'déclenche une mission à recouvrir', playerId, sequenceId: '' });
-
-    // Traitement des missions conditionnelles (GAIN_ON_TECH)
-    const hasFulfillable = CardSystem.processMissionBuffs(player, buff => buff.type === 'GAIN_ON_ANY_TECH' || buff.type === TECH_TRIGGERS[tech.type]);
-    if (hasFulfillable) {
-      historyEntries.push({ message: 'déclenche une mission à recouvrir', playerId, sequenceId: ''});
-    }
-
-    // Traitement des buffs actifs (ex: Recherche Ciblée, Coopération Scientifique)
+    // Traitement des buffs actifs (ex: Recherche Ciblée, Coopération Scientifique), avant le message : leurs gains y sont écrits
     const buffsToRemove: number[] = [];
     player.activeBuffs.forEach((buff, index) => {
       if (buff.type === 'SCORE_PER_TECH_TYPE') {
@@ -203,6 +184,26 @@ export class TechnologySystem {
     // Nettoyer les buffs consommés
     if (buffsToRemove.length > 0) {
       player.activeBuffs = player.activeBuffs.filter((_, index) => !buffsToRemove.includes(index));
+    }
+
+    historyEntries.push({ message: `acquiert technologie "${tech.type} ${tech.name}"${gains.length > 0 ? ` et gagne ${gains.join(', ')}` : ''}`, playerId, sequenceId: '' });
+    historyEntries.push(...subEntries);
+
+    // Agence (extension) : Turing (Média pour une technologie Informatique), Helion (emplacement Récompense)
+    const agencyGain = AgencySystem.onResearch(updatedGame, player, tech.type);
+    if (agencyGain.texts.length > 0) {
+      const res = ResourceSystem.processBonuses(agencyGain.bonus, updatedGame, playerId, 'agency', '');
+      updatedGame = res.updatedGame;
+      player = requirePlayer(updatedGame, playerId);
+      historyEntries.push({ message: `${res.logs.join(', ')} ${agencyGain.texts.join(', ')}`, playerId, sequenceId: '' });
+      newPendingInteractions.push(...res.newPendingInteractions);
+    }
+    if (agencyGain.triggered) historyEntries.push({ message: 'déclenche une mission à recouvrir', playerId, sequenceId: '' });
+
+    // Traitement des missions conditionnelles (GAIN_ON_TECH)
+    const hasFulfillable = CardSystem.processMissionBuffs(player, buff => buff.type === 'GAIN_ON_ANY_TECH' || buff.type === TECH_TRIGGERS[tech.type]);
+    if (hasFulfillable) {
+      historyEntries.push({ message: 'déclenche une mission à recouvrir', playerId, sequenceId: ''});
     }
 
     return { updatedGame, gains, historyEntries, newPendingInteractions };

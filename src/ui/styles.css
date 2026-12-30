@@ -132,6 +132,26 @@ input:not([type]), input[type="text"], input[type="number"], textarea {
 .seti-icon-panel.collapsed:hover:not(.no-hover) .seti-foldable-header::after {
   display: block;
 }
+/* Mobile : une infobulle (même large : danger Exertien, spécimens, paliers Centauriens) n'est jamais plus large que
+   l'écran ; Tooltip la cale ensuite entre ses bords */
+@media (max-width: 600px) {
+  .seti-tooltip.seti-tooltip {
+    max-width: calc(100vw - 20px);
+    box-sizing: border-box;
+  }
+}
+
+/* Mobile : bandeau d'un panneau ouvert (objectifs, technologies, rangée, planètes, historique, Alien) moins haut, titre
+   plus petit ; replié, l'icône garde sa taille */
+@media (max-width: 600px) {
+  .seti-foldable-container.open > .seti-foldable-header,
+  .seti-foldable-container:hover:not(.no-hover) > .seti-foldable-header {
+    height: 28px;
+    min-height: 28px;
+    font-size: 0.85rem;
+  }
+}
+
 /* Emplacement d'une tuile Technologie (composant TechSpot) : même taille sur toutes les pistes */
 .seti-tech-spot {
   box-sizing: border-box;
@@ -241,10 +261,20 @@ input:not([type]), input[type="text"], input[type="number"], textarea {
    chiffres, noms des planètes et textes des cartes) ; les champs de saisie restent sélectionnables (iOS) */
 .seti-root-inner,
 .seti-modal-overlay,
+.seti-endgame-overlay,
 .seti-tooltip {
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
+}
+
+/* Écran de fin : flèche de la souris (pas de curseur texte), point d'interrogation sur un score qui a une infobulle */
+.seti-endgame-overlay {
+  cursor: default;
+}
+
+.seti-endgame-scores [data-tap-tooltip] {
+  cursor: help;
 }
 
 .seti-root-inner :is(input, textarea),
@@ -297,18 +327,16 @@ input:not([type]), input[type="text"], input[type="number"], textarea {
   justify-content: center;
 }
 
-/* Mobile : le plateau joueur prend la largeur de l'écran, le plateau de jeu est à côté (glisser horizontalement) */
+/* Mobile : un seul écran, le système solaire ; le plateau joueur n'est pas affiché (ses ressources, actions et main
+   passent sous le système solaire, ses autres plateaux dans les onglets des joueurs : PlayerBoardUI, MobileBoardTabs) */
 @media (max-width: 600px) {
-  .seti-root-inner {
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
+  .seti-left-panel {
+    display: none;
   }
 
-  .seti-left-panel,
   .seti-right-panel {
-    flex: 0 0 100%;
+    flex: 1 1 100%;
     min-width: 0;
-    scroll-snap-align: start;
   }
 }
 
@@ -403,8 +431,75 @@ input:not([type]), input[type="text"], input[type="number"], textarea {
 .seti-card-interact-mode {
   border: 1px solid #ffd700;
 }
-/* Fenêtres de choix de cartes (échange, défausses, réservation) : la carte survolée ressort
-   (!important : la tuile porte son bord en style en ligne ; translate ne touche pas au scale de la sélection) */
+/* Carte d'une fenêtre de choix (échange, défausses, réservation) : taille fixe, bord bleu et légèrement agrandie
+   quand elle est choisie */
+.seti-choice-card-tile.seti-common-card {
+  position: relative;
+  box-sizing: content-box;
+  width: 140px;
+  height: 200px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex-shrink: 0;
+  background-color: rgba(30, 30, 40, 0.9);
+  border: 1px solid #555;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.seti-choice-card-tile.seti-common-card.selected {
+  background-color: rgba(74, 158, 255, 0.2);
+  border: 2px solid #4a9eff;
+  transform: scale(1.05);
+}
+
+/* Mobile : cartes réduites, toutes sur une ligne (défilement horizontal s'il en faut) ; un appui sélectionne la carte
+   et l'affiche en grand dans son infobulle */
+@media (max-width: 600px) {
+  .seti-choice-card-tile.seti-common-card {
+    /* 4 cartes sur la largeur d'un téléphone (la 5e de la réservation de mise en place en partie hors de l'écran) */
+    zoom: 0.5;
+  }
+  .seti-choice-modal-options:has(.seti-choice-card-tile) {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    padding: 6px 2px;
+    gap: 6px;
+  }
+  /* Centrées quand elles tiennent sur la ligne */
+  .seti-choice-modal-options:has(.seti-choice-card-tile) > :first-child { margin-left: auto; }
+  .seti-choice-modal-options:has(.seti-choice-card-tile) > :last-child { margin-right: auto; }
+  .seti-choice-modal.wide { padding: 16px 10px; min-width: 0; width: 94vw; box-sizing: border-box; }
+}
+
+/* Carte en grand (mobile) : par-dessus les fenêtres de choix, bouton Choisir et Fermer dessous */
+.seti-card-preview-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: rgba(0, 0, 0, 0.75);
+}
+.seti-card-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-height: 100%;
+  overflow-y: auto;
+}
+.seti-card-preview-actions {
+  display: flex;
+  gap: 10px;
+}
+
+/* La carte survolée ressort (translate ne touche pas au scale de la sélection) */
 .seti-choice-card-tile:hover {
   border-color: #ffd700 !important;
   box-shadow: 0 0 12px rgba(255, 215, 0, 0.75);

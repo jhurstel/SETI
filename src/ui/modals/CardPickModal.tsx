@@ -8,7 +8,11 @@ import { useCloseTooltipOnClick } from '../hooks/useCloseTooltipOnClick';
 
 type HighlightedAttribute = 'revenue' | 'scan' | 'freeAction';
 
-/** Carte cliquable d'une fenêtre de choix, dessinée comme sur le plateau joueur */
+/**
+ * Carte cliquable d'une fenêtre de choix, dessinée comme sur le plateau joueur : clic = sélection, survol = infobulle
+ * (la carte en grand). Écran tactile : un appui la sélectionne et ouvre son infobulle, qui reste ouverte
+ * (`data-tap-tooltip`) ; le bouton de la fenêtre la valide.
+ */
 export const ChoiceCardTile: React.FC<{
   card: Card;
   selected: boolean;
@@ -27,22 +31,7 @@ export const ChoiceCardTile: React.FC<{
       rect: e.currentTarget.getBoundingClientRect(),
     })}
     onMouseLeave={() => onHover(null)}
-    className={`seti-common-card seti-card-wrapper seti-choice-card-tile ${selected ? 'selected' : ''}${disabledReason ? ' disabled' : ''}`}
-    style={{
-      width: '140px',
-      height: '200px',
-      padding: '6px',
-      backgroundColor: selected ? 'rgba(74, 158, 255, 0.2)' : 'rgba(30, 30, 40, 0.9)',
-      border: selected ? '2px solid #4a9eff' : '1px solid #555',
-      borderRadius: '8px',
-      cursor: 'pointer',
-      transition: 'all 0.2s',
-      transform: selected ? 'scale(1.05)' : 'scale(1)',
-      display: 'flex',
-      flexDirection: 'column',
-      gap: '2px',
-      position: 'relative'
-    }}
+    className={`seti-common-card seti-card-wrapper seti-choice-card-tile${selected ? ' selected' : ''}${disabledReason ? ' disabled' : ''}`}
   >
     <CardContent card={card} highlightedAttribute={highlightedAttribute} />
   </div>

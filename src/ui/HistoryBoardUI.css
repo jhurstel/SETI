@@ -141,26 +141,16 @@
     font-size: 0.95em;
 }
 
-/* Bouton « revenir au début du tour » : deux flèches superposées, décalées en diagonale */
-.seti-undo-turn-icon {
-    position: relative;
-    display: inline-block;
-    width: 1.5em;
-    height: 1.25em;
-    vertical-align: middle;
+/* Flèches d'annulation (UndoIcon) : centrées dans leur bouton */
+.seti-history-undo-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 }
-.seti-undo-turn-icon > span {
-    position: absolute;
-    line-height: 1;
-}
-.seti-undo-turn-icon > span:first-child {
-    left: 0;
-    top: 0;
-    opacity: 0.55;
-}
-.seti-undo-turn-icon > span:last-child {
-    left: 0.42em;
-    top: 0.32em;
+
+.seti-undo-icon {
+    display: block;
+    margin: 0 auto;
 }
 
 
@@ -173,6 +163,28 @@
         right: 10px;
         width: auto;
         align-items: flex-end;
+    }
+
+    /* Boutons d'annulation : pastilles assez grandes pour le doigt, flèches bleutées */
+    .seti-history-container .seti-history-undo-btn {
+        width: 30px;
+        height: 22px;
+        padding: 0;
+        margin-right: 6px;
+        border: 1px solid rgba(120, 160, 255, 0.55);
+        border-radius: 11px;
+        background: rgba(74, 158, 255, 0.18);
+        color: #cfe0ff;
+    }
+
+    .seti-history-container .seti-undo-icon {
+        width: 15px;
+        height: 15px;
+    }
+
+    .seti-history-list {
+        font-size: 0.65rem;
+        line-height: 1.3;
     }
 
     .seti-history-wrapper:has(.seti-history-container.open),

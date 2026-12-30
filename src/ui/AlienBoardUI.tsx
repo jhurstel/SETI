@@ -8,6 +8,7 @@ import { levelRefusal, padlocksOf, SECURITY_CARD_COUNT, securityCardColor, secur
 import { ArkhosBoard } from './components/ArkhosBoard';
 import { ExplorationSymbol, PadlockIcon } from './components/ArkhosIcons';
 import { useFoldablePanel } from './hooks/useFoldablePanel';
+import { useMobileFitZoom } from './hooks/useMobileFitZoom';
 import { Game, GamePhase, InteractionState, LifeTraceType, Species, Card, AlienBoardType, Bonus, LifeTraceLocation, CardType, LifeTrace, Player, GlyphSymbol } from '../core/types';
 import { ResourceSystem } from '../systems/ResourceSystem';
 import { BonusIcons } from './components/BonusIcons';
@@ -443,6 +444,10 @@ const AlienBoardUIView: React.FC<AlienBoardUIProps> = ({ game, boardIndex, inter
     const panelRef = useRef<HTMLDivElement>(null);
     // Ouvert par une trace à placer (ou forcé), il reste ouvert après le choix : le joueur le replie
     const panel = useFoldablePanel(panelRef, { tutorialTarget: 'species', forcedOpen: isPlacingTrace || !!forceOpen, closeWhenReleased: false });
+    // Mobile : le plateau ouvert tient dans la hauteur du système solaire
+    const containerRef = useRef<HTMLDivElement>(null);
+    const contentRef = useRef<HTMLDivElement>(null);
+    useMobileFitZoom(containerRef, contentRef, 0.6);
 
     const handleMouseLeaveWithDelay = () => {
         hoverTimeoutRef.current = setTimeout(() => {
@@ -791,10 +796,10 @@ const AlienBoardUIView: React.FC<AlienBoardUIProps> = ({ game, boardIndex, inter
     };
 
     return (
-        <div className={`alien-board-container ${side}`} data-tutorial="species">
+        <div ref={containerRef} className={`alien-board-container ${side}`} data-tutorial="species">
             <div ref={panelRef} onMouseLeave={panel.onMouseLeave}
                 className={`seti-foldable-container seti-icon-panel alien-foldable-container ${panel.isOpen || isPinnedTooltipOpen ? 'open' : 'collapsed'}${panel.noHover ? ' no-hover' : ''}`}>
-                <div className="seti-foldable-content alien-foldable-content">
+                <div ref={contentRef} className="seti-foldable-content alien-foldable-content">
                     {masked && (
                         <>
                             <div className="alien-species-header">
@@ -806,9 +811,9 @@ const AlienBoardUIView: React.FC<AlienBoardUIProps> = ({ game, boardIndex, inter
                     {revealed && (
                         <div className="alien-species-header">
                             <div className="alien-species-title-row">
-                                <div 
+                                {/* Écran tactile : un appui ouvre l'infobulle (description, icônes de l'espèce) et la laisse ouverte */}
+                                <div data-tap-tooltip
                                     className="alien-species-id help-cursor"
-                                   
                                     onMouseEnter={(e) => {
                                         if (species && species.description) {
                                             const rect = e.currentTarget.getBoundingClientRect();
@@ -828,7 +833,7 @@ const AlienBoardUIView: React.FC<AlienBoardUIProps> = ({ game, boardIndex, inter
                                     {board.speciesId}
                                     {/* Documentation de l'espèce, en exposant de son nom */}
                                     {onOpenDocumentation && board.speciesId && (
-                                        <button type="button" className="alien-species-doc-btn" aria-label={`Documentation : ${board.speciesId}`}
+                                        <button type="button" className="alien-species-doc-btn" aria-label={`Documentation : ${board.speciesId}`} data-long-press-tooltip
                                             onClick={(e) => { e.stopPropagation(); setActiveTooltip(null); onOpenDocumentation(SPECIES_DOC_SECTIONS[board.speciesId]); }}
                                             onMouseEnter={(e) => { e.stopPropagation(); setActiveTooltip({ content: `Règles des ${board.speciesId} dans la documentation`, rect: e.currentTarget.getBoundingClientRect() }); }}>
                                             <DocumentationIcon size={13} />
@@ -836,7 +841,7 @@ const AlienBoardUIView: React.FC<AlienBoardUIProps> = ({ game, boardIndex, inter
                                     )}
                                 </div>
                                 {board.speciesId === AlienBoardType.OUMUAMUA && (
-                                    <div 
+                                    <div data-tap-tooltip
                                         className="alien-oumuamua-token"
                                         onMouseEnter={(e) => {
                                             const rect = e.currentTarget.getBoundingClientRect();
@@ -859,7 +864,7 @@ const AlienBoardUIView: React.FC<AlienBoardUIProps> = ({ game, boardIndex, inter
                                     </div>
                                 )}
                                 {board.speciesId === AlienBoardType.CENTAURIENS && (
-                                    <div className="alien-centaurien-milestones"
+                                    <div data-tap-tooltip className="alien-centaurien-milestones"
                                         onMouseEnter={(e) => {
                                             // Infobulle où la souris peut entrer (tuiles Message) ; le plateau reste ouvert tant qu'elle est affichée
                                             handleMouseEnterClearDelay();
@@ -873,7 +878,7 @@ const AlienBoardUIView: React.FC<AlienBoardUIProps> = ({ game, boardIndex, inter
                                     </div>
                                 )}
                                 {board.speciesId === AlienBoardType.MASCAMITES && (
-                                    <div className="alien-mascamite-specimens"
+                                    <div data-tap-tooltip className="alien-mascamite-specimens"
                                         onMouseEnter={(e) => {
                                             // Infobulle où la souris peut entrer (symboles des gains) ; le plateau reste ouvert tant qu'elle est affichée
                                             handleMouseEnterClearDelay();
@@ -926,7 +931,7 @@ const AlienBoardUIView: React.FC<AlienBoardUIProps> = ({ game, boardIndex, inter
                                     </div>
                                 )}
                                 {board.speciesId === AlienBoardType.EXERTIENS && (
-                                    <div className="alien-exertien-danger"
+                                    <div data-tap-tooltip className="alien-exertien-danger"
                                         onMouseEnter={(e) => {
                                             handleMouseEnterClearDelay();
                                             setIsPinnedTooltipOpen(true);
@@ -1027,7 +1032,8 @@ const AlienBoardUIView: React.FC<AlienBoardUIProps> = ({ game, boardIndex, inter
                      </div>
                 </div>
                 <div className="seti-foldable-header" onClick={() => { setIsPinnedTooltipOpen(false); panel.toggle(); }}>
-                    <span className="panel-icon">👽</span>
+                    {/* Icône grisée tant que l'espèce n'est pas découverte, verte ensuite */}
+                    <span className={`panel-icon alien-panel-icon${board.isDiscovered ? ' discovered' : ''}`}>👽</span>
                     <span className="panel-title">Alien</span>
                 </div>
             </div>
