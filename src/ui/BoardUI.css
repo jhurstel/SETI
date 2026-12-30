@@ -260,10 +260,24 @@ border-bottom: 2px solid rgba(255, 255, 255, 0.2);
 /* Mobile : le décompte tient dans la largeur de l'écran (colonnes resserrées, police réduite, nom sur deux lignes si
    besoin) */
 @media (max-width: 600px) {
+  /* Hauteur visible de l'écran (100dvh : sans la barre d'adresse du navigateur, que 100vh compte) ; la fenêtre
+     commence sous le bouton « Voir le plateau » et finit avant le bas de l'écran */
+  .seti-endgame-overlay {
+    height: 100dvh;
+    align-items: flex-start;
+  }
+
   .seti-endgame-modal {
     width: 96%;
     max-width: 96%;
     padding: 12px 10px;
+    margin-top: 52px;
+    height: calc(100dvh - 60px);
+  }
+
+  .seti-endgame-history {
+    min-height: 120px;
+    margin-bottom: 10px;
   }
 
   .seti-endgame-header h1 {
@@ -301,6 +315,10 @@ border-bottom: 2px solid rgba(255, 255, 255, 0.2);
 
   .seti-endgame-history {
     padding: 8px;
+  }
+
+  .seti-endgame-btn {
+    flex-shrink: 0;
   }
 }
 

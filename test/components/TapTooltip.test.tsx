@@ -1,6 +1,7 @@
 /** @jest-environment jsdom */
 import { fireEvent, render } from '@testing-library/react';
-import { useCloseTooltipOnClick } from '../../src/ui/hooks/useCloseTooltipOnClick';
+import React from 'react';
+import { tapOpenedTooltip, useCloseTooltipOnClick } from '../../src/ui/hooks/useCloseTooltipOnClick';
 import { hasActiveTooltip, setActiveTooltip } from '../../src/ui/tooltipStore';
 import { HoverTooltip } from '../../src/ui/components/HoverTooltip';
 
@@ -110,4 +111,67 @@ test('infobulle locale (HoverTooltip tap) : un appui l\'ouvre et la laisse ouver
   fireEvent.click(score);
   expect(document.querySelector('.seti-tooltip')).toBeNull();
   expect(container).toBeTruthy();
+});
+
+/** Bouton d'annulation (le clic s'arrête au bouton : rien ne refermerait l'infobulle ouverte par le survol) */
+const UndoButton: React.FC<{ onUndo: () => void; disabled?: boolean }> = ({ onUndo, disabled = false }) => {
+  useCloseTooltipOnClick(() => setActiveTooltip(null));
+  return (
+    <button data-testid="undo" aria-disabled={disabled}
+      onMouseEnter={e => setActiveTooltip({ content: disabled ? 'impossible' : 'annuler', rect: e.currentTarget.getBoundingClientRect() })}
+      onClick={e => { e.stopPropagation(); if (!disabled) onUndo(); }}>
+      ↩
+    </button>
+  );
+};
+
+test('un appui sur un bouton (sans marque) fait le clic sans ouvrir son infobulle', () => {
+  const onUndo = jest.fn();
+  const { getByTestId } = render(<UndoButton onUndo={onUndo} />);
+  tapWithHover(getByTestId('undo'));
+  expect(onUndo).toHaveBeenCalledTimes(1);
+  expect(hasActiveTooltip()).toBe(false);
+});
+
+test('un appui sur un bouton grisé ne l\'ouvre pas non plus (appui long seulement)', () => {
+  const onUndo = jest.fn();
+  const { getByTestId } = render(<UndoButton onUndo={onUndo} disabled />);
+  tapWithHover(getByTestId('undo'));
+  expect(onUndo).not.toHaveBeenCalled();
+  expect(hasActiveTooltip()).toBe(false);
+});
+
+/** Carte de la main : un appui la sélectionne (boutons) et ouvre son infobulle ; sélection et infobulle vont ensemble */
+const SelectableCard: React.FC = () => {
+  const [selected, setSelected] = React.useState(false);
+  useCloseTooltipOnClick(() => setActiveTooltip(null));
+  return (
+    <div data-tap-tooltip data-testid="hand-card" data-selected={selected}
+      onMouseEnter={e => setActiveTooltip({ content: 'carte', rect: e.currentTarget.getBoundingClientRect() })}
+      onClick={e => {
+        if (selected && tapOpenedTooltip(e.nativeEvent)) return;
+        setSelected(!selected);
+      }}>
+      carte
+    </div>
+  );
+};
+
+test('carte sélectionnée dont l\'infobulle a été refermée : un appui la rouvre sans désélectionner la carte', () => {
+  const { getByTestId } = render(<><SelectableCard /><div data-testid="ailleurs">ailleurs</div></>);
+  const card = getByTestId('hand-card');
+  tapWithHover(card);
+  expect(card.dataset.selected).toBe('true');
+  expect(hasActiveTooltip()).toBe(true);
+  // Appui ailleurs (sur l'infobulle…) : elle se ferme, la carte reste sélectionnée
+  tap(getByTestId('ailleurs'));
+  expect(hasActiveTooltip()).toBe(false);
+  // Nouvel appui sur la carte : l'infobulle revient, la carte reste sélectionnée (pas d'état inversé)
+  tap(card);
+  expect(hasActiveTooltip()).toBe(true);
+  expect(card.dataset.selected).toBe('true');
+  // Appui suivant : les deux se ferment ensemble
+  tap(card);
+  expect(hasActiveTooltip()).toBe(false);
+  expect(card.dataset.selected).toBe('false');
 });

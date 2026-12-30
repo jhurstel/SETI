@@ -393,6 +393,13 @@
   display: flex;
   gap: 5px;
 }
+/* Carte non jouable : son contenu grisé ; ses boutons Jouer et Défausser gardent leur couleur (Défausser peut rester
+   possible), au-dessus de la carte */
+.seti-card-grayed > :not(.seti-action-btn) {
+  opacity: 0.7;
+  filter: grayscale(0.8);
+}
+
 .seti-hand-card-play-btn {
   position: absolute;
   top: 5px;

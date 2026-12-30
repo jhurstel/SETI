@@ -6,6 +6,7 @@ import { ActionTooltip, DiscardSymbol, ResourceSymbols } from './BoardTooltips';
 import { ActionHexIcon, DiscardCardIcon } from './GameIcons';
 import { freeActionBonus } from './cardBonus';
 import { CardFace } from './CardFace';
+import { tapOpenedTooltip } from '../hooks/useCloseTooltipOnClick';
 
 /**
  * Contenu d'une carte (main, rangée, fenêtres de choix) : miniature de la carte, sans mise en avant (le coin utile se lit
@@ -89,15 +90,18 @@ export const HandCard: React.FC<{
 
     return (
       <div 
-        className={`seti-common-card seti-card-wrapper ${phaseClass}`}
+        // Carte non jouable : seul son contenu est grisé (.seti-card-grayed), pas ses boutons Jouer et Défausser
+        className={`seti-common-card seti-card-wrapper ${phaseClass}${shouldGrayOut ? ' seti-card-grayed' : ''}`}
         data-tap-tooltip
         // Carte non sélectionnable : curseur d'aide (son infobulle reste consultable)
-        style={shouldGrayOut ? { opacity: 0.7, filter: 'grayscale(0.8)', cursor: 'help'} : { cursor: isClickable ? 'pointer' : 'help'}}
+        style={{ cursor: shouldGrayOut || !isClickable ? 'help' : 'pointer' }}
         onMouseEnter={e => handleTooltipHover(e, <CardTooltip card={card} />)}
         onMouseLeave={handleTooltipLeave}
-        onClick={_e => {
+        onClick={e => {
           if (!isClickable) return;
           if (isInteractiveMode) { onCardClick(card.id); return; }
+          // Écran tactile : carte sélectionnée dont l'infobulle était refermée, l'appui la rouvre sans désélectionner
+          if (isHighlighted && tapOpenedTooltip(e.nativeEvent)) return;
           setHighlightedCardId(isHighlighted ? null : card.id);
         }}
       >

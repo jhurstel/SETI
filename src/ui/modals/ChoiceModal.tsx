@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { HoverTooltip } from '../components/HoverTooltip';
+import { setActiveTooltip } from '../tooltipStore';
 
 /**
  * Fenêtre de choix commune (fin de manche, réservation, messages Centauriens, paliers Exertiens, bonus…) :
@@ -16,6 +17,11 @@ export const ChoiceModal = ({ title, subtitle, status, children, footer, wide = 
   wide?: boolean;
 }) => {
   const [minimized, setMinimized] = useState(false);
+  // Fenêtre ouverte (ou rouverte) : l'infobulle restée ouverte sur le plateau (carte de la main touchée avant de la
+  // jouer…) se ferme, sinon elle resterait par-dessus la fenêtre
+  useEffect(() => {
+    if (!minimized) setActiveTooltip(null);
+  }, [minimized]);
   return (
     <>
       <button className={`seti-minimize-modal-btn ${minimized ? 'minimized' : ''}`} onClick={() => setMinimized(!minimized)}>

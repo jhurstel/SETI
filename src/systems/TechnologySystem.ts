@@ -130,16 +130,7 @@ export class TechnologySystem {
         }
       }
     }
-    historyEntries.push({ message: `acquiert technologie "${tech.type} ${tech.name}"${gains.length > 0 ? ` et gagne ${gains.join(', ')}` : ''}`, playerId, sequenceId: '' });
-    historyEntries.push(...subEntries);
-
-    // Traitement des missions conditionnelles (GAIN_ON_TECH)
-    const hasFulfillable = CardSystem.processMissionBuffs(player, buff => buff.type === 'GAIN_ON_ANY_TECH' || buff.type === TECH_TRIGGERS[tech.type]);
-    if (hasFulfillable) {
-      historyEntries.push({ message: 'déclenche une mission à recouvrir', playerId, sequenceId: ''});
-    }
-
-    // Traitement des buffs actifs (ex: Recherche Ciblée, Coopération Scientifique)
+    // Traitement des buffs actifs (ex: Recherche Ciblée, Coopération Scientifique), avant le message : leurs gains y sont écrits
     const buffsToRemove: number[] = [];
     player.activeBuffs.forEach((buff, index) => {
       if (buff.type === 'SCORE_PER_TECH_TYPE') {
@@ -182,6 +173,15 @@ export class TechnologySystem {
     // Nettoyer les buffs consommés
     if (buffsToRemove.length > 0) {
       player.activeBuffs = player.activeBuffs.filter((_, index) => !buffsToRemove.includes(index));
+    }
+
+    historyEntries.push({ message: `acquiert technologie "${tech.type} ${tech.name}"${gains.length > 0 ? ` et gagne ${gains.join(', ')}` : ''}`, playerId, sequenceId: '' });
+    historyEntries.push(...subEntries);
+
+    // Traitement des missions conditionnelles (GAIN_ON_TECH)
+    const hasFulfillable = CardSystem.processMissionBuffs(player, buff => buff.type === 'GAIN_ON_ANY_TECH' || buff.type === TECH_TRIGGERS[tech.type]);
+    if (hasFulfillable) {
+      historyEntries.push({ message: 'déclenche une mission à recouvrir', playerId, sequenceId: ''});
     }
 
     return { updatedGame, gains, historyEntries, newPendingInteractions };

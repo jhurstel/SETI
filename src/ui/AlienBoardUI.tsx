@@ -854,7 +854,8 @@ const AlienBoardUIView: React.FC<AlienBoardUIProps> = ({ game, boardIndex, inter
                      </div>
                 </div>
                 <div className="seti-foldable-header" onClick={() => { setIsPinnedTooltipOpen(false); panel.toggle(); }}>
-                    <span className="panel-icon">👽</span>
+                    {/* Icône grisée tant que l'espèce n'est pas découverte, verte ensuite */}
+                    <span className={`panel-icon alien-panel-icon${board.isDiscovered ? ' discovered' : ''}`}>👽</span>
                     <span className="panel-title">Alien</span>
                 </div>
             </div>

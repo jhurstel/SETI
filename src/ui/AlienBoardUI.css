@@ -824,3 +824,14 @@
 .seti-deck-pile.alien-danger-card.played-pile:not(.empty) {
   border-color: #b33a3a;
 }
+
+/* Icône du plateau : grisée tant que l'espèce n'est pas découverte, verte (couleur de l'emoji) ensuite */
+.alien-panel-icon {
+  filter: grayscale(1) brightness(0.8);
+  opacity: 0.6;
+}
+
+.alien-panel-icon.discovered {
+  filter: none;
+  opacity: 1;
+}
