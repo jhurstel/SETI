@@ -197,6 +197,27 @@ describe('Agences (extension)', () => {
     expect(agencyAction(game, { techId: 'x' }).error).toBe('Technologie non empruntable');
   });
 
+  test('5 Turing Systems : technologie empruntée marquée d\'un sablier le temps du tour, sauf si le joueur l\'a acquise', async () => {
+    const start = await agencyGame(5);
+    const computing = TechnologySystem.acquirableTechs(start, P1).find(t => t.type === TechnologyCategory.COMPUTING)!;
+    // Une autre technologie déjà acquise ne change rien à la marque de celle qui est empruntée
+    const game = TechnologySystem.acquireTechnology(start, P1, computing, 1).updatedGame;
+    const tech = AgencySystem.borrowableTechs(game, getPlayer(game, P1)).find(t => t.id.startsWith('observation-1'))!;
+    const before = JSON.stringify(game);
+    const borrowed = agencyAction(game, { techId: tech.id });
+    expect(borrowed.error).toBeUndefined();
+    expect(JSON.stringify(game)).toBe(before);
+    expect(techMark(getPlayer(game, P1), 'observation-1')).toBeUndefined();
+    expect(techMark(getPlayer(borrowed.game, P1), 'observation-1')).toBe('borrowed');
+    expect(techMark(getPlayer(borrowed.game, P1), 'observation-2')).toBeUndefined();
+    expect(techMark(getPlayer(TurnManager.nextPlayer(borrowed.game), P1), 'observation-1')).toBeUndefined();
+
+    // Acquise pendant le tour où elle est empruntée : elle est au joueur, plus de sablier
+    const acquired = TechnologySystem.acquireTechnology(borrowed.game, P1, tech).updatedGame;
+    expect(techMark(getPlayer(acquired, P1), 'observation-1')).toBeUndefined();
+    expect(hasTechAbility(getPlayer(acquired, P1), 'observation-1')).toBe(true);
+  });
+
   test('6 Cosmos Strategy Group : emplacements Récompense par couleur (noir : tous), libérés par l\'action', async () => {
     const game = await agencyGame(6);
     const black = game.decks.cards.find(c => c.scanSector === SectorType.BLACK && c.cost <= 1 && c.type === CardType.ACTION)
