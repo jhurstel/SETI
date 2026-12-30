@@ -1,7 +1,9 @@
 import { Game, GamePhase, Player, HistoryEntry, InteractionState, GAME_CONSTANTS } from '../core/types';
+import { AgencySystem } from '../systems/AgencySystem';
 import { CardSystem } from '../systems/CardSystem';
 import { ScoreManager } from './ScoreManager';
 import { SpeciesSystem, discoveryNotice } from '../systems/SpeciesSystem';
+import { requirePlayer } from '../core/players';
 import { ResourceSystem } from '../systems/ResourceSystem';
 import { cloneGame } from '../core/cloneGame';
 
@@ -104,6 +106,16 @@ export class TurnManager {
       if (player.revenueCredits > 0) gains.push(ResourceSystem.formatResource(player.revenueCredits, 'CREDIT'));
       if (player.revenueEnergy > 0) gains.push(ResourceSystem.formatResource(player.revenueEnergy, 'ENERGY'));
       if (player.revenueCards > 0) gains.push(ResourceSystem.formatResource(player.revenueCards, 'DRAW'));
+      // Médias et données plafonnés : la part au-delà du maximum est perdue, et l'historique le dit
+      const before = requirePlayer(game, player.id);
+      const capped = (revenue: number, gained: number, key: string) => {
+        if (revenue <= 0) return;
+        const lost = revenue - gained;
+        gains.push(`${ResourceSystem.formatResource(revenue, key)}${lost > 0 ? ` (${lost} perdu${lost > 1 ? 's' : ''} : maximum atteint)` : ''}`);
+      };
+      capped(player.revenueMedia || 0, player.mediaCoverage - before.mediaCoverage, 'MEDIA');
+      capped(player.revenueData || 0, player.data - before.data, 'DATA');
+      if (player.revenueSignalTokens) gains.push(ResourceSystem.formatResource(player.revenueSignalTokens, 'SIGNAL_TOKEN'));
       if (gains.length > 0) historyEntries.push({ message: `perçoit ses revenus : ${gains.join(', ')}`, playerId: player.id, sequenceId: '' });
     });
 
@@ -126,6 +138,8 @@ export class TurnManager {
   static nextPlayer(game: Game): Game {
     const updatedGame = cloneGame(game);
     updatedGame.isRoundEnd = false;
+    // Agence (extension) : ce qui ne vaut que pour le tour qui se termine (amélioration empruntée, carte jouée)
+    AgencySystem.endTurn(updatedGame.players[updatedGame.currentPlayerIndex]);
     const activePlayers = updatedGame.players.filter(p => !p.hasPassed);
 
     if (activePlayers.length === 0) {
@@ -161,6 +175,9 @@ export class TurnManager {
     updatedGame.players = updatedGame.players.map(player =>
       this.calculateRevenues(player)
     );
+
+    // Agences (extension) : l'action gratuite de la manche redevient disponible avec les revenus
+    AgencySystem.rearmActions(updatedGame);
 
     // Distribuer les revenus en cartes
     updatedGame.players.forEach(player => {
@@ -207,6 +224,8 @@ export class TurnManager {
     // Revenus des cartes Centauriens
     updatedPlayer.mediaCoverage = Math.min(player.mediaCoverage + (player.revenueMedia || 0), GAME_CONSTANTS.MAX_MEDIA_COVERAGE);
     updatedPlayer.data = Math.min(player.data + (player.revenueData || 0), GAME_CONSTANTS.MAX_DATA);
+    // Revenus en jetons Signal (agences de l'extension)
+    updatedPlayer.signalTokens = player.signalTokens + (player.revenueSignalTokens || 0);
 
     return updatedPlayer;
   }

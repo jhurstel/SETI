@@ -76,6 +76,16 @@ export enum FreeActionType {
   PV_MOVEMENT = "PV + Déplacement",
   PV_DATA = "PV + Donnée",
   TWO_MEDIA = "2 Médias",
+  // Glyphides (extension) : la ressource du symbole déchiffré
+  GLYPH_LUNE = "1 Lune",
+  GLYPH_AMPOULE = "1 Ampoule",
+  GLYPH_TRIANGLE = "1 Triangle",
+  GLYPH_CARRE = "1 Carré",
+  GLYPH_ROND = "1 Rond",
+  GLYPH_ETOILE = "1 Etoile",
+  GLYPH_NUAGE = "1 Nuage",
+  // Arkhos (extension) : cartes Sécurité, une exploration mineure
+  EXPLORATION_MINOR = "Exploration mineure",
   UNDEFINED = "Non défini"
 }
 
@@ -158,7 +168,21 @@ export enum AlienBoardType {
   OUMUAMUA = "Oumuamua",
   EXERTIENS = "Exertiens",
   MASCAMITES = "Mascamites",
-  CENTAURIENS = "Centauriens"
+  CENTAURIENS = "Centauriens",
+  GLYPHIDES = "Glyphides",
+  AMIBE = "Amibe",
+  ARKHOS = "Arkhos"
+}
+
+/** Symboles des jetons Glyphe (Glyphides) : libellés du CSV, une lettre chacun dans les noms des cartes Glyphides */
+export enum GlyphSymbol {
+  LUNE = "Lune",
+  AMPOULE = "Ampoule",
+  TRIANGLE = "Triangle",
+  CARRE = "Carré",
+  ROND = "Rond",
+  ETOILE = "Etoile",
+  NUAGE = "Nuage"
 }
 
 export enum ObjectiveCategory {

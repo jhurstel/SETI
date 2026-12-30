@@ -2,6 +2,8 @@
 import type { AIDifficulty } from './ai';
 import type { LifeTrace, Probe, Technology } from './board';
 import type { Card, CardEffect, Mission } from './cards';
+import type { GlyphSymbol } from './enums';
+import type { AgencyState, SetupOffer } from './agencies';
 
 export interface Player {
   id: string;
@@ -38,6 +40,21 @@ export interface Player {
   revenueMedia?: number; // Revenus en Médias (cartes Centauriens « augmentez vos revenus »)
   revenueData?: number; // Revenus en Données
   claimedExertienMilestones?: number[]; // Paliers Exertiens déjà utilisés par ce joueur (optionnel : anciennes sauvegardes)
+  /** Jetons Signal (extension) : défaussés pendant l'action Scanner pour un signal de plus */
+  signalTokens: number;
+  /** Revenus en jetons Signal (agences de l'extension) */
+  revenueSignalTokens?: number;
+  /** Jetons Glyphe non posés (Glyphides) */
+  glyphs: GlyphSymbol[];
+  /**
+   * Arkhos : cartes Sécurité encore devant le joueur (distribuées à la découverte, face trace de vie visible), hors de
+   * la main ; une carte désactivée passe dans `cards` et vaut 1 cadenas
+   */
+  arkhosSecurity?: Card[];
+  /** Extension : agences et cartes Démarrage rapide proposées, puis choisies (cachées aux autres jusqu'à ce que tous aient choisi) */
+  setupOffer?: SetupOffer;
+  /** Extension : agence du joueur et son état */
+  agency?: AgencyState;
 }
 
 export interface DataComputer {

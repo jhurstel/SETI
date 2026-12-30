@@ -23,7 +23,9 @@ type Job = { id: number; seed: number; weights: (EvaluatorWeights | null)[]; lev
 
 async function playGame({ seed, weights, levels, temperatures, lookaheads, rollouts }: Job): Promise<number[]> {
   const names = weights.map((_, i) => `R${i + 1}`);
-  let game: Game = await GameFactory.createGame(names, true, seed);
+  // SETI_EXPANSION=1 : parties avec l'extension Agences spatiales (mise en place par la session, comme le serveur)
+  const expansion = process.env.SETI_EXPANSION === '1';
+  let game: Game = await GameFactory.createGame(names, true, seed, expansion ? { expansion: true } : {});
   game.players.forEach((p, i) => { p.type = 'robot'; p.aiDifficulty = levels?.[i] ?? 'EXPERT'; });
   AIEvaluator.weightOverrides.clear();
   // Siège sans poids : ceux du jeu pour ce nombre de joueurs
@@ -35,6 +37,7 @@ async function playGame({ seed, weights, levels, temperatures, lookaheads, rollo
   AIBehavior.rolloutOverrides.clear();
   game.players.forEach((p, i) => { const r = rollouts?.[i]; if (r !== null && r !== undefined) AIBehavior.rolloutOverrides.set(p.id, r); });
   game = GameFactory.initializeGame(game);
+  if (expansion) return playThroughSession(game);
 
   for (let steps = 0; steps < 6000 && game.phase !== GamePhase.FINAL_SCORING; steps++) {
     game = CardSystem.refillCardRow(game);
@@ -47,6 +50,22 @@ async function playGame({ seed, weights, levels, temperatures, lookaheads, rollo
       if (res.error) throw new Error(`Passe refusée : ${res.error}`);
       game = res.game;
     } else throw new Error('Robot bloqué');
+  }
+  if (game.phase !== GamePhase.FINAL_SCORING) throw new Error('Partie non terminée');
+  return game.players.map(p => game.finalScores!.find(s => s.playerId === p.id)!.finalScore);
+}
+
+/** Partie jouée étape par étape par la session (mise en place de l'extension, choix des agences compris) */
+function playThroughSession(initial: Game): number[] {
+  let game = GameSession.start(initial).game;
+  for (let steps = 0; steps < 6000 && game.phase !== GamePhase.FINAL_SCORING; steps++) {
+    const step = AITurn.playStep(game);
+    if (step.kind === 'WAIT') throw new Error('Robot bloqué');
+    const res = step.kind === 'END_TURN'
+      ? GameSession.applyRobotStep(game, { kind: 'END_TURN_DONE', end: AITurn.endTurn(game) })
+      : GameSession.applyRobotStep(game, step);
+    if (res.error) throw new Error(res.error);
+    game = res.game;
   }
   if (game.phase !== GamePhase.FINAL_SCORING) throw new Error('Partie non terminée');
   return game.players.map(p => game.finalScores!.find(s => s.playerId === p.id)!.finalScore);

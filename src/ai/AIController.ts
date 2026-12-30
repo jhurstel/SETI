@@ -1,4 +1,5 @@
 import { Game, InteractionState, ObjectiveTile, Player, ProbeState, DiskName, SectorNumber, HistoryEntry, AlienBoardType, AutomaticInteraction, ChoiceInteractionType, Interaction } from '../core/types';
+import { AgencySystem } from '../systems/AgencySystem';
 import { CardSystem } from '../systems/CardSystem';
 import { ComputerSystem } from '../systems/ComputerSystem';
 import { ProbeSystem } from '../systems/ProbeSystem';
@@ -10,7 +11,8 @@ import { createRotationState, getAbsoluteSectorForProbe, calculateReachableCells
 import { AIBehavior } from './AIBehavior';
 import { AIEvaluator } from './AIEvaluator';
 import { random } from '../core/random';
-import { InteractionChoices } from '../engine/InteractionChoices';
+import { ChoiceResult, InteractionChoices } from '../engine/InteractionChoices';
+import { EXPANSION_FREE_ACTION_SYMBOLS, ownOrbiterPlanets, tripleActionCards, unaccomplishedMissions } from '../core/expansionCards';
 import { requirePlayer } from '../core/players';
 import { ScoreManager } from '../engine/ScoreManager';
 
@@ -124,7 +126,7 @@ export class AIController {
      */
     private static bestLifeTracePlacement(game: Game, player: Player, interaction: Extract<InteractionState, { type: 'PLACING_LIFE_TRACE' }>, sequenceId: string): AIControllerResult | null {
         let best: { result: AIControllerResult; value: number } | null = null;
-        for (const option of SpeciesSystem.lifeTraceOptions(game, interaction.color)) {
+        for (const option of SpeciesSystem.lifeTraceOptions(game, interaction.color, player.id)) {
             if (interaction.boardIndices && !interaction.boardIndices.includes(option.boardIndex)) continue;
             const placed = InteractionChoices.placeLifeTrace(game, player.id, { ...interaction, sequenceId }, option.boardIndex, option.color, option.location, option.slotIndex);
             if (placed.updatedGame === game) continue;
@@ -158,7 +160,7 @@ export class AIController {
      * habituelle de chaque tuile font l'essentiel de l'écart.
      */
     static bestObjectiveTile(game: Game, player: Player): ObjectiveTile {
-        const tiles = game.board.objectiveTiles.filter(tile => !tile.markers.includes(player.id));
+        const tiles = game.board.objectiveTiles.filter(tile => !tile.markers.includes(player.id) && !tile.lastMarkers?.includes(player.id));
         return tiles.reduce((best, tile) => (this.projectedObjectivePoints(game, player, tile) > this.projectedObjectivePoints(game, player, best) ? tile : best));
     }
 
@@ -190,6 +192,51 @@ export class AIController {
             if (!best || value > best.value) best = { result, value };
         }
         return best!.result;
+    }
+
+    /**
+     * Mise en place de l'extension : le robot simule chaque agence avec chaque paire de cartes Démarrage rapide qui lui
+     * sont proposées (sa seule mise en place, sans voir celle des autres) et garde la mieux évaluée ; le Débutant et le
+     * niveau PASS prennent la première agence et les deux premières cartes, le Débutant une combinaison au hasard.
+     */
+    static bestSetupChoice(game: Game, player: Player): { agencyId: string; quickStartIds: string[] } {
+        const offer = requirePlayer(game, player.id).setupOffer!;
+        const pairs: string[][] = [];
+        offer.quickStartIds.forEach((a, i) => offer.quickStartIds.slice(i + 1).forEach(b => pairs.push([a, b])));
+        const options = offer.agencyIds.flatMap(agencyId => pairs.map(quickStartIds => ({ agencyId, quickStartIds })));
+        if (!AIBehavior.isStrategic(player)) {
+            return AIBehavior.getDifficulty(player) === 'EASY' ? options[Math.floor(random() * options.length)] : options[0];
+        }
+        let best: { option: { agencyId: string; quickStartIds: string[] }; value: number } | null = null;
+        for (const option of options) {
+            const chosen = AgencySystem.chooseSetup(game, player.id, option.agencyId, option.quickStartIds).updatedGame;
+            const resolved = AgencySystem.resolveSetup(chosen, player.id);
+            const followUp = this.processInteractionQueue(resolved.updatedGame, resolved.newPendingInteractions, 'ai-setup', player);
+            const value = AIEvaluator.evaluate(followUp.updatedGame, player.id);
+            if (!best || value > best.value) best = { option, value };
+        }
+        return best!.option;
+    }
+
+    /**
+     * Jeton Signal pendant l'action Scanner (extension) : le robot simule chaque carte de la rangée (signal et suites,
+     * jeton suivant compris) et le renoncement, et garde la meilleure position évaluée ; le niveau PASS renonce.
+     */
+    static bestSignalToken(game: Game, player: Player, interaction: Extract<InteractionState, { type: 'USING_SIGNAL_TOKEN' }>, sequenceId: string): AIControllerResult {
+        let best: { result: AIControllerResult; value: number } = {
+            result: { updatedGame: game, historyEntries: [], newPendingInteractions: [] },
+            value: AIEvaluator.evaluate(game, player.id),
+        };
+        if (!AIBehavior.isStrategic(player)) return best.result;
+        for (const card of game.decks.cardRow) {
+            const chosen = InteractionChoices.spendSignalToken(game, player.id, { ...interaction, sequenceId }, card.id);
+            if (chosen.error) continue;
+            const queue = chosen.nextInteraction ? [...chosen.newPendingInteractions, chosen.nextInteraction] : chosen.newPendingInteractions;
+            const followUp = this.processInteractionQueue(chosen.updatedGame, queue, sequenceId, player);
+            const value = AIEvaluator.evaluate(followUp.updatedGame, player.id);
+            if (value > best.value) best = { value, result: { ...followUp, historyEntries: [...chosen.historyEntries, ...followUp.historyEntries] } };
+        }
+        return best.result;
     }
 
     /**
@@ -248,6 +295,24 @@ export class AIController {
         return best!.result;
     }
 
+    /**
+     * Garde le choix le mieux évalué parmi des résultats simulés (refus ignorés) ; `skippable` : ne rien faire est
+     * aussi une option, gardée si aucun choix ne l'améliore
+     */
+    private static applyBest(c: RobotStep, results: ChoiceResult[], skippable = false): void {
+        let best: { res: ChoiceResult; value: number } | null = null;
+        const floor = skippable ? AIEvaluator.evaluate(c.updatedGame, c.player.id) : -Infinity;
+        results.filter(res => !res.error).forEach(res => {
+            const value = AIEvaluator.evaluate(res.updatedGame, c.player.id);
+            if (value > floor && (!best || value > best.value)) best = { res, value };
+        });
+        if (!best) return;
+        const chosen = (best as { res: ChoiceResult }).res;
+        c.updatedGame = chosen.updatedGame;
+        c.historyEntries.push(...chosen.historyEntries);
+        c.newPendingInteractions.push(...chosen.newPendingInteractions);
+    }
+
     private static processSingleInteraction(
         game: Game,
         player: Player,
@@ -304,6 +369,58 @@ export class AIController {
                 }
             }
         },
+        DEACTIVATING_SECURITY: (c, interaction) => {
+            // Les deux options simulées : désactiver (carte en main, cadenas) sauf si refuser est mieux évalué
+            const accepted = InteractionChoices.deactivateSecurity(c.updatedGame, c.player.id, { ...interaction, sequenceId: c.sequenceId }, true);
+            if (accepted.error || AIEvaluator.evaluate(accepted.updatedGame, c.player.id) < AIEvaluator.evaluate(c.updatedGame, c.player.id)) return;
+            c.updatedGame = accepted.updatedGame;
+            c.historyEntries.push(...accepted.historyEntries);
+        },
+        REMOVING_AMOEBA_MARKER: (c, interaction) => {
+            // Chaque marqueur est simulé (organites de sa section, case libérée) et le mieux évalué est gardé
+            let best: { res: ReturnType<typeof InteractionChoices.removeAmoebaMarker>; value: number } | null = null;
+            interaction.traceIds.forEach(id => {
+                const res = InteractionChoices.removeAmoebaMarker(c.updatedGame, c.player.id, { ...interaction, sequenceId: c.sequenceId }, id);
+                const value = AIEvaluator.evaluate(res.updatedGame, c.player.id);
+                if (!best || value > best.value) best = { res, value };
+            });
+            const chosen = best!.res;
+            c.updatedGame = chosen.updatedGame;
+            c.historyEntries.push(...chosen.historyEntries);
+            c.newPendingInteractions.push(...chosen.newPendingInteractions);
+        },
+        CHOOSING_ORGANELLE: (c, interaction) => {
+            // Chaque organite est simulé (son bonus, puis la mutation) et le mieux évalué est gardé
+            let best: { res: ReturnType<typeof InteractionChoices.chooseOrganelle>; value: number } | null = null;
+            interaction.organelleIds.forEach(id => {
+                const res = InteractionChoices.chooseOrganelle(c.updatedGame, c.player.id, { ...interaction, sequenceId: c.sequenceId }, id);
+                const value = AIEvaluator.evaluate(res.updatedGame, c.player.id);
+                if (!best || value > best.value) best = { res, value };
+            });
+            const chosen = best!.res;
+            c.updatedGame = chosen.updatedGame;
+            c.historyEntries.push(...chosen.historyEntries);
+            c.newPendingInteractions.push(...chosen.newPendingInteractions);
+        },
+        CHOOSING_GLYPH_GROUP: (c, interaction) => {
+            // Chaque groupe est simulé (ressources des symboles déchiffrés) et le mieux évalué est gardé
+            let best: { res: ReturnType<typeof InteractionChoices.chooseGlyphGroup>; value: number } | null = null;
+            interaction.groups.forEach((_group, index) => {
+                const res = InteractionChoices.chooseGlyphGroup(c.updatedGame, c.player.id, { ...interaction, sequenceId: c.sequenceId }, index);
+                const value = AIEvaluator.evaluate(res.updatedGame, c.player.id);
+                if (!best || value > best.value) best = { res, value };
+            });
+            const chosen = best!.res;
+            c.updatedGame = chosen.updatedGame;
+            c.historyEntries.push(...chosen.historyEntries);
+            c.newPendingInteractions.push(...chosen.newPendingInteractions);
+        },
+        USING_SIGNAL_TOKEN: (c, interaction) => {
+            const res = AIController.bestSignalToken(c.updatedGame, c.player, interaction, c.sequenceId);
+            c.updatedGame = res.updatedGame;
+            c.historyEntries.push(...res.historyEntries.map(e => ({ ...e, sequenceId: c.sequenceId })));
+            c.newPendingInteractions.push(...res.newPendingInteractions);
+        },
         PLACING_LIFE_TRACE: (c, interaction) => {
             if (AIBehavior.getDifficulty(c.player) !== 'PASS') {
                 // Chaque emplacement possible est simulé (récompenses et choix qui en découlent compris) et évalué
@@ -317,7 +434,7 @@ export class AIController {
             c.newPendingInteractions.push(...res.newPendingInteractions.map(i => ({ ...i, sequenceId: c.sequenceId })));
         },
         PLACING_OBJECTIVE_MARKER: (c, interaction) => {
-            const availableObjectives = c.updatedGame.board.objectiveTiles.filter(tile => !tile.markers.includes(c.player.id));
+            const availableObjectives = c.updatedGame.board.objectiveTiles.filter(tile => !tile.markers.includes(c.player.id) && !tile.lastMarkers?.includes(c.player.id));
             if (availableObjectives.length > 0) {
                 // Niveau PASS (tests) : au hasard ; les autres : la tuile qui promet le plus de points
                 const chosen = AIBehavior.isStrategic(c.player)
@@ -527,6 +644,23 @@ export class AIController {
                 c.newPendingInteractions.push(...best.res.newPendingInteractions);
             }
         },
+        // Cartes du paquet principal de l'extension : chaque option simulée, la mieux évaluée est gardée
+        CHOOSING_FREE_ACTION_SYMBOL: (c, interaction) => AIController.applyBest(c, EXPANSION_FREE_ACTION_SYMBOLS.map((_, index) =>
+            InteractionChoices.revealSymbolCards(c.updatedGame, c.player.id, { ...interaction, sequenceId: c.sequenceId }, index))),
+        SPENDING_CREDITS: (c, interaction) => AIController.applyBest(c, Array.from({ length: requirePlayer(c.updatedGame, c.player.id).credits + 1 }, (_, credits) =>
+            InteractionChoices.spendCredits(c.updatedGame, c.player.id, { ...interaction, sequenceId: c.sequenceId }, credits))),
+        ORBITER_TO_PROBE: (c, interaction) => AIController.applyBest(c, ownOrbiterPlanets(c.updatedGame, c.player.id).map(planetId =>
+            InteractionChoices.orbiterToProbe(c.updatedGame, c.player.id, { ...interaction, sequenceId: c.sequenceId }, planetId))),
+        DISCARDING_FOR_TRIPLE_ACTION: (c, interaction) => AIController.applyBest(c, tripleActionCards(requirePlayer(c.updatedGame, c.player.id)).map(card =>
+            InteractionChoices.discardForTripleAction(c.updatedGame, c.player.id, { ...interaction, sequenceId: c.sequenceId }, card.id)), true),
+        DISCARDING_FOR_REVENUES: (c, interaction) => {
+            // Aucune carte, chaque carte seule, ou toute la main (EXT.28 : sa mission demande une main vide)
+            const hand = CardSystem.getHandCards(requirePlayer(c.updatedGame, c.player.id)).map(card => card.id);
+            const options = [[], ...hand.map(id => [id]), ...(hand.length > 1 ? [hand] : [])];
+            AIController.applyBest(c, options.map(ids => InteractionChoices.discardForRevenues(c.updatedGame, c.player.id, { ...interaction, sequenceId: c.sequenceId }, ids)));
+        },
+        TAKING_BACK_MISSION: (c, interaction) => AIController.applyBest(c, unaccomplishedMissions(requirePlayer(c.updatedGame, c.player.id)).map(mission =>
+            InteractionChoices.takeBackMission(c.updatedGame, c.player.id, { ...interaction, sequenceId: c.sequenceId }, mission.id)), true),
         DISCARDING_FOR_SIGNAL: (c, interaction) => {
             // Nombre de cartes tiré au hasard ; un robot stratégique compare les tirages
             const p = requirePlayer(c.updatedGame, c.player.id);

@@ -1,5 +1,11 @@
 import React from 'react';
-import { AlienBoardType, Bonus, LifeTraceType, ObjectiveCategory, ObjectiveTile, TechnologyCategory } from '../../core/types';
+import { GlyphIcon } from './GlyphIcon';
+import { GlyphCardSymbol } from './GlyphCardSymbol';
+import { AmoebaSectionSymbol, AmoebaSymbol } from './AmoebaIcons';
+import { OrganelleToken } from './OrganelleToken';
+import { ExplorationSymbol, PadlockIcon } from './ArkhosIcons';
+import { GLYPH_SYMBOLS } from '../../core/glyphs';
+import { AlienBoardType, Bonus, LifeTraceType, ObjectiveCategory, ObjectiveTile, TechnologyCategory, GlyphSymbol } from '../../core/types';
 import { AnomalyIcon, MascamiteIcon, TrophyIcon, ActionHexIcon, EndTurnIcon, DiscardCardIcon, CentaurienMessageIcon, CentaurienReceptionIcon, ResourceIcon, VictoryPointsIcon, LifeTraceIcon, AnyLifeTraceIcon, SignalGainIcon, RowCardIcon, RotationChevronIcon, RotationTokenIcon, ROTATION_CHEVRON_COLORS, MissionCompleteIcon, RefuseIcon, TransferDataIcon, TechTileIcon } from './GameIcons';
 import { ReservationIcon, TechCategoryIcon, AnyTechIcon, OrbiterOrLanderIcon, OrbiterIcon, LanderIcon, CoveredSectorIcon, ObjectiveSymbol } from './ObjectiveSymbol';
 import { LIFE_TRACE_COLORS } from '../styles/lifeTraceColors';
@@ -7,6 +13,11 @@ import { ANOMALY_COLORS } from '../styles/anomalyColors';
 import { HumanIcon, LevelStrength } from './PlayerKindIcon';
 import { ResolvedSpecimenIcon } from './CardFace';
 import { BonusIcons } from './BonusIcons';
+import { ResourceSystem } from '../../systems/ResourceSystem';
+import { HoverTooltip } from './HoverTooltip';
+
+/** Couleurs des symboles Amibe, dans l'ordre du glossaire */
+const AMOEBA_COLORS_ORDER = [LifeTraceType.RED, LifeTraceType.YELLOW, LifeTraceType.BLUE];
 
 interface Entry {
   icon: React.ReactNode;
@@ -95,6 +106,41 @@ const SPECIES_SYMBOLS: Record<AlienBoardType, Entry[]> = {
   [AlienBoardType.EXERTIENS]: [
     { icon: <span className="seti-glossary-emoji">☣️</span>, name: 'Danger Exertiens', text: 'À côté du nom des Exertiens : son infobulle donne le danger de chaque joueur et ses cartes Exertiens (celles des adversaires de dos).' },
   ],
+  [AlienBoardType.GLYPHIDES]: [
+    { icon: <GlyphIcon size={26} />, name: 'Jeton Glyphe (face cachée)', text: 'Pile des jetons qui ne sont pas encore posés. Elle réapprovisionne les emplacements infinis de la piste des Glyphides.' },
+    {
+      icon: <GlyphIcon symbol={GlyphSymbol.ETOILE} size={26} />, name: 'Jetons Glyphe',
+      text: 'Gagnés en couvrant un secteur, en orbitant ou atterrissant sur une planète (lunes comprises), en recherchant une technologie, ou en marquant un emplacement de la piste qui en porte un. Non posés en fin de partie, ils rapportent leurs séries de symboles différents. Les 7 symboles :',
+      extra: <span className="seti-glyph-name">{GLYPH_SYMBOLS.map(symbol => <GlyphIcon key={symbol} symbol={symbol} size={22} />)}</span>,
+    },
+    { icon: <GlyphCardSymbol symbol={GlyphSymbol.TRIANGLE} size={26} />, name: 'Symbole sur une carte', text: "Pas un jeton : rapporte la ressource de l'emplacement du plateau Traduction où ce symbole est déchiffré, rien s'il ne l'est pas. En partie, cette ressource est dessinée en petit dans son coin ; un symbole pas encore déchiffré est estompé, avec un « ? ». Le nom d'une carte Glyphides s'écrit aussi en symboles." },
+  ],
+  [AlienBoardType.AMIBE]: [
+    {
+      icon: <OrganelleToken bonus={{ pv: 2 }} size={28} />, name: 'Jeton Organite',
+      text: "Les 5 jetons du plateau des organites : chacun rapporte le bonus qu'il porte.",
+      // Les 5 jetons sous le texte, chacun avec son bonus en infobulle (comme les spécimens Mascamites)
+      extra: <span className="seti-glyph-name">{[{ pv: 2 }, { pv: 4 }, { media: 1 }, { data: 1 }, { card: 1 }].map((bonus, i) => (
+        <HoverTooltip key={i} content={ResourceSystem.formatBonus(bonus).join(', ')} nested className="symbol-help"><OrganelleToken bonus={bonus} size={24} /></HoverTooltip>
+      ))}</span>,
+    },
+    {
+      icon: <span className="seti-glossary-icons">{AMOEBA_COLORS_ORDER.map(color => <AmoebaSymbol key={color} color={color} size={22} />)}</span>, name: 'Symbole Amibe simple',
+      text: "Sur les cartes : le bonus d'un organite, au choix, de la section de sa couleur. L'organite mute ensuite.",
+    },
+    {
+      icon: <span className="seti-glossary-icons">{AMOEBA_COLORS_ORDER.map(color => <AmoebaSectionSymbol key={color} color={color} size={24} />)}</span>, name: 'Symbole Amibe de section',
+      text: "Sur les cases des pistes : les bonus de tous les organites de la section de sa couleur. Ils mutent ensuite.",
+    },
+  ],
+  [AlienBoardType.ARKHOS]: [
+    { icon: <ExplorationSymbol kind="minor" size={26} />, name: 'Exploration mineure', text: "Révélez la carte du dessus du paquet Exploration et gagnez sa récompense du haut." },
+    { icon: <ExplorationSymbol kind="major" size={26} />, name: 'Exploration majeure', text: "Révélez la carte du dessus du paquet Exploration et gagnez sa récompense du bas (sonde hors limite)." },
+    {
+      icon: <span className="seti-glossary-icons"><PadlockIcon size={22} /><PadlockIcon size={22} open /></span>, name: 'Cadenas et cartes Sécurité',
+      text: "Une case de niveau N demande N cadenas. Chaque carte Sécurité désactivée (posez une trace de sa couleur dans l'emplacement excédentaire d'Arkhos) ouvre un cadenas et entre dans votre main.",
+    },
+  ],
 };
 
 /** Ordre des espèces dans le glossaire */
@@ -118,6 +164,7 @@ const sections = (unlockedSpecies: string[]): { title: string; entries: Entry[] 
       { icon: <ResourceIcon kind="energy" size={28} />, name: 'Énergie', text: 'Paie les déplacements, les atterrissages, les scans et l\'analyse.' },
       { icon: <ResourceIcon kind="media" size={28} />, name: 'Média', text: 'Couverture médiatique (10 au plus) : technologies, achat de cartes.' },
       { icon: <ResourceIcon kind="data" size={28} />, name: 'Donnée', text: 'Réserve de 6 au plus, à transférer dans l\'ordinateur.' },
+      { icon: <ResourceIcon kind="signalToken" size={28} />, name: 'Jeton Signal', text: 'Extension Agences spatiales. Pendant une action Scanner, défaussez-en au plus 2 : chacun défausse une carte de plus de la rangée et marque un signal dans le secteur de sa couleur.' },
       { icon: <ResourceIcon kind="card" size={28} />, name: 'Pioche', text: 'La carte du dessus de la pioche.' },
       { icon: <ResourceIcon kind="anyCard" size={28} />, name: 'Carte', text: 'Une carte au choix : prise dans la rangée ou piochée.' },
       { icon: <ResourceIcon kind="alienCard" size={28} />, name: 'Carte Alien', text: 'Une carte de l\'espèce (pioche ou rangée de l\'espèce).' },

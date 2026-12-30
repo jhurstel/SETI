@@ -30,6 +30,13 @@ describe('chapitres du tutoriel', () => {
     expect(result).toBeNull();
   });
 
+  test("extension : l'agence choisie réserve ses cartes pendant la préparation (agence à réservations)", async () => {
+    const glyphides = chapterById('glyphides')!;
+    // Graine dont la première agence proposée a des réservations (celle du chapitre, Helion Assembly, n'en a pas)
+    const { game } = await prepareChapter({ ...glyphides, seed: 1, adjust: undefined, prepare: [] }, 'Alice');
+    expect(game.players[0].reservedCards.length).toBeGreaterThan(0);
+  });
+
   describe('vérification d\'une solution', () => {
     const base = TUTORIAL_CHAPTERS.find(c => c.id === 'sondes')!;
     const check = async (chapter: TutorialChapter) => checkSolution(chapter, await prepareChapter(base, 'Alice'));

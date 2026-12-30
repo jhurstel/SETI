@@ -1,4 +1,5 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
+import { CardNameText, GlyphIcon } from './GlyphIcon';
 import { Bonus, Card, RevenueType } from '../../core/types';
 import { cardSpecies } from '../cardSpecies';
 import { BonusIcons } from './BonusIcons';
@@ -46,6 +47,7 @@ const Counted: React.FC<{ count?: number; repeat?: boolean; children: React.Reac
 const ConditionIcon: React.FC<{ symbol: ConditionSymbol; size: number }> = ({ symbol, size }) => {
   switch (symbol.kind) {
     case 'text': return <span className="card-face-words">{symbol.text}</span>;
+    case 'glyphToken': return <GlyphIcon size={size + 4} />;
     case 'lifetrace': {
       const icon = symbol.color ? <LifeTraceIcon color={symbol.color} size={size + (symbol.embedded ? 4 : 0)} /> : <AnyLifeTraceIcon size={size + (symbol.embedded ? 4 : 0)} />;
       // Nombre incrusté dans la trace, comme pour les ressources (ET.52 à ET.54)
@@ -54,6 +56,7 @@ const ConditionIcon: React.FC<{ symbol: ConditionSymbol; size: number }> = ({ sy
     }
     case 'missionDone': return <Counted count={symbol.count} repeat><MissionCompleteIcon size={size} /></Counted>;
     case 'signal': return <Counted count={symbol.count}><SignalGainIcon color={symbol.color ? SYMBOL_COLORS[symbol.color] : undefined} size={size + 2} /></Counted>;
+    case 'scanCard': return <ScanCardIcon color={SYMBOL_COLORS[symbol.color]} size={size + 4} />;
     case 'action': return <ActionHexIcon kind={symbol.action} size={size + 2} />;
     case 'orbiterOrLander': return <Counted count={symbol.count}><OrbiterOrLanderIcon size={size + 2} /></Counted>;
     case 'orbiter': return <Counted count={symbol.count}><OrbiterIcon size={size + 2} /></Counted>;
@@ -61,11 +64,20 @@ const ConditionIcon: React.FC<{ symbol: ConditionSymbol; size: number }> = ({ sy
     case 'tech': return <Counted count={symbol.count}>{symbol.category ? <TechCategoryIcon category={symbol.category} size={size + 2} /> : <AnyTechIcon size={size + 2} />}</Counted>;
     case 'covered': return <Counted count={symbol.count}><CoveredSectorIcon color={symbol.color ? SYMBOL_COLORS[symbol.color] : undefined} size={size + 4} /></Counted>;
     case 'bonus': return <Gains bonus={symbol.bonus} size={size} />;
+    case 'resource': return <ResourceIcon kind={symbol.resource} amount={symbol.amount} size={size - 3} />;
     case 'specimen': return symbol.resolved ? <ResolvedSpecimenIcon size={size + 2} /> : <MascamiteIcon size={size + 2} />;
     case 'centaurienMarker': return <CentaurienMessageIcon size={size + 10} />;
     case 'break': return <span className="card-face-break" aria-hidden="true" />;
   }
 };
+
+/** Carte miniature au contour et au grand triangle du secteur (coin haut droit) de la couleur donnée (Cosmos Strategy Group) */
+export const ScanCardIcon: React.FC<{ color: string; size?: number }> = ({ color, size = 18 }) => (
+  <svg width={size * 0.72} height={size} viewBox="0 0 13 18" className="icon-block" aria-hidden="true">
+    <rect x="0.8" y="0.8" width="11.4" height="16.4" rx="1.6" fill="#f4f1ea" stroke={color} strokeWidth="1.6" />
+    <path d="M3.4 0.8 H10.6 Q12.2 0.8 12.2 2.4 V9.6 Z" fill={color} />
+  </svg>
+);
 
 /** Jeton Mascamite avec une coche verte : on gagne la récompense du spécimen (glossaire des Mascamites) */
 export const ResolvedSpecimenIcon: React.FC<{ size?: number }> = ({ size = 22 }) => (
@@ -78,8 +90,8 @@ export const ResolvedSpecimenIcon: React.FC<{ size?: number }> = ({ size = 22 })
 );
 
 /** Texte écrit avec ses symboles (ressources chiffrées, traces de vie, orbiteurs, jetons Mascamites : `richText`) */
-const RichText: React.FC<{ text: string; size: number; className?: string; style?: React.CSSProperties }> = ({ text, size, className = '', style }) => (
-  <span className={`card-face-rich ${className}`} style={style}>{richText(text).map((symbol, i) => <ConditionIcon key={i} symbol={symbol} size={size} />)}</span>
+export const RichText: React.FC<{ text: string; size: number; className?: string; style?: React.CSSProperties; techs?: boolean; resourceWords?: boolean }> = ({ text, size, className = '', style, techs = false, resourceWords = false }) => (
+  <span className={`card-face-rich ${className}`} style={style}>{richText(text, { techs, resourceWords }).map((symbol, i) => <ConditionIcon key={i} symbol={symbol} size={size} />)}</span>
 );
 
 /** Longueur d'un texte de panneau : sa police s'y ajuste pour tenir sur deux lignes tant que possible (CardFace.css) */
@@ -192,7 +204,7 @@ const gainCount = (bonus: Bonus): number => Object.values(bonus).reduce<number>(
  * plus de deux cercles, puis un onglet (planète, couleur…) au-dessus de chaque cercle. Conditionnelle : une ligne par cercle,
  * condition écrite à gauche, récompense à droite.
  */
-const MissionPanelView: React.FC<{ mission: MissionPanel; size: number; states?: MissionCircleState[] }> = ({ mission, size, states }) => {
+export const MissionPanelView: React.FC<{ mission: MissionPanel; size: number; states?: MissionCircleState[] }> = ({ mission, size, states }) => {
   if (mission.kind === 'conditional') {
     return (
       <div className="card-face-panel mission conditional">
@@ -208,11 +220,19 @@ const MissionPanelView: React.FC<{ mission: MissionPanel; size: number; states?:
   const introSide = !!mission.intro && mission.circles.length <= 2;
   return (
     <div className={`card-face-panel mission triggered${introSide ? ' intro-side' : mission.intro ? ' intro-top' : ''}`}>
-      {mission.intro && <div className="card-face-panel-intro" style={chars(mission.intro)}>{mission.intro}</div>}
+      {mission.intro && (
+        <div className={`card-face-panel-intro${mission.introSymbols ? ' with-symbols' : ''}`} style={chars(mission.intro)}>
+          {mission.intro}
+          {mission.introSymbols && <> {mission.introSymbols.map((symbol, i) => <ConditionIcon key={i} symbol={symbol} size={size} />)}<span className="card-face-intro-colon">:</span></>}
+        </div>
+      )}
       <div className="card-face-circles">
         {mission.circles.map((circle, i) => (
           <div key={i} className="card-face-circle-column">
-            {!circle.noCriterion && <span className="card-face-tab"><Condition symbols={circle.symbols} text={circle.label} size={size - 2} /></span>}
+            {/* Sans critère (« Lorsque vous passez : ») : onglet vide et invisible, pour la même hauteur que les autres missions */}
+            {circle.noCriterion
+              ? <span className="card-face-tab placeholder" aria-hidden="true">&nbsp;</span>
+              : <span className="card-face-tab"><Condition symbols={circle.symbols} text={circle.label} size={size - 2} /></span>}
             <Circle circle={circle} size={size} state={states?.[i]} />
           </div>
         ))}
@@ -287,7 +307,7 @@ const FullCardFace: React.FC<{
   if (revenueClass) classes.push(`revenue-${revenueClass}`);
   const mark = (part: CardHighlight) => highlight === part ? ' highlighted' : '';
   const showText = !!face.text;
-  const hasTop = face.effects.length > 0 || showText;
+  const hasTop = face.effects.length > 0 || showText || !!face.leadText || !!face.textGains;
   const hasPanel = !!face.mission || !!face.scorePanel;
   // Trois signaux ou plus, seuls sur la ligne d'effet (ET.24) : plus petits, pour laisser la place au texte
   const signalsOnly = face.effects.length >= 3 && face.effects.every(s => s.kind === 'bonus' && Object.keys(s.bonus).every(key => key === 'signals'));
@@ -319,7 +339,7 @@ const FullCardFace: React.FC<{
         )}
         {/* Danger : badge de la taille du coût des autres cartes */}
         {face.danger !== undefined && <span className="card-face-danger" aria-label={`Danger ${face.danger}`}><span className="card-face-danger-value">{face.danger}</span></span>}
-        <span className="card-face-name">{face.name}</span>
+        <span className="card-face-name"><CardNameText name={face.name} /></span>
       </div>
       {/* Zone blanche : gains de la carte (et son texte) dans la moitié haute, panneau dans la moitié basse ;
           sans gain, le panneau est centré et occupe à peu près la moitié de la zone */}
@@ -327,15 +347,17 @@ const FullCardFace: React.FC<{
         {hasTop && (
           <div className="card-face-top">
             {/* Précision d'un gain (« sur une planète ou une lune… ») : à droite de ses symboles ; le reste du texte dessous */}
+            {/* Phrases qui précèdent les gains (EXT.18) : au-dessus de la ligne d'effet */}
+            {face.leadText && <RichText text={face.leadText} size={panelSize} className="card-face-text" resourceWords={face.resourceWords} />}
             {face.effects.length > 0 && (
               <div className={`card-face-effects${face.inlineText ? ' with-detail' : ''}`}>
                 {face.effects.map((segment, i) => <Segment key={i} segment={segment} size={signalsOnly ? iconSize - 8 : iconSize} />)}
-                {face.inlineText && <RichText text={face.inlineText} size={panelSize} className="card-face-text card-face-detail" />}
+                {face.inlineText && <RichText text={face.inlineText} size={panelSize} className="card-face-text card-face-detail" resourceWords={face.resourceWords} />}
               </div>
             )}
             {/* Une phrase par ligne (carte 17) */}
             {/* Texte long (ET.5 ; ET.24 au-dessus de son panneau) : un peu plus petit et plus large, pour tenir en moins de lignes */}
-            {showText && face.text.split(/(?<=\.)\s+(?=[A-ZÀ-Ý])/).map((sentence, i) => <RichText key={i} text={sentence} size={panelSize} className={`card-face-text${face.text.length > 140 || (hasPanel && face.text.length > 80) ? ' long' : ''}`} />)}
+            {showText && face.text.split(/(?<=\.)\s+(?=[A-ZÀ-Ý])/).map((sentence, i) => <RichText key={i} text={sentence} size={panelSize} resourceWords={face.resourceWords} className={`card-face-text${face.text.length > 140 || (hasPanel && face.text.length > 80) ? ' long' : ''}`} />)}
             {face.textGains && (
               <div className="card-face-effects card-face-text-gains">
                 {face.textGainsLead && <span className="card-face-text">{face.textGainsLead}</span>}

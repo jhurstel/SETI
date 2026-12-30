@@ -5,7 +5,7 @@ import { mockFetchFromPublic } from './helpers/gameFixture';
 
 /** Face des cartes : coins, coût, effet en symboles, panneaux (module pur de l'interface, sans React) */
 
-const CSVS = ['main', 'mascamites', 'anomalies', 'oumuamua', 'centauriens', 'exertiens'];
+const CSVS = ['main', 'mascamites', 'anomalies', 'oumuamua', 'centauriens', 'exertiens', 'main_ext1'];
 let allCards: Card[];
 
 beforeAll(async () => {
@@ -252,8 +252,8 @@ describe('panneaux', () => {
 });
 
 describe('catalogue', () => {
-  test('les 193 cartes ont une face, sans effet perdu ni mot-clé inconnu', () => {
-    expect(allCards).toHaveLength(193);
+  test("les 235 cartes (dont les 42 de l'extension) ont une face, sans effet perdu ni mot-clé inconnu", () => {
+    expect(allCards).toHaveLength(235);
     for (const c of allCards) {
       const face = describeCard(c);
       // Chaque effet chargé apparaît : immédiat (un segment chacun), Contrainte (segment ou panneau), mission (un cercle par prérequis)
@@ -262,7 +262,9 @@ describe('catalogue', () => {
       expect(permanentShown).toBe(c.permanentEffects.length);
       // Signal d'une sonde ou d'une anomalie : dessiné dans la phrase de la carte, pas en segment
       const probeSignals = c.immediateEffects.filter(isSentenceSignal).length;
-      expect(face.effects.length).toBeGreaterThanOrEqual(c.immediateEffects.length - probeSignals);
+      // Gains annoncés par « Puis gagnez » (EXT.13, EXT.32) : dessinés derrière le texte, hors de la ligne d'effet
+      const thenGains = face.textGainsLead === 'Puis gagnez :' ? face.textGains?.length ?? 0 : 0;
+      expect(face.effects.length + thenGains).toBeGreaterThanOrEqual(c.immediateEffects.length - probeSignals);
       // Un segment texte vient d'une table (pas du nom brut du mot-clé)
       for (const segment of face.effects) {
         if (segment.kind !== 'text') continue;

@@ -27,6 +27,7 @@ export const interactionSymbol = (state: InteractionState): React.ReactNode => {
       return icons({ signals: [{ amount: 1, scope }] });
     }
     case 'SELECTING_SCAN_CARD': return icons({ signals: [{ amount: 1, scope: SectorType.ROW }] });
+    case 'USING_SIGNAL_TOKEN': return <ResourceIcon kind="signalToken" size={SIZE} />;
     case 'DRAW_AND_SCAN': return icons({ signals: [{ amount: 1, scope: SectorType.DECK }] });
     case 'DISCARDING_FOR_SIGNAL': return <SignalGainIcon badge="discard" size={SIZE + 2} />;
     case 'PLACING_LIFE_TRACE': return icons({ lifetraces: [{ amount: 1, scope: state.color }] });

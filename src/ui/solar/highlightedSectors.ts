@@ -1,4 +1,5 @@
 import { Game, GamePhase, InteractionState, SectorType } from '../../core/types';
+import { hasTechAbility } from '../../core/agencyRules';
 import { calculateAbsolutePosition, createRotationState, getObjectPosition } from '../../core/SolarSystemPosition';
 import { ScanSystem } from '../../systems/ScanSystem';
 import { anomalySectors } from '../../core/anomalies';
@@ -55,7 +56,7 @@ export function highlightedSectors(game: Game, interactionState: InteractionStat
       sectors = [`sector_${earthPos.absoluteSector}`];
 
       const currentPlayer = game.players[game.currentPlayerIndex];
-      const hasObs1 = currentPlayer.technologies.some(t => t.id.startsWith('observation-1'));
+      const hasObs1 = hasTechAbility(currentPlayer, 'observation-1');
 
       if (hasObs1) {
         const prev = earthPos.absoluteSector === 1 ? 8 : earthPos.absoluteSector - 1;

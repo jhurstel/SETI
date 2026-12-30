@@ -11,7 +11,7 @@ interface SlotTooltipProps {
   /** Coût de l'emplacement (symboles), affiché sur la même ligne, avant le bonus (ex : « Coût : 3 Données  Bonus : 15 PV ») */
   cost?: React.ReactNode;
   /** 3e ligne : action possible ou raison de l'indisponibilité, dans la couleur de l'état par défaut */
-  note?: string | null;
+  note?: React.ReactNode;
   noteColor?: string;
 }
 

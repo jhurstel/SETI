@@ -1,5 +1,10 @@
 import { Card, CardType, FreeActionType, SectorType, RevenueType, CardEffect, TechnologyCategory, LifeTraceType, CostType } from './types';
+import { parseGlyphSymbol } from './glyphs';
+import { parseAmoebaColor } from './amoeba';
 import { trace } from './trace';
+import { parseAgencies, parseQuickStarts } from './expansionData';
+import { parseExplorationCards } from './arkhos';
+import type { Agency, ExplorationCard, QuickStartCard } from './types';
 
 /** Lit un fichier de données (chemin relatif à public/, ex. « cards/main.csv ») */
 export type TextReader = (path: string) => Promise<string>;
@@ -11,6 +16,34 @@ const fetchText: TextReader = async path => {
   }
   return response.text();
 };
+
+/** Matériel de l'extension lu par `loadExpansion` */
+export interface LoadedExpansion {
+  agencies: Agency[];
+  quickStarts: QuickStartCard[];
+  explorations: ExplorationCard[];
+}
+
+/** Codes de la colonne Contrainte des cartes de l'extension lus par `parseCodeWithTarget` */
+const EXPANSION_PASSIVES = new Set([
+  'KEEP_CARD_IF', 'REVEAL_SYMBOL_CARDS_FOR_BONUS', 'SIGNAL_IN_LANDED_SECTOR', 'SCORE_PER_RESERVE', 'VISIT_DISTINCT_PLANETS',
+  'TECH_TILE_BONUS_TWICE', 'SPEND_CREDITS_FOR', 'SET_MEDIA_ZERO', 'SHARED_TECH_ONLY', 'ORBITER_TO_PROBE',
+  'DISCARD_FOR_FREE_ACTION_X3', 'SIGNAL_IN_SECTOR_WITH', 'ENERGY_PER_PROBE_IF_NO_ENERGY', 'DISCARD_FOR_REVENUES',
+  'TAKE_BACK_MISSION', 'DATA_PER_TECH', 'SCORE_PER_PLANET', 'DISCARD_HAND', 'CARD_PER_MAX_TECH_TYPE',
+  'SIGNAL_IN_EACH_SIGNALED_SECTOR', 'PV_IF_SHARED_CELL',
+]);
+
+/**
+ * CODE → valeur `true` ; CODE:<nombre> → valeur ; CODE:<cible> → cible et valeur 1 ; CODE:<cible>:<nombre> → cible et valeur
+ * (ex. SCORE_PER_RESERVE:data:3, SIGNAL_IN_SECTOR_WITH:3:2 : 2 signaux dans un secteur où le joueur en a 3)
+ */
+function parseCodeWithTarget(code: string): CardEffect {
+  const [type, first, second] = code.split(':');
+  if (first === undefined) return { type, value: true };
+  if (second !== undefined) return { type, target: first, value: parseInt(second, 10) };
+  const n = parseInt(first, 10);
+  return isNaN(n) ? { type, target: first, value: 1 } : { type, value: n };
+}
 
 export class DataLoader {
   /** Navigateur : fetch relatif à la page ; serveur Node : lecture sur disque (`setReader`) */
@@ -31,6 +64,26 @@ export class DataLoader {
     } catch (error) {
       trace.error(`Impossible de charger les cartes depuis ${path}`, error);
       return [];
+    }
+  }
+
+  /**
+   * Matériel de l'extension « Agences spatiales » : agences, cartes Démarrage rapide et cartes Exploration d'Arkhos (vide
+   * si un fichier manque)
+   */
+  static async loadExpansion(): Promise<LoadedExpansion> {
+    try {
+      const [agencyText, quickStartText, explorationText] = await Promise.all([
+        this.readText('agencies/agencies_ext1.csv'), this.readText('cards/early_start_ext1.csv'), this.readText('cards/arkhos_exploration.csv'),
+      ]);
+      const agencies = parseAgencies(agencyText);
+      const quickStarts = parseQuickStarts(quickStartText);
+      const explorations = parseExplorationCards(explorationText);
+      [...agencies.errors, ...quickStarts.errors, ...explorations.errors].forEach(error => trace.error(`Extension : élément non reconnu (${error})`));
+      return { agencies: agencies.agencies, quickStarts: quickStarts.cards, explorations: explorations.cards };
+    } catch (error) {
+      trace.error("Impossible de charger le matériel de l'extension", error);
+      return { agencies: [], quickStarts: [], explorations: [] };
     }
   }
 
@@ -94,11 +147,19 @@ export class DataLoader {
     if (v.includes('fin')) return CardType.END_GAME;
     if (v.includes('exertien')) return CardType.EXERTIEN;
     if (v.includes('centaurien')) return CardType.CENTAURIEN;
+    // Arkhos : cartes Sécurité, jouées comme des cartes Action une fois en main
+    if (v.includes('sécurité') || v.includes('securite')) return CardType.ACTION;
     return CardType.UNDEFINED; // Valeur par défaut
   }
 
   private static mapFreeActionType(value: string): FreeActionType {
+    // Glyphides : « 1 Triangle » (ressource du symbole déchiffré)
+    const glyph = /^1 (\S+)$/.exec(value.trim());
+    const symbol = glyph ? parseGlyphSymbol(glyph[1]) : undefined;
+    if (symbol) return Object.values(FreeActionType).find(v => v === `1 ${symbol}`)!;
     const v = value.toLowerCase();
+    // Arkhos : « Mineure » (cartes Sécurité), une exploration mineure
+    if (v === 'mineure') return FreeActionType.EXPLORATION_MINOR;
     if (v.includes('1 pv + 1 déplacement') || v.includes('1pv + 1 déplacement') || v.includes('1 pv + 1 deplacement')) return FreeActionType.PV_MOVEMENT;
     if (v.includes('1 pv + 1 donnée') || v.includes('1pv + 1 donnée') || v.includes('1 pv + 1 data')) return FreeActionType.PV_DATA;
     if (v.includes('2 médias') || v.includes('2 medias') || v.includes('2 média')) return FreeActionType.TWO_MEDIA;
@@ -141,7 +202,32 @@ export class DataLoader {
       const match = lower.match(/^(\d+)\s+(.+)$/);
       const amount = match ? parseInt(match[1], 10) : 1;
 
-      if (lower.includes('média') || lower.includes('media')) {
+      // Symbole Amibe (« 1 Amibe rouge ») : le bonus d'un organite de la section de cette couleur (Amibe)
+      const amoebaColor = match ? parseAmoebaColor(match[2]) : undefined;
+      if (amoebaColor) {
+        effects.push({ type: 'GAIN', target: 'AMOEBA', value: { amount, scope: amoebaColor } });
+        continue;
+      }
+
+      // Symbole Glyphe (« 1 Nuage ») : la ressource du symbole déchiffré (Glyphides)
+      const glyph = match ? parseGlyphSymbol(match[2]) : undefined;
+      if (glyph) {
+        effects.push({ type: 'GAIN', target: 'GLYPH', value: { amount, scope: glyph } });
+        continue;
+      }
+
+      // Arkhos : « 1 Exploration mineure / majeure » (récompense de la carte Exploration du dessus)
+      if (lower.includes('exploration mineure')) {
+        effects.push({ type: 'GAIN', target: 'EXPLORATION_MINOR', value: amount });
+      } else if (lower.includes('exploration majeure')) {
+        effects.push({ type: 'GAIN', target: 'EXPLORATION_MAJOR', value: amount });
+      } else if (lower.includes('réservation') || lower.includes('reservation')) {
+        // Glisser une carte de la main sous ses revenus
+        effects.push({ type: 'GAIN', target: 'RESERVATION', value: amount });
+      } else if (lower.includes('orbite')) {
+        // « Mise en Orbite » : une sonde du joueur sur une planète se met en orbite, gratuitement
+        effects.push({ type: 'ACTION', target: 'ORBIT', value: amount });
+      } else if (lower.includes('média') || lower.includes('media')) {
         effects.push({ type: 'GAIN', target: 'MEDIA', value: amount });
       } else if (lower.includes('crédit') || lower.includes('credit')) {
         effects.push({ type: 'GAIN', target: 'CREDIT', value: amount });
@@ -151,6 +237,8 @@ export class DataLoader {
         effects.push({ type: 'GAIN', target: 'DATA', value: amount });
       } else if (lower.includes('token')) {
         effects.push({ type: 'GAIN', target: 'TOKEN', value: amount });
+      } else if (lower.includes('jeton signal') || lower.includes('jetons signal')) {
+        effects.push({ type: 'GAIN', target: 'SIGNAL_TOKEN', value: amount });
       } else if (lower.includes('signal') || lower.includes('signaux')) {
         let scope = SectorType.ANY;
         if (lower.includes('rangée') || lower.includes('rangee')) scope = SectorType.ROW;
@@ -452,10 +540,25 @@ export class DataLoader {
       else if (passive === 'TAKE_CARD_ROW') {
         effects.push({ type: 'TAKE_CARD_ROW', value: true });
       }
+      // Glyphides : choix entre deux groupes de symboles (GLYPH_CHOICE:carre*2,rond|etoile*2,nuage), fin de partie
+      else if (passive.startsWith('GLYPH_CHOICE:')) {
+        effects.push({ type: 'GLYPH_CHOICE', value: passive.slice('GLYPH_CHOICE:'.length) });
+      }
+      else if (passive.startsWith('GLYPH_MOST_SYMBOL:') || passive.startsWith('GLYPH_LARGEST_SET:')) {
+        const [type, value] = passive.split(':');
+        effects.push({ type, value: parseInt(value, 10) || 1 });
+      }
       // Fin de partie : PV par trace de vie marquée pour une espèce (ET.5, ET.24)
       else if (passive.startsWith('SCORE_PER_SPECIES_LIFETRACE:')) {
         const parts = passive.split(':');
-        effects.push({ type: 'SCORE_PER_SPECIES_LIFETRACE', target: parts[1], value: parseInt(parts[2], 10) || 1 });
+        // Avec une couleur (ET.66 à ET.68) : PV par trace de cette couleur marquée pour l'espèce
+        const color = parts[3] ? ({ red: LifeTraceType.RED, yellow: LifeTraceType.YELLOW, blue: LifeTraceType.BLUE } as Record<string, LifeTraceType>)[parts[3]] : undefined;
+        if (color) effects.push({ type: 'SCORE_PER_SPECIES_COLOR_LIFETRACE', target: parts[1], value: { amount: parseInt(parts[2], 10) || 1, scope: color } });
+        else effects.push({ type: 'SCORE_PER_SPECIES_LIFETRACE', target: parts[1], value: parseInt(parts[2], 10) || 1 });
+      }
+      // Amibe (ET.74) : retirer un de ses marqueurs des pistes de l'Amibe pour les organites de la section de sa couleur
+      else if (passive === 'REMOVE_AMOEBA_MARKER') {
+        effects.push({ type: 'REMOVE_AMOEBA_MARKER', value: true });
       }
       // Bonus d'un atterrissage gagné par la carte sur une planète précise : GAIN_ON_LAND:<planète>:<ressource>:<valeur> (ET.30)
       else if (passive.startsWith('GAIN_ON_LAND:') && passive.split(':').length === 4) {
@@ -557,6 +660,11 @@ export class DataLoader {
         effects.push({ type: 'GAIN_REWARD_NEXT_ANOMALY', value: true });
       }
 
+      // Cartes du paquet principal de l'extension (main_ext1.csv) : CODE, CODE:<nombre>, CODE:<cible> ou CODE:<cible>:<nombre>
+      else if (EXPANSION_PASSIVES.has(passive.split(':')[0])) {
+        effects.push(parseCodeWithTarget(passive));
+      }
+
       // Gestion du format SCORE_PER_ANOMALY:value
       else if (passive.startsWith('SCORE_PER_ANOMALY')) {
         const parts = passive.split(':');
@@ -637,6 +745,11 @@ export class DataLoader {
         }
       }
 
+      // Trace de vie marquée pour une espèce donnée (ET.73) : GAIN_ON_SPECIES_LIFETRACE:<espèce>:<ressource>:<valeur>
+      else if (permanent.startsWith('GAIN_ON_SPECIES_LIFETRACE:') && permanent.split(':').length === 4) {
+        effects.push({ type: 'GAIN_ON_SPECIES_LIFETRACE', target: permanent.split(':')[1], value: permanent });
+      }
+
       // Gestion du format GAIN_ON_LIFETRACE:color:target:value
       else if (permanent.startsWith('GAIN_ON_LIFETRACE:')) {
         const parts = permanent.split(':');
@@ -661,6 +774,12 @@ export class DataLoader {
           else if (parts[1] === 'planet') effects.push({ type: 'GAIN_ON_VISIT_PLANET', target: parts[2], value: permanent }); // excluding earth
           else if (parts[1] === 'asteroid') effects.push({ type: 'GAIN_ON_VISIT_ASTEROID', target: parts[2], value: permanent });
         }
+      }
+
+      // Extension : visite d'une planète où le joueur a un orbiteur (EXT.21), passe (EXT.33) : <code>:<ressource>:<valeur>
+      else if ((permanent.startsWith('GAIN_ON_VISIT_ORBITED:') || permanent.startsWith('GAIN_ON_PASS:')) && permanent.split(':').length === 3) {
+        const parts = permanent.split(':');
+        effects.push({ type: parts[0], target: parts[1], value: permanent });
       }
 
       // Gestion du format GAIN_ON_PLAY:cost:target:value

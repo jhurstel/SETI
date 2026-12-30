@@ -1,13 +1,16 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
-import { Game, ActionType, DiskName, SectorNumber, GAME_CONSTANTS, Bonus, Technology, LifeTraceType, InteractionState, GamePhase, SignalType, getInteractionLabel, LifeTraceLocation } from '../core/types';
-import { ConfirmModal, MediaOrMoveModal, Observation2Modal, TokenDiscardModal, Observation3Modal, Observation4Modal, BonusChoiceModal, EndGameModal, LifeTraceTrackWarning, CentaurienRewardModal, ExertienCardModal, MissionRequirementModal, SpecimenModal } from './modals/GameModals';
+import { Game, ActionType, DiskName, SectorNumber, GAME_CONSTANTS, Bonus, Technology, LifeTraceType, InteractionState, GamePhase, SignalType, getInteractionLabel, LifeTraceLocation, GlyphSymbol } from '../core/types';
+import { ConfirmModal, MediaOrMoveModal, Observation2Modal, TokenDiscardModal, SignalTokenModal, GlyphGroupModal, OrganelleChoiceModal, AmoebaMarkerModal, SecurityDeactivationModal, FreeActionSymbolModal, SpendCreditsModal, OrbiterToProbeModal, TakeBackMissionModal, DiscardForRevenuesModal, Observation3Modal, Observation4Modal, BonusChoiceModal, EndGameModal, LifeTraceTrackWarning, CentaurienRewardModal, ExertienCardModal, MissionRequirementModal, SpecimenModal } from './modals/GameModals';
 import { SolarSystemBoardUI } from './SolarSystemBoardUI';
+import { GlyphRewardsContext, glyphRewardsOf } from './glyphRewards';
+import { useLocalChoice } from './localChoiceStore';
 import { TechnologyBoardUI } from './TechnologyBoardUI';
 import { PlayerBoardUI } from './PlayerBoardUI';
 import { ActionValidator } from '../engine/ActionValidator';
 import { AnalyzeDataAction } from '../actions/AnalyzeDataAction';
 import { ProbeSystem } from '../systems/ProbeSystem';
 import { CardSystem } from '../systems/CardSystem';
+import { AgencySystem } from '../systems/AgencySystem';
 import { ResourceSystem } from '../systems/ResourceSystem';
 import { ComputerSystem } from '../systems/ComputerSystem';
 import { ScanSystem } from '../systems/ScanSystem';
@@ -29,6 +32,7 @@ import { PassModal } from './modals/PassModal';
 import { DiscardCardIcon, ResourceIcon, ResourceIconKind, SignalGainIcon, SignalIcon } from './components/GameIcons';
 import { ReservationIcon } from './components/ObjectiveSymbol';
 import { CardPickModal } from './modals/CardPickModal';
+import { SetupChoiceModal } from './modals/SetupChoiceModal';
 import { AcquireCardModal } from './modals/AcquireCardModal';
 import { MOBILE_LAYOUT_QUERY, useMediaQuery } from './hooks/useMediaQuery';
 import { setActiveTooltip } from './tooltipStore';
@@ -55,6 +59,7 @@ import { markHintShown, setContextHelp, tutorialProgress } from './tutorialProgr
 import { isChapterUnlocked, NO_SPECIES_MASK, speciesMask } from '../tutorial/unlock';
 import { SpeciesMaskContext } from './speciesMask';
 import { uniqueId } from '../core/ids';
+import { playCardWarning, tripleActionCards } from '../core/expansionCards';
 import { CONTEXT_HINTS_TEXT_ID, nextContextHint } from '../tutorial/contextHints';
 import { wakeServer } from './serverWake';
 import { listErrors } from './errorLog';
@@ -110,6 +115,8 @@ export const BoardUI: React.FC = () => {
 
   // États de l'interface
   const [toast, setToast] = useState<{ message: string; visible: boolean } | null>(null);
+  /** Étape d'un choix tenu par l'interface (fenêtre d'une action d'agence) : remplace le message du bandeau */
+  const localChoice = useLocalChoice();
   // Zone sous le système solaire où le plateau joueur affiche ses actions et sa main sur mobile
   const [mobileDock, setMobileDock] = useState<HTMLDivElement | null>(null);
   // Mobile : plateau du joueur (Exploration, Observation, Informatique, Missions) ouvert par une languette du système
@@ -335,6 +342,18 @@ export const BoardUI: React.FC = () => {
 
   // --- Tour ---
 
+  /** Glyphides : déchiffrer un jeton sur le plateau Traduction (action gratuite) */
+  const handleDecipher = (symbol: GlyphSymbol, slotIndex: number) => { run({ type: 'DECIPHER_GLYPH', symbol, slotIndex }); };
+
+  /** Commandes de l'agence du joueur (extension) : la session applique la règle */
+  // Action gratuite de l'agence : avertissement si un gain connu d'avance serait perdu (déplacement sans sonde…), comme pour une carte
+  const handleAgencyCommand = (command: Command) => {
+    const execute = () => { run(command); };
+    const bonus = command.type === 'AGENCY_ACTION' && game ? AgencySystem.actionPreviewBonus(game, actingPlayer(game)) : undefined;
+    if (bonus && checkBonusAndConfirm(bonus, execute)) return;
+    execute();
+  };
+
   const handleNextPlayer = async () => {
     if (!game || !GameSession.canEndTurn(game)) {
       setToast({ message: "Terminez d'abord l'action en cours.", visible: true });
@@ -470,8 +489,9 @@ export const BoardUI: React.FC = () => {
         const handSize = CardSystem.getHandCards(currentPlayer).length;
         const toDiscard = CardSystem.cardsToDiscardAtPass(currentPlayer);
         // Objectifs de mission encore à valider : rappelés en tête de la confirmation
-        const missionWarning = CardSystem.unclaimedMissionWarning(game, currentPlayer.id, 'PASS');
-        const reminder = missionWarning ? `${missionWarning}\n\n` : '';
+        // Revenus en Médias ou en Données qui seraient perdus (ressource au maximum) : un paragraphe par avertissement
+        const warnings = [CardSystem.unclaimedMissionWarning(game, currentPlayer.id, 'PASS'), ResourceSystem.lostRevenueWarning(game, currentPlayer.id)].filter(Boolean);
+        const reminder = warnings.map(w => `${w}\n\n`).join('');
         if (toDiscard > 0) {
           // Avertir avant de passer : le joueur ne jouera plus de la manche et perdra des cartes
           setConfirmModalState({
@@ -500,6 +520,12 @@ export const BoardUI: React.FC = () => {
     if (!game) return;
     const card = game.players[game.currentPlayerIndex].cards.find(c => c.id === cardId);
     if (!card) return;
+    // Carte de l'extension qui ne rapporterait rien maintenant (EXT.19, 20, 27, 29)
+    const useless = !force && playCardWarning(game, game.players[game.currentPlayerIndex], card);
+    if (useless) {
+      setConfirmModalState({ visible: true, cardId, message: useless, onConfirm: () => handlePlayCardRequest(cardId, true) });
+      return;
+    }
     if (!force && checkBonusAndConfirm(CardSystem.previewImmediateBonuses(card), () => handlePlayCardRequest(cardId, true), cardId)) return;
     run({ type: 'PLAY_CARD', cardId });
   };
@@ -670,7 +696,12 @@ export const BoardUI: React.FC = () => {
   // --- Actions gratuites ---
 
   const handleDiscardCardAction = (cardId: string) => {
-    if (interactionState.type === 'IDLE') run({ type: 'DISCARD_FOR_FREE_ACTION', cardId });
+    if (interactionState.type !== 'IDLE' || !game) return;
+    const discard = () => run({ type: 'DISCARD_FOR_FREE_ACTION', cardId });
+    // Carte Glyphides : un symbole non déchiffré ne rapporte rien, la défausse demande confirmation
+    const card = game.players[game.currentPlayerIndex].cards.find(c => c.id === cardId);
+    const gain = card ? CardSystem.freeActionGain(card.freeAction) : undefined;
+    if (!gain?.glyph || !checkBonusAndConfirm(gain, discard, cardId)) discard();
   };
 
   const handleBuyCardAction = () => {
@@ -804,6 +835,8 @@ export const BoardUI: React.FC = () => {
   // l'interaction ou leurs autres données changent, pas pour un message, une annonce ou une fenêtre
   const h = useStableHandlers({
     handleAction,
+    handleAgencyCommand,
+    handleDecipher,
     handleBackgroundClick,
     handleBuyCardAction,
     handleCardClick,
@@ -902,6 +935,7 @@ export const BoardUI: React.FC = () => {
 
   return (
     <SpeciesMaskContext.Provider value={speciesMaskValue}>
+    <GlyphRewardsContext.Provider value={glyphRewardsOf(game)}>
     <div className="seti-root">
       <Announcement announcement={shownAnnouncement} onDone={onAnnouncementDone} />
       {drawing && !settingsVisible && (
@@ -1027,6 +1061,7 @@ export const BoardUI: React.FC = () => {
           status={`Sélectionnées : ${interactionState.selectedCards.length} / ${interactionState.count}`}
           confirmLabel="Défausser"
           confirmIcon={<SignalGainIcon badge="discard" size={22} />}
+          refuseLabel="Ne pas défausser"
           canConfirm
           onConfirm={h.handleConfirmDiscard}
         />
@@ -1037,6 +1072,68 @@ export const BoardUI: React.FC = () => {
         <MediaOrMoveModal onChoice={(choice: 'MEDIA' | 'MOVE') => choose({ kind: 'MEDIA_OR_MOVE', choice })} />
       )}
 
+      {/* Mise en place de l'extension : agence et cartes Démarrage rapide (choix secret, en même temps que les autres) */}
+      {game.phase === GamePhase.SETUP && (() => {
+        const chooser = game.players.find(p => p.type === 'human' && p.setupOffer && !p.setupOffer.chosen);
+        return chooser && (
+          // Au nom du joueur qui choisit, même quand un robot a la main (premier joueur) : tous choisissent en même temps
+          <SetupChoiceModal game={game} player={chooser} onConfirm={(agencyId, quickStartIds) => run({ type: 'SETUP_CHOICE', agencyId, quickStartIds }, chooser.id)} />
+        );
+      })()}
+
+      {/* Arkhos : désactivation d'une carte Sécurité après un emplacement excédentaire */}
+      {interactionState.type === 'DEACTIVATING_SECURITY' && (
+        <SecurityDeactivationModal game={game} interaction={interactionState} onChoice={accepted => accepted ? choose({ kind: 'ACCEPT', accepted: true }) : run({ type: 'SKIP' })} />
+      )}
+
+      {/* Cartes de l'extension : choix des cartes 2, 17, 19, 20, 28, 29 */}
+      {actingPlayer(game).type === 'human' && (() => {
+        const playerId = actingPlayer(game).id;
+        switch (interactionState.type) {
+          case 'CHOOSING_FREE_ACTION_SYMBOL': return <FreeActionSymbolModal game={game} playerId={playerId} onChoice={index => choose({ kind: 'MENU', index })} />;
+          case 'SPENDING_CREDITS': return <SpendCreditsModal game={game} playerId={playerId} interaction={interactionState} onChoice={index => choose({ kind: 'MENU', index })} />;
+          case 'ORBITER_TO_PROBE': return <OrbiterToProbeModal game={game} playerId={playerId} onChoice={planetId => choose({ kind: 'PLANET', planetId })} />;
+          case 'TAKING_BACK_MISSION': return <TakeBackMissionModal game={game} playerId={playerId} interaction={interactionState} onChoice={missionId => choose({ kind: 'MISSION', missionId })} onSkip={() => run({ type: 'SKIP' })} />;
+          case 'DISCARDING_FOR_REVENUES': return <DiscardForRevenuesModal cards={CardSystem.getHandCards(actingPlayer(game))} onConfirm={cardIds => choose({ kind: 'CARDS', cardIds })} />;
+          case 'DISCARDING_FOR_TRIPLE_ACTION': return (
+            <PassModal
+              visible
+              cards={tripleActionCards(actingPlayer(game))}
+              onConfirm={cardId => choose({ kind: 'CARD', cardId })}
+              currentRound={game.currentRound}
+              title="Mission Accomplie"
+              subtitle={`Défaussez une carte (non extraterrestre) de votre main : vous gagnez ${interactionState.times} fois son action gratuite.`}
+              confirmLabel="Défausser"
+              confirmIcon={<DiscardCardIcon size={20} />}
+              highlightedAttribute="freeAction"
+              onRefuse={() => run({ type: 'SKIP' })}
+              refuseLabel="Ne rien défausser"
+            />
+          );
+          default: return null;
+        }
+      })()}
+
+      {/* Amibe (ET.74) : marqueur à retirer des pistes de l'Amibe */}
+      {interactionState.type === 'REMOVING_AMOEBA_MARKER' && (
+        <AmoebaMarkerModal game={game} interaction={interactionState} onChoice={index => choose({ kind: 'MENU', index })} />
+      )}
+
+      {/* Amibe : choix de l'organite d'un symbole Amibe de carte */}
+      {interactionState.type === 'CHOOSING_ORGANELLE' && (
+        <OrganelleChoiceModal game={game} interaction={interactionState} onChoice={index => choose({ kind: 'MENU', index })} />
+      )}
+
+      {/* Carte Glyphides : choix d'un groupe de symboles */}
+      {interactionState.type === 'CHOOSING_GLYPH_GROUP' && (
+        <GlyphGroupModal game={game} interaction={interactionState} onChoice={index => choose({ kind: 'MENU', index })} />
+      )}
+
+      {/* Jeton Signal pendant l'action Scanner (extension) : une carte de plus de la rangée */}
+      {interactionState.type === 'USING_SIGNAL_TOKEN' && (
+        <SignalTokenModal game={game} tokens={currentPlayer.signalTokens} onCard={cardId => choose({ kind: 'CARD', cardId })} onSkip={() => run({ type: 'SKIP' })} />
+      )}
+
       {/* Défausse de Token pour le gain d'une carte (ET.24, ET.25, ET.28) */}
       {interactionState.type === 'DISCARDING_TOKEN' && (
         <TokenDiscardModal interaction={interactionState} tokens={currentPlayer.tokens || 0} onChoice={(accepted: boolean) => choose({ kind: 'ACCEPT', accepted })} />
@@ -1044,20 +1141,20 @@ export const BoardUI: React.FC = () => {
 
       {/* Modale pour Observation 2 (Scanner un secteur) */}
       {interactionState.type === 'CHOOSING_OBS2_ACTION' && (
-        <Observation2Modal onChoice={(accepted: boolean) => choose({ kind: 'ACCEPT', accepted })} />
+        <Observation2Modal onChoice={(accepted: boolean) => choose({ kind: 'ACCEPT', accepted })} reason={ScanSystem.observationAvailability(game, actingPlayer(game).id).obs2} />
       )}
 
       {/* Modale pour Observation 3 (Scanner un secteur) */}
       {interactionState.type === 'CHOOSING_OBS3_ACTION' && (
-        <Observation3Modal onChoice={(accepted: boolean) => choose({ kind: 'ACCEPT', accepted })} />
+        <Observation3Modal onChoice={(accepted: boolean) => choose({ kind: 'ACCEPT', accepted })} reason={ScanSystem.observationAvailability(game, actingPlayer(game).id).obs3} />
       )}
 
       {/* Modale pour Observation 4 (Scanner un secteur) */}
       {interactionState.type === 'CHOOSING_OBS4_ACTION' && (() => {
-        const canLaunch = currentPlayer.energy >= 1 && ProbeSystem.canLaunchProbe(game, currentPlayer.id, false).canLaunch;
-        const canMove = ProbeSystem.hasMovablePiece(currentPlayer);
+        const available = ScanSystem.observationAvailability(game, actingPlayer(game).id);
         return (
-          <Observation4Modal onChoice={(choice: 'PROBE' | 'MOVE') => choose({ kind: 'OBS4', choice })} canLaunch={canLaunch} canMove={canMove} />
+          <Observation4Modal onChoice={(choice: 'PROBE' | 'MOVE') => choose({ kind: 'OBS4', choice })} onRefuse={() => run({ type: 'SKIP' })}
+            probeReason={available.obs4Probe} moveReason={available.obs4Move} />
         );
       })()}
 
@@ -1069,6 +1166,7 @@ export const BoardUI: React.FC = () => {
         interactionState={interactionState}
         onChoice={h.handleMenuChoice}
         onFinish={() => run({ type: 'SKIP' })}
+        unavailable={state => ScanSystem.observationUnavailable(game, actingPlayer(game).id, state)}
       />
 
 
@@ -1252,6 +1350,7 @@ export const BoardUI: React.FC = () => {
               onMissionClick={h.handleMissionClick}
               onConfirmAction={h.confirmAction}
               tutorialBlock={tutorial.block}
+              onAgencyCommand={h.handleAgencyCommand}
               mobileDock={mobileDock}
               mobileSheet={mobileSheet}
               mobileSheetHost={mobileSheetHost}
@@ -1267,7 +1366,7 @@ export const BoardUI: React.FC = () => {
                 <span className="seti-toast-spinner" /><span className="seti-toast-text">{waitingText} · plateau consultable</span>
               </div>
             ) : toast && toast.visible && !settingsVisible && (
-              <div className="seti-toast">{toast.message}</div>
+              <div className="seti-toast">{localChoice ?? toast.message}</div>
             )}
             {/* Mobile : plein écran, documentation et paramètres à droite du toast (sur ordinateur : à droite des onglets) */}
             <HeaderIcons className="seti-header-icons-toast" onDocumentationClick={h.openDocumentation} onSettingsClick={h.openSettings}
@@ -1343,6 +1442,7 @@ export const BoardUI: React.FC = () => {
             onSpeciesCardClick={h.handleSpeciesCardClick}
             setActiveTooltip={setActiveTooltip}
             onOpenDocumentation={h.openDocumentationAt}
+            onDecipher={h.handleDecipher}
             forceOpen={!isMobile && interactionState.type === 'ACQUIRING_ALIEN_CARD' && game.species.find(s => s.id === interactionState.speciesId)?.name === game.board.alienBoards[0].speciesId}
           />
 
@@ -1355,6 +1455,7 @@ export const BoardUI: React.FC = () => {
             onSpeciesCardClick={h.handleSpeciesCardClick}
             setActiveTooltip={setActiveTooltip}
             onOpenDocumentation={h.openDocumentationAt}
+            onDecipher={h.handleDecipher}
             forceOpen={!isMobile && interactionState.type === 'ACQUIRING_ALIEN_CARD' && game.species.find(s => s.id === interactionState.speciesId)?.name === game.board.alienBoards[1].speciesId}
           />
 
@@ -1371,6 +1472,7 @@ export const BoardUI: React.FC = () => {
         </div>
       </div>
     </div>
+    </GlyphRewardsContext.Provider>
     </SpeciesMaskContext.Provider>
   );
 };

@@ -1,4 +1,4 @@
-import { Choice, DiskName, SectorNumber } from '../core/types';
+import { AgencyActionParams, Choice, DiskName, GlyphSymbol, SectorNumber } from '../core/types';
 
 /** Réponse du joueur à l'interaction en cours : défini avec les interactions (core/model/interactions.ts, INTERACTIONS) */
 export type { Choice };
@@ -9,10 +9,13 @@ export type { Choice };
  */
 export type Command =
   // Actions principales
-  | { type: 'LAUNCH_PROBE' }
-  | { type: 'SCAN'; sectorId?: string }
+  // `xenolab` : coût réduit d'une tuile Xenolab active (extension)
+  | { type: 'LAUNCH_PROBE'; xenolab?: boolean }
+  | { type: 'SCAN'; sectorId?: string; xenolab?: boolean }
   | { type: 'ANALYZE' }
-  | { type: 'RESEARCH_TECH'; techId?: string }
+  | { type: 'RESEARCH_TECH'; techId?: string; xenolab?: boolean }
+  // Carte préparée par Futurespan (extension), jouée gratuitement quand le score atteint le jeton
+  | { type: 'PLAY_PREPARED_CARD' }
   | { type: 'ORBIT'; planetId: string }
   | { type: 'LAND'; planetId: string; slotIndex?: number }
   | { type: 'PLAY_CARD'; cardId: string }
@@ -24,8 +27,17 @@ export type Command =
   | { type: 'DISCARD_FOR_FREE_ACTION'; cardId: string }
   | { type: 'TRANSFER_DATA'; slotId: string }
   | { type: 'CLAIM_MISSION'; missionId: string; requirementId: string }
+  // Extension : action gratuite de l'agence (une fois par manche), préparation d'une carte (Futurespan)
+  | { type: 'AGENCY_ACTION'; params?: AgencyActionParams }
+  | { type: 'PREPARE_CARD'; cardId: string }
+  // Extension : recouvrir un emplacement Récompense déclenché de l'agence (mission de l'agence)
+  | { type: 'CLAIM_AGENCY_SLOT'; slot: string }
+  // Glyphides : déchiffrer un jeton Glyphe sur un emplacement du plateau Traduction
+  | { type: 'DECIPHER_GLYPH'; symbol: GlyphSymbol; slotIndex: number }
   // Interaction en cours
   | { type: 'CHOOSE'; choice: Choice }
   | { type: 'SKIP' }
   // Tour
-  | { type: 'END_TURN' };
+  | { type: 'END_TURN' }
+  // Mise en place de l'extension (tous les joueurs choisissent en même temps, en secret)
+  | { type: 'SETUP_CHOICE'; agencyId: string; quickStartIds: string[] };

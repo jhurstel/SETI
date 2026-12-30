@@ -1,7 +1,10 @@
 import type { TutorialAction } from '../tutorial/types';
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { PlayerAgency } from './player/PlayerAgency';
+import type { Command } from '../session/commands';
+import { isExpansion } from '../core/expansion';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { Bonus, Game, GamePhase, QuickStartCard, ActionType, GAME_CONSTANTS, Card, Mission, InteractionState, CardType } from '../core/types';
 import { createPortal } from 'react-dom';
-import { Game, GamePhase, ActionType, GAME_CONSTANTS, Card, Mission, InteractionState, CardType } from '../core/types';
 import { CardSystem } from '../systems/CardSystem';
 import { PlayerComputer } from './components/PlayerComputer';
 import { HandCard } from './components/HandCard';
@@ -16,12 +19,17 @@ import { HandModal } from './modals/HandModal';
 import { PlayerTabs } from './player/PlayerTabs';
 import { PlayerResources } from './player/PlayerResources';
 import { PlayerActions } from './player/PlayerActions';
+import { AgencySystem } from '../systems/AgencySystem';
 import { ExplorationTrack, ObservationTrack } from './player/PlayerTracks';
 import './PlayerBoardUI.css';
 import { useSpeciesMask } from './speciesMask';
 import { MOBILE_LAYOUT_QUERY, useMediaQuery } from './hooks/useMediaQuery';
 import type { MobileSheet } from './player/MobileBoardTabs';
 import { closeTooltipLater } from './tooltipStore';
+
+/** Revenus de départ du jeu de base (carte Revenus de départ) et revenus vides (extension, avant la mise en place) */
+const BASE_START_REVENUE: Bonus = { credits: GAME_CONSTANTS.INITIAL_REVENUE_CREDITS, energy: GAME_CONSTANTS.INITIAL_REVENUE_ENERGY, card: GAME_CONSTANTS.INITIAL_REVENUE_CARDS };
+const NO_REVENUE: Bonus = {};
 
 interface PlayerBoardUIProps {
   game: Game;
@@ -50,6 +58,8 @@ interface PlayerBoardUIProps {
   tutorialBlock?: (action: TutorialAction) => string | null;
   /** Action « Jouer une carte » choisie : met en avant les cartes jouables de la main */
   highlightPlayableCards?: boolean;
+  /** Commandes de l'agence (extension) : action gratuite, tuiles Xenolab, carte préparée */
+  onAgencyCommand?: (command: Command) => void;
   /** Mobile : zone sous le système solaire où s'affichent les actions et la main (jouables sans changer d'écran) */
   mobileDock?: HTMLElement | null;
   /** Mobile : plateau ouvert par une languette du système solaire, et la fenêtre où il s'affiche (portail) */
@@ -57,7 +67,7 @@ interface PlayerBoardUIProps {
   mobileSheetHost?: HTMLElement | null;
 }
 
-const PlayerBoardUIView: React.FC<PlayerBoardUIProps> = ({ game, playerId, interactionState, onViewPlayer, onAction, onCardClick, onDiscardCardAction, onPlayCard, onBuyCardAction, onTradeCardAction, onTransferData, onComputerSlotSelect, onNextPlayer, onDirectTradeAction, setActiveTooltip, onSettingsClick, onDocumentationClick, onMissionClick, onConfirmAction, highlightPlayableCards = false, remoteHumanIds = [], tutorialBlock, mobileDock = null, mobileSheet = null, mobileSheetHost = null }) => {
+const PlayerBoardUIView: React.FC<PlayerBoardUIProps> = ({ game, playerId, interactionState, onViewPlayer, onAction, onCardClick, onDiscardCardAction, onPlayCard, onBuyCardAction, onTradeCardAction, onTransferData, onComputerSlotSelect, onNextPlayer, onDirectTradeAction, setActiveTooltip, onSettingsClick, onDocumentationClick, onMissionClick, onConfirmAction, highlightPlayableCards = false, remoteHumanIds = [], tutorialBlock, onAgencyCommand, mobileDock = null, mobileSheet = null, mobileSheetHost = null }) => {
   const isMobile = useMediaQuery(MOBILE_LAYOUT_QUERY);
   // Mobile : actions et main sous le système solaire (portail), plus dans le plateau joueur
   const dock = isMobile ? mobileDock : null;
@@ -74,7 +84,8 @@ const PlayerBoardUIView: React.FC<PlayerBoardUIProps> = ({ game, playerId, inter
     ? (game.players.find(p => p.id === playerId) || game.players[game.currentPlayerIndex])
     : game.players[game.currentPlayerIndex];
   
-  const isCurrentTurn = game.players[game.currentPlayerIndex].id === currentPlayer.id;
+  // Partie terminée (décompte final) : plus de tour, rien n'est jouable ni ne clignote (actions, agence, missions)
+  const isCurrentTurn = game.phase !== GamePhase.FINAL_SCORING && game.players[game.currentPlayerIndex].id === currentPlayer.id;
   const isRobot = currentPlayer.type === 'robot';
   const [highlightedCardId, setHighlightedCardId] = useState<string | null>(null);
   // Main en grand : joueur affiché et cartes de sa main à l'ouverture (null : fenêtre fermée)
@@ -93,6 +104,13 @@ const PlayerBoardUIView: React.FC<PlayerBoardUIProps> = ({ game, playerId, inter
 
 
   const handCards = currentPlayer.cards.filter(c => c.type !== CardType.EXERTIEN);
+  // Revenus de départ : ceux de l'agence avec l'extension (données figées, référence stable), sinon ceux du jeu de base
+  const startRevenue = isExpansion(game) ? (AgencySystem.agencyOf(game, currentPlayer)?.revenue ?? NO_REVENUE) : BASE_START_REVENUE;
+  // Cartes Démarrage rapide choisies qui glissent un revenu (comptées avec les cartes réservées)
+  const chosenQuickStarts = currentPlayer.agency ? currentPlayer.setupOffer?.chosen?.quickStartIds : undefined;
+  const tuckedQuickStarts = useMemo(() => (chosenQuickStarts ?? [])
+    .map(id => AgencySystem.quickStart(game, id))
+    .filter((card): card is QuickStartCard => !!card?.revenueTuck), [game, chosenQuickStarts]);
   // Joueur de cet écran : le seul humain de la partie affichée (en ligne, les autres humains y sont des robots)
   const viewerId = game.players.find(p => p.type === 'human')?.id;
   const playableCardIds = highlightPlayableCards ? CardSystem.getPlayableCardIds(game, currentPlayer.id) : [];
@@ -262,7 +280,7 @@ const PlayerBoardUIView: React.FC<PlayerBoardUIProps> = ({ game, playerId, inter
 
   // Ressources et revenus (actions gratuites dans leurs infobulles) : dans le plateau, ou sous le système solaire sur mobile
   const resourcesSection = (
-    <PlayerResources player={currentPlayer} handCount={handCards.length} isRobot={isRobot} isCurrentTurn={isCurrentTurn}
+    <PlayerResources player={currentPlayer} expansion={isExpansion(game)} startRevenue={startRevenue} tuckedQuickStarts={tuckedQuickStarts} handCount={handCards.length} isRobot={isRobot} isCurrentTurn={isCurrentTurn}
       isInteractiveMode={isInteractiveMode} onDirectTradeAction={onDirectTradeAction} onTradeCardAction={onTradeCardAction}
       onBuyCardAction={onBuyCardAction} setActiveTooltip={setActiveTooltip} showInteractiveTooltip={showInteractiveTooltip}
       scheduleTooltipClose={scheduleTooltipClose} />
@@ -278,9 +296,8 @@ const PlayerBoardUIView: React.FC<PlayerBoardUIProps> = ({ game, playerId, inter
   // Main (cartes réduites, bouton « main en grand ») : dans le plateau, ou sous le système solaire sur mobile
   const handSection = (
     <div className="seti-player-section" data-tutorial="hand">
-      <div className="seti-player-section-title seti-section-title-row">
-        Main
-        {/* Main en grand, dans une fenêtre */}
+      {/* Main en grand, dans une fenêtre (bouton dans le coin de la section) */}
+      <div className="seti-hand-expand-corner">
         <button className="seti-hand-expand-btn" aria-label="Voir la main en grand" aria-disabled={handCards.length === 0}
           onClick={() => { if (handCards.length > 0) setHandSnapshot({ playerId: currentPlayer.id, ids: handCards.map(c => c.id) }); }}
           onMouseEnter={e => handleTooltipHover(e, <SlotTooltip status="Voir la main en grand" statusColor="#9fb2da" note={handCards.length > 0 ? 'Les cartes en grande taille, avec leurs boutons' : 'Aucune carte en main'} />)}
@@ -294,11 +311,15 @@ const PlayerBoardUIView: React.FC<PlayerBoardUIProps> = ({ game, playerId, inter
     </div>
   );
 
+  // Ressources et actions, dans le cadre de l'agence avec l'extension
+  const statsSection = currentPlayer.agency && onAgencyCommand
+    ? <PlayerAgency game={game} player={currentPlayer} canAct={!isRobot && isCurrentTurn && interactionState.type === 'IDLE'} onCommand={onAgencyCommand}>{resourcesSection}{actionsSection}</PlayerAgency>
+    : <>{resourcesSection}{actionsSection}</>;
+
   // Exploration, Observation, Informatique et Missions : dans le plateau, ou (mobile) dans la fenêtre ouverte par la
   // languette du système solaire, où ils sont déplacés (pas de copie : un seul élément [data-tutorial])
   const explorationSection = (
     <div className="seti-player-section seti-exploration-section">
-      <div className="seti-player-section-title">Exploration</div>
       <ExplorationTrack
         game={game}
         playerId={currentPlayer.id}
@@ -309,7 +330,6 @@ const PlayerBoardUIView: React.FC<PlayerBoardUIProps> = ({ game, playerId, inter
   );
   const observationSection = (
     <div className="seti-player-section seti-observation-section">
-      <div className="seti-player-section-title">Observation</div>
       <ObservationTrack
         game={game}
         playerId={currentPlayer.id}
@@ -320,7 +340,6 @@ const PlayerBoardUIView: React.FC<PlayerBoardUIProps> = ({ game, playerId, inter
   );
   const computerSection = (
     <div className="seti-player-section" data-tutorial="computer">
-      <div className="seti-player-section-title">Informatique</div>
       <div className="seti-player-list seti-computer-list">
         <PlayerComputer 
           player={currentPlayer} 
@@ -337,7 +356,6 @@ const PlayerBoardUIView: React.FC<PlayerBoardUIProps> = ({ game, playerId, inter
   );
   const missionsSection = (
     <div className="seti-player-section" data-tutorial="missions">
-      <div className="seti-player-section-title">Mission</div>
       {/*isSelectingMission && !isRobot && (
         <div className="seti-cards-warning">
           Veuillez sélectionner une mission à accomplir.
@@ -416,9 +434,11 @@ const PlayerBoardUIView: React.FC<PlayerBoardUIProps> = ({ game, playerId, inter
       <div className="seti-player-panel" data-tutorial={isMobile ? undefined : 'player-board'} style={{ '--board-color': currentPlayer.color } as React.CSSProperties}>
         <div className="seti-player-layout-container seti-thin-scroll">
           {/* Sections Ressources (tuiles symbole + valeur, revenus) et Actions (actions principales, fin du tour) */}
+          {/* Ressources, puis les 8 actions principales en hexagones et la fin du tour dans son propre cadre ; avec
+              l'extension, dans le cadre de l'agence (son nom, sa face en infobulle), suivies de la ligne de ses missions et
+              actions gratuites (sous le système solaire sur mobile) */}
           <div className="seti-stats-bar">
-            {!dock && resourcesSection}
-            {!dock && actionsSection}
+            {!dock && statsSection}
           </div>
 
           {/* Exploration et Observation sur une ligne (l'une sous l'autre si le plateau est trop étroit) */}
@@ -438,7 +458,7 @@ const PlayerBoardUIView: React.FC<PlayerBoardUIProps> = ({ game, playerId, inter
         </div>
       </div>
       {/* Mobile : ressources, actions puis main, sous le système solaire */}
-      {dock && createPortal(<>{resourcesSection}{actionsSection}{handSection}</>, dock)}
+      {dock && createPortal(<>{statsSection}{handSection}</>, dock)}
       {sheet && mobileSheetHost && createPortal(sheetSections[sheet], mobileSheetHost)}
       {showHandModal && (
         <HandModal title={currentPlayer.id === viewerId ? 'Votre main' : `Main de ${currentPlayer.name}`} onClose={closeHandModal}>

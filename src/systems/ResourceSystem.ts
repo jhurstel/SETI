@@ -1,4 +1,7 @@
 import { getObjectPosition } from '../core/SolarSystemPosition';
+import { glyphRewards } from '../core/glyphs';
+import { amoebaSectionName, amoebaState, sectionOrganelles } from '../core/amoeba';
+import { SpeciesSystem } from './SpeciesSystem';
 import { performRotation } from './RotationSystem';
 import { Game, GAME_CONSTANTS, Bonus, InteractionState, TechnologyCategory, SectorType, HistoryEntry, ProbeState, LifeTraceType } from '../core/types';
 import { cloneGame } from '../core/cloneGame';
@@ -52,6 +55,10 @@ export class ResourceSystem {
         label: 'Technologie', plural: 'Technologies', color: '#fff',
         regex: /Technologie(?:s?)|technologie(?:s?)/
     },
+    SIGNAL_TOKEN: {
+        label: 'Jeton Signal', plural: 'Jetons Signal', color: '#e0559b',
+        regex: /Jetons? Signal/
+    },
     RESERVATION: {
         label: 'Réservation', plural: 'Réservations', color: '#fff',
         regex: /Réservation(?:s?)|réservation(?:s?)|Reservation(?:s?)|reservation(?:s?)/
@@ -74,6 +81,7 @@ export class ResourceSystem {
     else if (key === 'PROBE' || key === 'PROBES' || key === 'SONDE') label = `Sonde${plural}`;
     else if (key === 'LANDING' || key === 'LANDINGS') label = `Atterrissage${plural}`;
     else if (key === 'TOKEN' || key === 'TOKENS') label = `Token${plural}`;
+    else if (key === 'SIGNAL_TOKEN') label = `Jeton${plural} Signal`;
     else if (key === 'REVENUE' || key === 'REVENUES') label = `Réservation${plural}`;
 
     return `${amount} ${label}`;
@@ -119,8 +127,16 @@ export class ResourceSystem {
 
     if (bonus.probe) items.push(`${bonus.probe} Sonde`);
     if (bonus.landing) items.push(`${bonus.landing} Atterrisseur`);
+    if (bonus.orbit) items.push(`${bonus.orbit} Orbiteur`);
     if (bonus.movements) items.push(`${bonus.movements} Déplacement`);
     if (bonus.token && bonus.token > 0) items.push(`${bonus.token} Token`);
+    if (bonus.signalToken) items.push(`${bonus.signalToken} Jeton Signal`);
+    // Amibe : symbole d'une case (organites de toute la section) ou d'une carte (un organite au choix)
+    if (bonus.amoebaSection) items.push(`Organites de la section ${amoebaSectionName(bonus.amoebaSection)}`);
+    bonus.amoeba?.forEach(a => items.push(`${a.amount} Amibe ${amoebaSectionName(a.color)}`));
+    if (bonus.emptySlotPv) items.push(`${bonus.emptySlotPv} PV par case vide`);
+    if (bonus.explorationMinor) items.push(`${bonus.explorationMinor} Exploration mineure`);
+    if (bonus.explorationMajor) items.push(`${bonus.explorationMajor} Exploration majeure`);
 
     return items;
   };
@@ -151,6 +167,7 @@ export class ResourceSystem {
     if (bonuses.probe) gains.push(ResourceSystem.formatResource(bonuses.probe, 'PROBE'));
     if (bonuses.landing) gains.push(ResourceSystem.formatResource(bonuses.landing, 'LANDING'));
     if (bonuses.token && bonuses.token > 0) gains.push(ResourceSystem.formatResource(bonuses.token, 'TOKEN'));
+    if (bonuses.signalToken) gains.push(ResourceSystem.formatResource(bonuses.signalToken, 'SIGNAL_TOKEN'));
     if (bonuses.revenue) gains.push(ResourceSystem.formatResource(bonuses.revenue, 'REVENUE'));
     return gains;
   }
@@ -160,7 +177,7 @@ export class ResourceSystem {
    * la ligne « gagne … » ne garde que le reste des ressources (ou disparaît), pour ne pas compter deux fois le même gain.
    */
   static logsWithout(logs: string[], bonuses: Bonus, sourced: Bonus | undefined): string[] {
-    const keys = ['media', 'credits', 'energy', 'data', 'pv', 'probe', 'landing', 'token', 'revenue'] as const;
+    const keys = ['media', 'credits', 'energy', 'data', 'pv', 'probe', 'landing', 'token', 'signalToken', 'revenue'] as const;
     if (!sourced || !keys.some(key => sourced[key])) return logs;
     const fullLine = `gagne ${ResourceSystem.formatPassiveGains(bonuses).join(', ')}`;
     const rest: Bonus = { ...bonuses };
@@ -267,11 +284,41 @@ export class ResourceSystem {
   }
 
   /**
+   * Revenus de fin de manche en Médias ou en Données qui dépasseraient le maximum (ressource déjà au plafond ou presque) :
+   * avertissement de la passe, ou null. Calculé sur la situation au moment de passer.
+   */
+  static lostRevenueWarning(game: Game, playerId: string): string | null {
+    const player = requirePlayer(game, playerId);
+    const lost = (revenue: number, current: number, max: number) => Math.max(0, Math.min(revenue, current + revenue - max));
+    const parts = [
+      { lost: lost(player.revenueMedia || 0, player.mediaCoverage, GAME_CONSTANTS.MAX_MEDIA_COVERAGE), key: 'MEDIA' },
+      { lost: lost(player.revenueData || 0, player.data, GAME_CONSTANTS.MAX_DATA), key: 'DATA' },
+    ].filter(p => p.lost > 0);
+    if (parts.length === 0) return null;
+    const what = parts.map(p => ResourceSystem.formatResource(p.lost, p.key)).join(' et ');
+    return `Vos revenus de fin de manche dépassent le maximum : ${what} ${parts.length > 1 || parts[0].lost > 1 ? 'seront perdus' : 'sera perdu'}. Passer quand même ?`;
+  }
+
+  /**
    * Gain annoncé qui serait perdu (données ou médias au maximum, rien à réserver, aucune sonde à déplacer…) :
    * message d'avertissement à confirmer par le joueur, ou null si tout le gain est utilisable.
    */
   static lostBonusWarning(game: Game, playerId: string, bonus: Bonus): string | null {
     const player = requirePlayer(game, playerId);
+
+    const missingGlyphs = bonus.glyph ? glyphRewards(game, bonus.glyph).missing : [];
+    if (missingGlyphs.length > 0) {
+      return `Le glyphe ${missingGlyphs.join(', ')} n'est pas encore déchiffré : il ne rapporte rien. Voulez-vous continuer ?`;
+    }
+
+    // Symbole Amibe d'une section sans organite : ne rapporte rien
+    const emptySections = (bonus.amoeba ?? []).filter(({ color }) => {
+      const state = amoebaState(game);
+      return !state || sectionOrganelles(state, color).length === 0;
+    });
+    if (emptySections.length > 0) {
+      return `La section ${emptySections.map(s => amoebaSectionName(s.color)).join(', ')} de l'Amibe n'a aucun organite : le symbole ne rapporte rien. Voulez-vous continuer ?`;
+    }
 
     if (bonus.revenue && CardSystem.getHandCards(player).length === 0) {
       return "Vous n'avez aucune carte en main pour effectuer la réservation (bonus). Le bonus sera perdu. Voulez-vous continuer ?";
@@ -309,6 +356,9 @@ export class ResourceSystem {
       const lost = lostMove && lostSignal ? 'le déplacement et le signal seront perdus' : lostMove ? 'le déplacement sera perdu' : 'le signal sera perdu';
       return `Vous n'avez aucune sonde ni capsule dans le système solaire : ${lost}. Voulez-vous continuer ?`;
     }
+    if (bonus.orbit && !ProbeSystem.probeOnPlanetInfo(game, playerId).hasProbe) {
+      return "Vous n'avez aucune sonde sur une planète pour la mise en orbite. L'action sera perdue. Voulez-vous continuer ?";
+    }
     if (bonus.landing && !ProbeSystem.probeOnPlanetInfo(game, playerId).hasProbe) {
       return "Vous n'avez aucune sonde sur une planète pour effectuer l'atterrissage. L'action sera perdue. Voulez-vous continuer ?";
     }
@@ -334,6 +384,54 @@ export class ResourceSystem {
     const autoSignals: { amount: number; scope: SectorType }[] = [];
 
 
+    // Symboles Glyphe (Glyphides) : la ressource de leur emplacement déchiffré, rien pour un symbole non déchiffré
+    const glyphNotes: string[] = [];
+    if (bonuses.glyph) {
+      const { rewards, missing } = glyphRewards(updatedGame, bonuses.glyph);
+      const { glyph: _glyph, ...rest } = bonuses;
+      bonuses = ResourceSystem.mergeBonuses(rest, ...rewards);
+      missing.forEach(symbol => glyphNotes.push(`${symbol} non déchiffré : aucun gain`));
+    }
+
+    // Symboles Amibe d'une carte : le bonus d'un organite de la section de leur couleur, au choix s'il y en a plusieurs
+    // (CHOOSING_ORGANELLE) ; l'organite gagné mute ensuite
+    const amoebaNotes: string[] = [];
+    if (bonuses.amoeba) {
+      const { amoeba, ...rest } = bonuses;
+      const gained: Bonus[] = [];
+      amoeba.forEach(({ color, amount }) => {
+        for (let i = 0; i < amount; i++) {
+          const state = amoebaState(updatedGame);
+          const present = state ? sectionOrganelles(state, color) : [];
+          if (present.length === 0) {
+            amoebaNotes.push(`aucun organite dans la section ${amoebaSectionName(color)} de l'Amibe : aucun gain`);
+          } else if (present.length === 1) {
+            const taken = SpeciesSystem.takeSectionOrganelles(updatedGame, color, [present[0].organelle.id]);
+            gained.push(...taken.bonuses);
+            amoebaNotes.push(taken.log);
+          } else {
+            newPendingInteractions.push({ type: 'CHOOSING_ORGANELLE', color, organelleIds: present.map(o => o.organelle.id), playerId, sequenceId });
+          }
+        }
+      });
+      bonuses = ResourceSystem.mergeBonuses(rest, ...gained);
+    }
+
+    // Arkhos : chaque exploration révèle la carte Exploration du dessus et ajoute sa récompense mineure ou majeure
+    const explorationNotes: string[] = [];
+    if (bonuses.explorationMinor || bonuses.explorationMajor) {
+      const { explorationMinor = 0, explorationMajor = 0, ...rest } = bonuses;
+      const gained: Bonus[] = [];
+      for (const [kind, count] of [['minor', explorationMinor], ['major', explorationMajor]] as const) {
+        for (let i = 0; i < count; i++) {
+          const explored = SpeciesSystem.explore(updatedGame, kind);
+          gained.push(explored.bonus);
+          explorationNotes.push(explored.log);
+        }
+      }
+      bonuses = ResourceSystem.mergeBonuses(rest, ...gained);
+    }
+
     // Appliquer les ressources simples au joueur
     const player = updatedGame.players.find(p => p.id === playerId);
     if (player) {
@@ -343,12 +441,15 @@ export class ResourceSystem {
       if (bonuses.media) player.mediaCoverage = Math.min(player.mediaCoverage + bonuses.media, GAME_CONSTANTS.MAX_MEDIA_COVERAGE);
       if (bonuses.data) player.data = Math.min(player.data + bonuses.data, GAME_CONSTANTS.MAX_DATA);
       if (bonuses.token && bonuses.token > 0) player.tokens = (player.tokens || 0) + bonuses.token;
+      if (bonuses.signalToken) player.signalTokens += bonuses.signalToken;
     }
 
     // Gains passifs pour le résumé (déjà effectué dans CardSystem)
     passiveGains.push(...ResourceSystem.formatPassiveGains(bonuses));
     const gainsText = passiveGains.length > 0 ? `${passiveGains.join(', ')}` : '';
     if (gainsText) logs.push(`gagne ${gainsText}`);
+    logs.unshift(...explorationNotes);
+    logs.push(...glyphNotes, ...amoebaNotes);
     // Gains résolus ensuite (signal d'un secteur imposé, carte à choisir) : annoncés sur la ligne des gains,
     // avant les messages de leur résolution
     const laterGains: string[] = [];
@@ -389,9 +490,10 @@ export class ResourceSystem {
         if (result.probeId) {
           updatedGame = result.updatedGame;
           launchedProbeIds.push(result.probeId);
-          logs.push(`lance 1 sonde depuis la Terre`);
-          // Le lancement est déjà dans le message du bonus ; ce qui le suit (mission déclenchée) reste dans l'historique
-          historyEntries.push(...result.historyEntries.slice(1).map(e => ({ ...e, sequenceId })));
+          // Message du lancement (avec le signal de Sentinel Probe Network), puis ses autres conséquences (mission déclenchée)
+          logs.push(result.historyEntries[0].message);
+          historyEntries.push(...result.historyEntries.slice(1).map(entry => ({ ...entry, sequenceId })));
+          newPendingInteractions.push(...result.newPendingInteractions);
         } else {
           logs.push(`ne peut pas lancer de sonde (limite atteinte)`);
         }
@@ -399,13 +501,23 @@ export class ResourceSystem {
     }
     if (bonuses.speciesCard) {
       if (speciesId) {
-        newPendingInteractions.push({ type: 'ACQUIRING_ALIEN_CARD', count: bonuses.speciesCard, speciesId, sequenceId });
-        logs.push(`1 carte Alien`);
+        // Pioche et rangée de l'espèce vides (Amibe sans cartes, pioche épuisée) : pas de carte à prendre
+        const species = updatedGame.species.find(s => s.id === speciesId);
+        if (species && species.cards.length === 0 && species.cardRow.length === 0) {
+          logs.push(`ne prend pas de carte Alien (plus de carte ${species.name})`);
+        } else {
+          newPendingInteractions.push({ type: 'ACQUIRING_ALIEN_CARD', count: bonuses.speciesCard, speciesId, sequenceId });
+          logs.push(`1 carte Alien`);
+        }
       }
     }
 
     // Effets interactifs (File d'attente)
-    if (bonuses.movements) {
+    // Aucune sonde (ni capsule) à déplacer : les déplacements gratuits sont perdus, sans choix à faire
+    const mover = updatedGame.players.find(p => p.id === playerId);
+    if (bonuses.movements && mover && !ProbeSystem.hasMovablePiece(mover)) {
+      logs.push(`ne peut pas utiliser ${bonuses.movements > 1 ? `ses ${bonuses.movements} déplacements gratuits` : 'son déplacement gratuit'} (aucune sonde dans le système solaire)`);
+    } else if (bonuses.movements) {
       let autoSelectProbeId: string | undefined;
       if (player) {
         const probesInSystem = player.probes.filter(p => p.state === ProbeState.IN_SOLAR_SYSTEM);
@@ -448,21 +560,7 @@ export class ResourceSystem {
               if (sector) targetSectorId = sector.id;
             }
           } else {
-            let searchName = '';
-            switch (signalBonus.scope) {
-              case SectorType.VEGA: searchName = 'Véga'; break;
-              case SectorType.PICTORIS: searchName = 'Pictoris'; break;
-              case SectorType.KEPLER: searchName = 'Kepler'; break;
-              case SectorType.VIRGINIS: searchName = 'Virginis'; break;
-              case SectorType.BARNARD: searchName = 'Barnard'; break;
-              case SectorType.PROXIMA: searchName = 'Proxima'; break;
-              case SectorType.PROCYON: searchName = 'Procyon'; break;
-              case SectorType.SIRIUS: searchName = 'Sirius'; break;
-            }
-            if (searchName) {
-              const sector = updatedGame.board.sectors.find(s => s.name.includes(searchName));
-              if (sector) targetSectorId = sector.id;
-            }
+            targetSectorId = ScanSystem.starSector(updatedGame, signalBonus.scope)?.id ?? targetSectorId;
           }
 
           if (targetSectorId) {
@@ -532,6 +630,10 @@ export class ResourceSystem {
       }
     }
 
+    if (bonuses.orbit) {
+      newPendingInteractions.push({ type: 'ORBITING_PROBE', count: bonuses.orbit, source: sourceId, sequenceId });
+    }
+
     if (bonuses.landing) {
       newPendingInteractions.push({ type: 'LANDING_PROBE', count: bonuses.landing, source: sourceId, ignoreSatelliteLimit: bonuses.ignoreSatelliteLimit, sequenceId });
     }
@@ -562,6 +664,14 @@ export class ResourceSystem {
       newPendingInteractions.push({ type: 'CONSULTING_SPECIMEN', sequenceId });
     }
 
+    // Gains à choisir d'une exploration (Arkhos) : inconnus avant de révéler la carte, donc annoncés aussi dans le message
+    // de la carte jouée (comme les traces de vie, ci-dessous)
+    if (explorationNotes.length > 0) {
+      if (bonuses.anycard) passiveGains.push(ResourceSystem.formatResource(bonuses.anycard, 'CARD'));
+      bonuses.signals?.forEach(s => passiveGains.push(`${s.amount} Signal ${s.scope}`)); // « Signal Jaune » : dessiné par l'historique
+      bonuses.technologies?.forEach(t => passiveGains.push(`${t.amount} Technologie${t.amount > 1 ? 's' : ''} ${t.scope}`));
+    }
+
     if (bonuses.lifetraces) {
       const tracesText = [];
       for (const lifetraceBonus of bonuses.lifetraces) {
@@ -576,6 +686,7 @@ export class ResourceSystem {
         const gainsIndex = gainsText ? logs.indexOf(`gagne ${gainsText}`) : -1;
         if (gainsIndex !== -1) logs[gainsIndex] += `, ${tracesText.join(', ')}`;
         else logs.push(`gagne ${tracesText.join(', ')}`);
+        if (explorationNotes.length > 0) passiveGains.push(...tracesText);
       }
     }
     // Effets interactifs (File d'attente)
@@ -615,7 +726,7 @@ export class ResourceSystem {
    */
   static automaticGains(bonuses: Bonus, autoSignals: { amount: number; scope: SectorType }[]): Bonus | undefined {
     const gains: Bonus = {};
-    for (const key of ['pv', 'credits', 'energy', 'media', 'data', 'token', 'card', 'probe', 'rotation'] as const) {
+    for (const key of ['pv', 'credits', 'energy', 'media', 'data', 'token', 'signalToken', 'card', 'probe', 'rotation'] as const) {
       if (bonuses[key]) gains[key] = bonuses[key];
     }
     if (autoSignals.length > 0) gains.signals = autoSignals;

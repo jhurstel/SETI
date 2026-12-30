@@ -610,6 +610,15 @@
   color: #ff6b6b; /* comme le coût des emplacements (SLOT_COLORS.unavailable) */
 }
 
+/* Glyphides : jeton Glyphide d'une planète, dans sa case à côté du globe (position et contre-rotation calculées) */
+.solar-planet-glyph {
+  position: absolute;
+  display: flex;
+  z-index: 41;
+  pointer-events: auto;
+  transition: transform 0.3s ease-in-out;
+}
+
 /* Mobile : fenêtres des planètes jouables (« Mettre en orbite », « Poser une sonde ») empilées au centre de
    l'écran ; un appui hors de la pile annule le choix */
 .seti-tooltip.seti-planet-focus-stack {

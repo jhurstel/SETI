@@ -1,5 +1,6 @@
 import { BaseAction } from './Action';
-import { Game, ActionType, ValidationResult, GAME_CONSTANTS, LifeTraceType } from '../core/types';
+import { Game, ActionType, ValidationResult, LifeTraceType } from '../core/types';
+import { actionCost } from '../core/agencyRules';
 import { ResourceSystem } from '../systems/ResourceSystem';
 import { ComputerSystem } from '../systems/ComputerSystem';
 import { cloneGame } from '../core/cloneGame';
@@ -22,10 +23,12 @@ export class AnalyzeDataAction extends BaseAction {
     execute(game: Game): Game {
         const updatedGame = cloneGame(game);
         const player = updatedGame.players.find(p => p.id === this.playerId)!;
-        player.energy -= GAME_CONSTANTS.ANALYZE_COST_ENERGY;
+        const energy = actionCost(updatedGame, player, 'analyze').energy;
+        player.energy -= energy;
         ComputerSystem.clearComputer(player);
         const sequenceId = `analyze-${uniqueId()}`;
-        this.historyEntries = [{ message: `paye ${ResourceSystem.formatResource(GAME_CONSTANTS.ANALYZE_COST_ENERGY, 'ENERGY')} pour <strong>Analyser les données</strong> et gagne une trace de vie Bleu`, playerId: this.playerId, sequenceId }];
+        const paid = energy > 0 ? `paye ${ResourceSystem.formatResource(energy, 'ENERGY')} pour <strong>Analyser les données</strong>` : '<strong>Analyse les données</strong> sans énergie';
+        this.historyEntries = [{ message: `${paid} et gagne une trace de vie Bleu`, playerId: this.playerId, sequenceId }];
         this.newPendingInteractions = [{ type: 'PLACING_LIFE_TRACE', color: LifeTraceType.BLUE, sequenceId }];
         return updatedGame;
     }

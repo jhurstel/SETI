@@ -219,6 +219,8 @@
 .card-face-words { font-size: 0.9em; }
 .card-face-count { font-weight: 700; font-size: 0.9em; }
 .card-face-panel.endGame .card-face-condition-symbols, .card-face-condition-row .card-face-condition-symbols { justify-content: center; }
+/* Onglet du critère d'une mission déclenchable (ET.73 : trace + « pour cette espèce » sur deux lignes) : centré */
+.card-face-tab .card-face-condition-symbols { justify-content: center; }
 
 /* Mission déclenchable : intitulé à gauche (au-dessus s'il y a plus de deux cercles) ; onglet du critère au-dessus de chaque
    cercle, qui dépasse du haut du bandeau gris (FAQ) */
@@ -243,6 +245,7 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+.card-face-tab.placeholder { visibility: hidden; }
 .card-face-circle {
   position: relative;
   display: inline-flex;
@@ -481,3 +484,7 @@
 .card-face-panel.reception { grid-template-columns: 1fr auto 1fr; column-gap: 2px; }
 .card-face-panel.reception > .card-face-condition.card-face-reception-condition { flex-direction: column; align-items: center; gap: 1px; }
 .card-face-panel.reception > .card-face-chevron { color: #17786c; }
+
+/* Intitulé terminé par un symbole (Cosmos : « Lorsque vous [Jouer une carte]: ») : sur une seule ligne */
+.card-face-panel-intro.with-symbols { display: flex; align-items: center; justify-content: center; gap: 3px; white-space: nowrap; }
+.card-face-panel-intro.with-symbols .card-face-intro-colon { margin-left: -3px; }

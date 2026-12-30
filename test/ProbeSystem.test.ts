@@ -7,6 +7,8 @@ const createMockGame = (): Game => {
     id: 'p1',
     name: 'Test Player',
     credits: 10,
+    signalTokens: 0,
+    glyphs: [],
     energy: 10,
     data: 0,
     mediaCoverage: 0,

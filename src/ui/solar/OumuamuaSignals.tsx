@@ -1,4 +1,5 @@
 import React from 'react';
+import { markerOwner } from '../markerOwner';
 import { signalSlotState } from '../components/signalSlotState';
 import { ActionType, Game, DISK_NAMES, GAME_CONSTANTS, InteractionState, AlienBoardType } from '../../core/types';
 import { tutorialAllows, useTutorialFocus } from '../tutorialFocus';
@@ -85,7 +86,7 @@ export const OumuamuaSignals: React.FC<{
           const angle = centerAngle - totalWidth / 2 + (idx * signalSpacing);
           const pos = polarToCartesian(100, 100, radiusPx, angle);
 
-          const player = signal.markedBy ? game.players.find(p => p.id === signal.markedBy) : null;
+          const player = markerOwner(game, signal.markedBy);
           const strokeColor = '#ffffff'; // Oumuamua signals are white/special
           const fillColor = player ? player.color : 'rgba(0,0,0,0.5)';
 

@@ -34,3 +34,8 @@ Journal des mesures (déplacé de CLAUDE.md). Ajouter chaque nouvelle mesure ici
 - Compter davantage les points des tuiles où il a déjà un marqueur pendant les 4 premières manches (au moins 50 % ou 100 % au lieu de `endGameRoundN`) le rend plus faible : −1,8 ± 2,8 et −3,7 ± 2,9 PV à 2 joueurs (120 parties chacun, novembre 2026).
 - Anticiper le coup suivant : plus lent, surévalue l'épargne.
 - Retrancher la position du meilleur adversaire : sans gain.
+
+## 2026-11-23 — Extension Agences spatiales (branche extension-agences-spatiales)
+
+- `npm run bench:ai -- 2 2` : empreinte **50abc62a4bf9**, identique sur `main` (3be880d) et sur la branche : sans l'option, les robots jouent exactement comme avant (agences, jetons Signal, Glyphides et nouveaux poids `EXPANSION_WEIGHTS` sans effet).
+- `SETI_EXPANSION=1 npm run tune:ai -- levels 2 25` (poids par défaut, `signalToken` 0,5, `glyphToken` 1, `agencyAction` 1, non réglés) : Expert − Avancé = **+19,9 ± 4,7 PV**, 34 victoires contre 16 (50 parties, 3,1 min), scores moyens 120,9 / 101,0. Même écart qu'au jeu de base (environ 2 parties sur 3) : pas de réglage SPSA propre à l'extension pour l'instant.

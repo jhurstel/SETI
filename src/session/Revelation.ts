@@ -46,6 +46,8 @@ export function knowledgeOf(game: Game, playerId: string): Knowledge {
     if (shown) known.add(`specimen:${probe.id}:${shown}`);
   });
   view.species.forEach(species => known.add(`species:${species.name}`));
+  // Arkhos : cartes Exploration révélées (défausse visible)
+  view.species.forEach(species => species.arkhos?.discard.forEach(card => known.add(`exploration:${card.id}`)));
   view.board.alienBoards.forEach(board => { if (board.speciesId !== HIDDEN_SPECIES) known.add(`species:${board.speciesId}`); });
   return known;
 }

@@ -39,7 +39,9 @@ export class SessionJournal {
         previousState: index === 0 ? before : undefined,
       }));
     } else if (command && command.after !== before) {
-      const sequenceId = command.after.interaction?.sequenceId;
+      // Séquence de l'interaction à laquelle la commande répond (renoncement au dernier bonus d'un scan : plus rien
+      // n'est ouvert après), sinon de celle qu'elle ouvre (achat) : ↩ annule alors toute l'action
+      const sequenceId = before.interaction?.sequenceId ?? command.after.interaction?.sequenceId;
       added = [{ id: uniqueId(), message: '', playerId: command.playerId, timestamp: Date.now(), silent: true, previousState: before, ...(sequenceId ? { sequenceId } : {}) }];
     } else {
       return log;

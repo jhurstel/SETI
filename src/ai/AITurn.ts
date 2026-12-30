@@ -1,4 +1,9 @@
 import { Game, Player, ActionType, GamePhase, ProbeState, DiskName, SectorNumber, HistoryEntry, InteractionState, AIDecision, Card, GAME_CONSTANTS } from '../core/types';
+import { SpeciesSystem } from '../systems/SpeciesSystem';
+import { glyphState } from '../core/glyphs';
+import type { AgencyActionParams } from '../core/types';
+import { AgencySystem } from '../systems/AgencySystem';
+import { isExpansion } from '../core/expansion';
 import { GameEngine } from '../engine/Game';
 import { TurnManager } from '../engine/TurnManager';
 import { InteractionResolver } from '../engine/InteractionResolver';
@@ -154,6 +159,8 @@ export class AITurn {
   }
 
   private static reserveForSetup(game: Game, player: Player): AIStep {
+    // Extension : réservations de l'agence, une à la fois, une fois la mise en place résolue (la session passe ensuite)
+    if (isExpansion(game) && AgencySystem.setupReservationsLeft(game, player) === 0) return { kind: 'WAIT' };
     const cardId = AIBehavior.decideReservation(game, player);
     if (!cardId) return { kind: 'WAIT' };
 
@@ -165,12 +172,14 @@ export class AITurn {
   /** Exécute une action principale via le moteur, puis résout automatiquement les interactions qu'elle déclenche. */
   private static playMainAction(game: Game, player: Player, decision: AIDecision): StepResult | null {
     let action: BaseAction;
+    // Carte préparée (Futurespan) : reprise en main, puis jouée gratuitement, comme la commande du joueur humain
+    if (decision.action === ActionType.PLAY_CARD && decision.data.prepared) game = AgencySystem.takePreparedCard(game, player.id).updatedGame;
     switch (decision.action) {
-      case ActionType.LAUNCH_PROBE: action = new LaunchProbeAction(player.id); break;
-      case ActionType.SCAN_SECTOR: action = new ScanSectorAction(player.id); break;
+      case ActionType.LAUNCH_PROBE: action = new LaunchProbeAction(player.id, decision.data?.xenolab); break;
+      case ActionType.SCAN_SECTOR: action = new ScanSectorAction(player.id, undefined, decision.data?.xenolab); break;
       case ActionType.ANALYZE_DATA: action = new AnalyzeDataAction(player.id); break;
-      case ActionType.RESEARCH_TECH: action = new ResearchTechAction(player.id); break;
-      case ActionType.PLAY_CARD: action = new PlayCardAction(player.id, decision.data.cardId); break;
+      case ActionType.RESEARCH_TECH: action = new ResearchTechAction(player.id, undefined, decision.data.xenolab); break;
+      case ActionType.PLAY_CARD: action = new PlayCardAction(player.id, decision.data.cardId, decision.data.prepared); break;
       case ActionType.ORBIT: action = new OrbitAction(player.id, decision.data.probeId, decision.data.planetId); break;
       case ActionType.LAND: action = new LandAction(player.id, decision.data.probeId, decision.data.planetId); break;
       default: return null;
@@ -223,6 +232,7 @@ export class AITurn {
   private static tryFreeAction(game: Game, player: Player): StepResult | null {
     return this.tryMoveCapsuleHome(game, player)
       ?? this.tryClaimMission(game, player)
+      ?? this.tryClaimAgencySlot(game, player)
       ?? this.tryTransferData(game, player)
       ?? this.tryBuyCard(game, player)
       ?? this.tryDiscardForFreeAction(game, player);
@@ -383,9 +393,11 @@ export class AITurn {
   private static decisionKey(decision: AIDecision): string {
     switch (decision.action) {
       case ActionType.PLAY_CARD: return `${decision.action}:${decision.data.cardId}`;
-      case ActionType.RESEARCH_TECH: return `${decision.action}:${decision.data.tech.id}`;
+      case ActionType.RESEARCH_TECH: return `${decision.action}:${decision.data.tech.id}${decision.data.xenolab ? ':xenolab' : ''}`;
       case ActionType.ORBIT:
       case ActionType.LAND: return `${decision.action}:${decision.data.planetId}`;
+      case ActionType.LAUNCH_PROBE:
+      case ActionType.SCAN_SECTOR: return `${decision.action}${decision.data?.xenolab ? ':xenolab' : ''}`;
       default: return decision.action;
     }
   }
@@ -435,7 +447,7 @@ export class AITurn {
    * carte, défausse) si elle rapporte assez.
    */
   private static tryBestFreeAction(game: Game, player: Player): StepResult | null {
-    const sure = this.tryClaimMission(game, player, true, 'triggered') ?? this.tryTransferData(game, player, true);
+    const sure = this.tryClaimMission(game, player, true, 'triggered') ?? this.tryClaimAgencySlot(game, player) ?? this.tryTransferData(game, player, true);
     if (sure) return sure;
 
     const baseline = AIEvaluator.evaluate(game, player.id);
@@ -445,6 +457,9 @@ export class AITurn {
       ...this.probeMoveOptions(game, player),
       ...this.buyCardOptions(game, player),
       ...this.discardForFreeActionOptions(game, player),
+      ...this.agencyActionOptions(game, player),
+      ...this.prepareCardOptions(game, player),
+      ...this.decipherOptions(game, player),
     ];
     return this.pickBest(candidates, player, baseline + AIEvaluator.weightsFor(game, player.id).freeActionMinGain);
   }
@@ -491,6 +506,60 @@ export class AITurn {
         });
     }
     return options;
+  }
+
+  /**
+   * Action gratuite de l'agence (extension), avec l'opération du joueur humain (AgencySystem.applyAction) : une option
+   * par paramètre possible (carte de la main et de la rangée, technologie empruntée ou posée)
+   */
+  private static agencyActionOptions(game: Game, player: Player): StepResult[] {
+    if (!AgencySystem.canUseAction(game, player.id).canUse) return [];
+    const paramsList: AgencyActionParams[] = (() => {
+      switch (AgencySystem.actionChoice(game, player)) {
+        case 'swap': return CardSystem.getHandCards(player).flatMap(hand => game.decks.cardRow.map(row => ({ handCardId: hand.id, rowCardId: row.id })));
+        case 'borrow': return AgencySystem.borrowableTechs(game, player).map(tech => ({ techId: tech.id }));
+        case 'park': return AgencySystem.parkableTechs(player).map(tech => ({ techId: tech.id }));
+        default: return [{}];
+      }
+    })();
+    return paramsList.flatMap(params => {
+      // Paramètres tirés des choix permis : l'action est acceptée
+      const res = AgencySystem.applyAction(game, player.id, params);
+      const sequenceId = res.historyEntries[0]?.sequenceId ?? `ai-agency-${uniqueId()}`;
+      return [this.resolvePending(res.updatedGame, player, res.historyEntries, res.newPendingInteractions, sequenceId)];
+    });
+  }
+
+  /**
+   * Mission de l'agence (extension) : un emplacement Récompense déclenché est recouvert dès que possible, comme un cercle
+   * de mission déclenché (même opération que le joueur humain) ; un robot stratégique choisit le plus rentable
+   */
+  private static tryClaimAgencySlot(game: Game, player: Player): StepResult | null {
+    const options = AgencySystem.claimableSlots(game, player.id).map(slot => {
+      const res = AgencySystem.claimRewardSlot(game, player.id, slot.key);
+      return this.resolvePending(res.updatedGame, player, res.historyEntries, res.newPendingInteractions, res.historyEntries[0].sequenceId!);
+    });
+    if (!AIBehavior.isStrategic(player)) return options[0] ?? null;
+    return this.pickBest(options, player, -Infinity);
+  }
+
+  /** Déchiffrement d'un jeton Glyphe (Glyphides) : chaque symbole du joueur sur chaque emplacement permis */
+  private static decipherOptions(game: Game, player: Player): StepResult[] {
+    const state = glyphState(game);
+    if (!state) return [];
+    return [...new Set(player.glyphs)].flatMap(symbol => state.translation.flatMap((_slot, slotIndex) => {
+      const res = SpeciesSystem.decipherGlyph(game, player.id, symbol, slotIndex);
+      if (res.error) return [];
+      return [this.resolvePending(res.updatedGame, player, res.historyEntries, res.newPendingInteractions, res.historyEntries[0].sequenceId!)];
+    }));
+  }
+
+  /** Préparation d'une carte de la main avec le jeton Futurespan (extension) */
+  private static prepareCardOptions(game: Game, player: Player): StepResult[] {
+    return CardSystem.getHandCards(player).flatMap(card => {
+      const res = AgencySystem.prepareCard(game, player.id, card.id);
+      return res.error ? [] : [{ updatedGame: res.updatedGame, historyEntries: res.historyEntries }];
+    });
   }
 
   /** Achat d'une carte de la rangée ou de la pioche avec 3 Médias */

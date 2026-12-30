@@ -62,7 +62,7 @@ describe('NewGameModal', () => {
     expect(screen.getByText(/Places · 3 joueurs/)).toBeTruthy();
 
     fireEvent.click(screen.getByText('Commencer'));
-    expect(onConfirm).toHaveBeenCalledWith('Grace', ['EXPERT', 'EXPERT'], false);
+    expect(onConfirm).toHaveBeenCalledWith('Grace', ['EXPERT', 'EXPERT'], false, false);
     expect(localStorage.getItem('seti_player_name')).toBe('Grace');
   });
 
@@ -73,7 +73,17 @@ describe('NewGameModal', () => {
     expect(strict.checked).toBe(false);
     fireEvent.click(strict);
     fireEvent.click(screen.getByText('Commencer'));
-    expect(onConfirm).toHaveBeenCalledWith(expect.any(String), ['EXPERT'], true);
+    expect(onConfirm).toHaveBeenCalledWith(expect.any(String), ['EXPERT'], true, false);
+  });
+
+  test('extension Agences spatiales : désactivée par défaut, transmise quand elle est cochée', () => {
+    const onConfirm = jest.fn();
+    render(<NewGameModal visible onConfirm={onConfirm} onCancel={() => {}} />);
+    const box = screen.getByLabelText('Extension Agences spatiales') as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    fireEvent.click(box);
+    fireEvent.click(screen.getByText('Commencer'));
+    expect(onConfirm).toHaveBeenCalledWith(expect.any(String), ['EXPERT'], false, true);
   });
 
   test('sans nom : « Joueur », et le nom gardé n\'est pas effacé', () => {
@@ -82,7 +92,7 @@ describe('NewGameModal', () => {
     render(<NewGameModal visible onConfirm={onConfirm} onCancel={() => {}} />);
     fireEvent.change(screen.getByLabelText('Votre nom'), { target: { value: '   ' } });
     fireEvent.keyDown(window, { key: 'Enter' });
-    expect(onConfirm).toHaveBeenCalledWith('Joueur', ['EXPERT'], false);
+    expect(onConfirm).toHaveBeenCalledWith('Joueur', ['EXPERT'], false, false);
     expect(localStorage.getItem('seti_player_name')).toBe('Ada');
   });
 

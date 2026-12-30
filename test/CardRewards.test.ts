@@ -66,6 +66,7 @@ describe('cartes : revenus, actions gratuites et récompenses', () => {
     });
 
     test('défausse « PV + Déplacement » : 1 PV et un déplacement gratuit', () => {
+      game = ProbeSystem.launchProbe(game, P1, true).updatedGame; // sonde à déplacer
       const player = getPlayer(game, P1);
       player.cards.push(makeCard('pm', { freeAction: FreeActionType.PV_MOVEMENT }));
       const score = player.score;

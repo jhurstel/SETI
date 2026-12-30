@@ -85,8 +85,8 @@ export const HistoryProgressBar: React.FC<Props> = ({ rounds, maxRounds, players
             <div key={r} className={`seti-progress-round ${round ? '' : 'future'}`}>
               {/* Numéro de la manche dans une pastille, comme sur le plateau des objectifs */}
               {round && onSelect
-                ? <button type="button" className="seti-progress-round-label" aria-label={`Manche ${r + 1}`} onClick={e => { e.stopPropagation(); onSelect(round.entryIndex); }}><span className="seti-progress-round-pill">{r + 1}</span></button>
-                : <span className="seti-progress-round-label" aria-label={`Manche ${r + 1}`}><span className="seti-progress-round-pill">{r + 1}</span></span>}
+                ? <button type="button" className="seti-progress-round-label" aria-label={`Manche ${round?.round ?? r + 1}`} onClick={e => { e.stopPropagation(); onSelect(round.entryIndex); }}><span className="seti-progress-round-pill">{round?.round ?? r + 1}</span></button>
+                : <span className="seti-progress-round-label" aria-label={`Manche ${round?.round ?? r + 1}`}><span className="seti-progress-round-pill">{round?.round ?? r + 1}</span></span>}
               <div className="seti-progress-round-turns" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 64px))` }}>
                 {round?.turns.map(turn => (
                   <HoverTooltip key={turn.entryIndex} content={turnTooltip(turn)} className="seti-progress-chip">

@@ -1,4 +1,5 @@
 import React from 'react';
+import { NEUTRAL_MARKER_COLOR } from '../markerOwner';
 import { Bonus, GAME_CONSTANTS, Game, InteractionState, LifeTraceType, Player, Probe, ProbeState, Satellite } from '../../core/types';
 import { FIXED_OBJECTS, INITIAL_ROTATING_LEVEL1_OBJECTS, INITIAL_ROTATING_LEVEL2_OBJECTS, INITIAL_ROTATING_LEVEL3_OBJECTS } from '../../core/SolarSystemPosition';
 import { ProbeSystem } from '../../systems/ProbeSystem';
@@ -66,7 +67,8 @@ export const SlotTooltipContent: React.FC<{ game: Game; interactionState: Intera
     const player = probe ? game.players.find(p => p.id === probe.ownerId) : null;
     const bonusText = <BonusIcons bonus={bonus} />;
 
-    const isOccupied = !!player;
+    // Orbiteur neutre (mise en place à 2 joueurs) compris : la case est prise
+    const isOccupied = !!probe;
     // Pas de limite d'orbiteurs : quand toutes les cases sont prises, la dernière reste ouverte (bonus des suivants)
     const isNextAvailable = index === Math.min(planetData!.orbiters.length, orbitSlots.length - 1);
 
@@ -177,8 +179,10 @@ export const SlotTooltipContent: React.FC<{ game: Game; interactionState: Intera
 };
 
 function renderTooltipContent(isOccupied: boolean, isClickable: boolean, player: Player | null, bonusText: React.ReactNode, reason: string, actionTextSuccess: string, isRemovingMode: boolean, removalType?: 'orbiter' | 'lander', cost?: Bonus) {
-  let statusText = isOccupied && player ? `Occupé par ${player.name}` : (isClickable ? "Disponible" : "Indisponible");
-  let statusColor = isOccupied && player ? (player.color || "#ccc") : (isClickable ? SLOT_COLORS.available : SLOT_COLORS.unavailable);
+  // Emplacement occupé sans joueur : orbiteur neutre (extension, ajustement à 2 joueurs)
+  const neutral = isOccupied && !player;
+  let statusText = neutral ? 'Occupé par un orbiteur neutre' : isOccupied && player ? `Occupé par ${player.name}` : (isClickable ? "Disponible" : "Indisponible");
+  let statusColor = neutral ? NEUTRAL_MARKER_COLOR : isOccupied && player ? (player.color || "#ccc") : (isClickable ? SLOT_COLORS.available : SLOT_COLORS.unavailable);
   // Case occupée : son occupant suffit, sans raison d'indisponibilité
   let actionText: string | null = isClickable ? actionTextSuccess : isOccupied ? null : reason;
 

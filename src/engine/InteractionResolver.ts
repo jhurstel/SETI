@@ -9,6 +9,7 @@ import { ProbeSystem } from '../systems/ProbeSystem';
 import { uniqueId } from '../core/ids';
 import { requirePlayer } from '../core/players';
 import { plainNames } from '../core/historyText';
+import { resolveAfterGains } from '../systems/ExpansionCardEffects';
 
 export interface AutomaticResolution {
   updatedGame: Game;
@@ -42,6 +43,11 @@ export class InteractionResolver {
 
   /** Carte 119 (PIXL) : PV par média. */
   private static triggerCardEffect(game: Game, playerId: string, interaction: Extract<AutomaticInteraction, { type: 'TRIGGER_CARD_EFFECT' }>): AutomaticResolution {
+    if (interaction.afterGains) {
+      // Cartes de l'extension : effet lu une fois les autres choix de la carte faits
+      const res = resolveAfterGains(game, playerId, interaction);
+      return { updatedGame: res.updatedGame, historyEntries: res.historyEntries, newInteractions: res.newPendingInteractions };
+    }
     const updatedGame = cloneGame(game);
     const player = updatedGame.players.find(p => p.id === playerId)!;
     const historyEntries: HistoryEntry[] = [];

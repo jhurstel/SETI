@@ -40,6 +40,7 @@ L'écran d'accueil s'ouvre au lancement, et par ⚙️ en cours de partie. Il pr
 - Votre nom (gardé pour la partie suivante, en solo comme en ligne), puis les places : la vôtre et 1 à 3 robots, chacun à sa couleur et avec son propre niveau (« + Ajouter un robot », ✕ pour en retirer un).
 - **Annulation stricte** (case décochée par défaut, fixée pour toute la partie) : une action qui vous révèle une information cachée (carte piochée, nouvelle carte de la rangée, pile de fin de manche, spécimen regardé…) ne s'annule plus, ni ce qui la précède, comme en ligne ; une carte montrée par un robot aussi. Sans elle, tout s'annule librement.
 - Le premier joueur est tiré au hasard au démarrage et annoncé par un radar, qui couvre tout l'écran avant que le plateau n'apparaisse : les joueurs sont des signaux autour d'un radiotélescope, le faisceau tourne, ralentit et se verrouille sur le premier joueur (« X commence ! ») ; un clic le ferme.
+- **Extension Agences spatiales** (case décochée par défaut, fixée pour toute la partie) : partie en 4 manches avec agences et cartes Démarrage rapide, jetons Signal et nouvelles espèces (règles : 2.10 ; agences : 3.6). Sans elle, la partie est celle du jeu de base.
 - La fenêtre garde le fond de l'accueil, même ouverte pendant une partie.
 
 ![Tirage du premier joueur](docs/images/ecrans/accueil-tirage.png)
@@ -66,6 +67,7 @@ Un robot joue une étape toutes les 1,5 s ; son calcul ne fige pas l'interface.
 
 - Bouton présent quand un serveur est configuré.
 - **Créer une salle** : même présentation que Nouvelle partie. Votre nom, puis les places, chacune à sa couleur : la vôtre et les autres (Humain avec sa silhouette, ou robot avec ses barres de niveau), de 2 à 4 joueurs en tout ; le premier joueur est tiré au hasard au démarrage. Le jeu donne un **code de 5 lettres** à transmettre aux autres joueurs.
+- **Extension Agences spatiales** : même case qu'en Nouvelle partie, choisie à la création ; la liste des salles et le salon l'indiquent. Chaque joueur choisit son agence sur son écran, en même temps que les autres.
 - **Rejoindre** : votre nom et le code de la salle, ou **Rejoindre** sur une des salles qui attendent des joueurs (liste relue toutes les 5 s : code, places à leurs couleurs, places libres). Les parties en cours sont listées dessous (joueurs, manche). Un salon resté vide plus d'un jour n'est plus listé. La partie commence dès que toutes les places humaines sont prises.
 
 ![Partie en ligne : rejoindre une salle](docs/images/ecrans/accueil-en-ligne-rejoindre.png)
@@ -107,9 +109,10 @@ Le plateau du joueur est à gauche, le système solaire occupe le reste de l'éc
 
 
 - Les onglets en haut affichent le plateau de chaque joueur (devant le nom : silhouette pour un humain, barres de niveau pour un robot ; 👑 pour le premier joueur) ; le contour du plateau prend la couleur du joueur affiché. Seul le plateau défile, sous les onglets.
-- **Ressources** : score, crédits, énergie, cartes en main, Médias et données, puis les revenus ; la limite d'une ressource est écrite sous son symbole (cartes : « Fin de tour : 4 », gardées en passant ; Médias : « (max 10) » ; données : « (max 6) »). L'infobulle d'une ressource montre ses actions gratuites (échanges, achat d'une carte), en boutons à icônes. La tuile des revenus montre les cartes réservées et les revenus de chaque manche ; son infobulle liste les cartes réservées.
-- **Actions** : les 8 actions principales en hexagones (lancer, orbite, atterrir, scanner, analyser, jouer une carte, rechercher, passer) et, dans son propre cadre, la fin du tour ; leur infobulle donne le coût et le bonus sur une même ligne. Une action possible clignote ; une action impossible maintenant est grisée (pas votre tour, action principale déjà faite, ressources insuffisantes, pas de sonde sur une planète, aucune carte jouable…) et son infobulle dit pourquoi ; la fin du tour aussi, tant que l'action principale n'est pas faite.
-- Dessous : sur une même ligne, les emplacements des technologies Exploration et les étapes du scan avec les technologies Observation (en petit : leur infobulle donne le détail) ; l'ordinateur de données ; les cartes en main (celles d'un robot qu'on n'a pas vues sont montrées de dos ; une carte Alien porte au dos le symbole de son espèce) ; les missions et les cartes jouées. Sur un écran étroit, Exploration et Observation passent l'une sous l'autre. Les cartes du plateau sont en petit : leur infobulle les montre en grand, et l'icône à droite du titre **Main** ouvre une fenêtre avec toute la main en grand, où les cartes ont les mêmes boutons (Échap, **Fermer** ou un clic à côté la referment).
+- Les sections n'ont pas de titre. En haut, les **ressources** : score, crédits, énergie, cartes en main, Médias et données, puis les revenus ; la limite d'une ressource est écrite sous son symbole (cartes : « Fin de tour : 4 », gardées en passant ; Médias : « (max 10) » ; données : « (max 6) »). L'infobulle d'une ressource montre ses actions gratuites (échanges, achat d'une carte), en boutons à icônes. La tuile des revenus montre les cartes réservées et les revenus de chaque manche ; son infobulle liste les cartes réservées.
+- **Extension** : la tuile des jetons Signal (« Scan : 2 max »). Les ressources et les actions principales sont dans un cadre à la couleur de votre **agence**, à son nom (au survol : sa face). Ce qu'elle change y est dessiné : coût réduit sur l'hexagone (Fenwick : Rechercher à 5 Médias ; Deep Sky : Analyser à 0 Énergie), capacité ajoutée dans l'infobulle de l'action (Turing : « et si [Informatique]:[1 Média] » ; Sentinel : « et [signal] dans son secteur » ; Mission Relay : « si [carte Mission]:[1 Média] »), sonde de plus sur l'emplacement Exploration I (Orbital Dynamics). Les infobulles des actions gardent leur texte : le coût modifié y est dessiné, sans le nom de l'agence. Une 2e ligne, de hauteur fixe, montre ce qui se joue en plus : les missions de l'agence à gauche (Cosmos, Helion), les 3 tuiles Xenolab (coût réduit, sur la couleur de la trace qui la réactive ; un clic fait l'action avec la tuile ; retournée, la trace qui la réactive au centre et l'action dans le coin), les 2 actions du jeton Futurespan (préparer une carte, puis la jouer) et l'action gratuite **1×**. Comme un emplacement de l'ordinateur, chacune est entourée de vert si elle est jouable (un clic la lance), estompée sinon, cochée une fois utilisée dans la manche ; son infobulle dit ce qu'elle fait, et pourquoi elle est indisponible.
+- Puis les **actions** : les 8 actions principales en hexagones (lancer, orbite, atterrir, scanner, analyser, jouer une carte, rechercher, passer) et, dans son propre cadre, la fin du tour ; leur infobulle donne le coût et le bonus sur une même ligne. Une action possible clignote ; une action impossible maintenant est grisée (pas votre tour, action principale déjà faite, ressources insuffisantes, pas de sonde sur une planète, aucune carte jouable…) et son infobulle dit pourquoi ; la fin du tour aussi, tant que l'action principale n'est pas faite.
+- Dessous : sur une même ligne, les emplacements des technologies Exploration et les étapes du scan avec les technologies Observation (en petit : leur infobulle donne le détail) ; l'ordinateur de données ; les cartes en main (celles d'un robot qu'on n'a pas vues sont montrées de dos ; une carte Alien porte au dos le symbole de son espèce) ; les missions et les cartes jouées. Sur un écran étroit, Exploration et Observation passent l'une sous l'autre. Les cartes du plateau sont en petit : leur infobulle les montre en grand, et l'icône dans le coin de la main ouvre une fenêtre avec toute la main en grand, où les cartes ont les mêmes boutons (Échap, **Fermer** ou un clic à côté la referment).
 
 ![Main en grand](docs/images/ecrans/plateau-main.png) Une carte se lit comme la vraie : action gratuite en haut à gauche, couleur de secteur dans le triangle en haut à droite, numéro en petit en bas à droite de l'illustration, coût dans le badge à gauche du nom (doré : crédits, vert : énergie), effet en symboles au centre (en jaune, la partie qui n'a pas encore de symbole), panneau de mission (déclenchable : un onglet au-dessus de chaque cercle de récompense ; conditionnelle : la condition à gauche, la récompense à droite ; cercle recouvert d'un rond à la couleur du joueur ; une mission entièrement accomplie est retournée et empilée à gauche des missions, sa face visible au survol) ou de fin de partie (doré), et revenu en grand dans le coin inférieur droit, sur un liseré à sa couleur ; l'infobulle la montre en grand avec le texte propre à la carte (ce que les symboles ne disent pas). Toutes les cartes sont dans le glossaire (3.2).
 
@@ -188,7 +191,7 @@ Les cartes sont dessinées comme sur le plateau joueur, l'attribut utile en surb
 - **Carte de fin de manche** : après avoir passé, le joueur découvre la pile de la manche, sélectionne une carte puis **Choisir**.
 - **Échanger 2 cartes** (action gratuite) : 2 cartes de la main contre 1 crédit, 1 énergie ou 1 carte (le bouton **Échanger** montre la ressource gagnée) ; la touche Échap renonce à l'échange.
 - **Défausser pour des signaux** (effet de carte) : jusqu'au nombre indiqué de cartes, chacune marquant un signal dans un secteur de sa couleur (en surbrillance).
-- **Une seule carte à choisir** : quand le choix n'est pas obligatoire, un seul bouton bascule entre le renoncement (cercle barré) et la validation.
+- **Une seule carte à choisir** : quand le choix n'est pas obligatoire, un seul bouton bascule entre le renoncement (cercle barré) et la validation : cartes Exertiens (**Ne pas jouer** / **Jouer**), actions des agences (échange de Deep Sky Survey, carte préparée de Futurespan : **Annuler** / **Choisir**, **Échanger** ou **Préparer**).
 
 #### Choix du bonus
 
@@ -202,9 +205,15 @@ Une tuile par bonus possible, toutes de même taille sur une ligne (sur téléph
 - **Mission déclenchée** pendant le tour d'un autre joueur : le cercle à recouvrir (un seul, avec sa récompense en symboles), ou le cercle barré pour ne pas en profiter (voir 2.5).
 - **Tuile à prendre** : les options déjà prises par un autre joueur sont grisées, avec son nom dans l'infobulle.
 
+#### Extension : mise en place, jeton Signal
+
+- **Mise en place** : gardez 1 agence parmi 2 et 2 cartes Démarrage rapide parmi 3 (haut de la carte : posé sans récompense ; bas : gagné), en voyant vos 4 cartes ; **Voir le plateau** montre les marqueurs neutres à 2 joueurs. **Valider** n'est actif qu'avec un choix complet. Les réservations de l'agence suivent, dans la fenêtre de réservation.
+- **Jeton Signal** : pendant l'action Scanner, une option par carte de la rangée (signal dans le secteur de sa couleur) et « Ne pas utiliser de jeton ».
+
 #### Confirmations
 
 - **Attention** : finir son tour ou passer alors qu'une mission peut encore être recouverte demande confirmation (**Annuler** ou **Continuer quand même**).
+- **Revenus perdus** : passer alors que vos revenus en Médias ou en Données dépasseront le maximum à la fin de la manche demande confirmation (la part perdue est annoncée, puis notée dans l'historique avec les revenus).
 - **Piste d'espèce indisponible** : quand une trace de vie est à placer et que la piste des espèces découvertes ne peut pas la recevoir (emplacements occupés, ou coût impayable), un avertissement rappelle qu'il reste les emplacements de découverte et excédentaires (triangles).
 - **Bonus perdu** : jouer une carte dont un effet ne peut pas s'appliquer (aucune sonde à retirer…) demande confirmation.
 
@@ -254,7 +263,7 @@ Ce chapitre pose une sonde sur Mars, place la trace de vie jaune gagnée et ach�
 Ce chapitre scanne le ciel, pose des signaux, couvre un secteur et gagne des données.
 
 - **R1** Scanner (action principale) coûte 1 crédit et 2 énergies : un signal dans le secteur de la Terre (ou un secteur adjacent avec Observation I), puis un signal dans le secteur de la couleur d'une carte choisie dans la rangée, qui est défaussée.
-- **R2** Après le scan, chaque technologie Observation acquise propose son bonus : Observation II, payer 1 Média pour un signal sur Mercure ; Observation III, défausser une carte pour un signal de sa couleur ; Observation IV, payer 1 énergie pour lancer une sonde, ou gagner 1 déplacement.
+- **R2** Après le scan, chaque technologie Observation acquise propose son bonus : Observation II, payer 1 Média pour un signal sur Mercure ; Observation III, défausser une carte pour un signal de sa couleur ; Observation IV, payer 1 énergie pour lancer une sonde, ou gagner 1 déplacement. Dans la fenêtre Récompenses, un bonus devenu impossible est grisé avec sa raison (Observation II sans Média, III sans carte en main, IV sans énergie ni sonde) ; chaque fenêtre d'Observation permet d'y renoncer. Annuler (↩) après ces bonus annule tout le scan.
 - **R3** Chaque secteur a une couleur (jaune, rouge, bleu, noir) et un nombre de cases ; un signal pose un marqueur et, si la case le prévoit, rapporte une **donnée** (réserve de 6 au plus).
 - **R4** Un secteur plein est résolu une seule fois, à la fin des actions en cours ; les signaux posés avant (emplacement en pointillé) comptent pour la majorité.
 - **R5** Le joueur majoritaire (en cas d'égalité, le dernier à avoir posé un marqueur, pointillé compris) reçoit la récompense du secteur : celle du premier à le couvrir, puis celle des suivants (souvent une trace de vie) ; chaque joueur présent gagne le bonus de présence.
@@ -329,6 +338,31 @@ Ce chapitre franchit un palier de score, pose un marqueur sur une tuile objectif
 - **R5** À la fin de la 5ᵉ manche, le décompte final ajoute les points des tuiles objectif et des cartes Fin de partie.
 - **R6** L'écran de fin montre le détail des scores de chaque joueur par catégorie, le ou les vainqueurs, le résumé de la partie (action principale de chaque tour) et l'historique complet (voir 1.4).
 
+### 2.10 Extension : Agences spatiales
+
+Option de la partie (Nouvelle partie, Partie en ligne) ; sans elle, rien de ce qui suit ne s'applique.
+
+- **R1** **4 manches**, numérotées 1 à 4 ; piles de fin de manche pour les manches 1, 2 et 3. Tous commencent avec une couverture médiatique de 0, les PV de départ suivant l'ordre du tour.
+- **R2** **Mise en place** : chacun reçoit 2 agences, 3 cartes Démarrage rapide et 4 cartes du paquet, et garde 1 agence et 2 cartes Démarrage rapide ; les choix restent secrets jusqu'à ce que tous aient choisi (les robots choisissent aussitôt).
+- **R3** Puis, dans l'ordre du tour : les **cartes Démarrage rapide** (moitié haute, posée sans gagner les bonus : orbiteur, signaux, ou trace de vie sur l'emplacement Découverte de sa couleur du plateau Alien de droite ; moitié basse : ressources, PV, revenu glissé sous vos revenus, dont la ressource est gagnée aussitôt), les **ressources de départ de l'agence**, puis ses **réservations** (chacune donne aussitôt la ressource de la carte réservée).
+- **R4** L'**agence** remplace la carte Revenus de départ : ses revenus s'ajoutent à ceux des cartes réservées au début des manches 3, 4 et 5. Sa capacité passive s'applique toute la partie ; son **action gratuite** se joue une fois par manche, pendant votre tour, et redevient disponible avec les revenus.
+- **R5** **À 2 joueurs**, 4 cartes Démarrage rapide sont révélées avant les choix : leurs orbiteurs, signaux et traces sont posés en **couleur neutre** (gris), leur moitié basse est ignorée. Un signal neutre compte comme celui d'un autre joueur pour la majorité, mais le neutre ne couvre jamais un secteur ; s'il est 2ᵉ, un marqueur neutre reste en 1ʳᵉ position. Au plus 2 marqueurs neutres par secteur. Un orbiteur neutre prend la place du premier orbiteur.
+- **R6** **Jeton Signal** : pendant une action Scanner (ou un effet « Scan » de carte), défaussez-en au plus 2 : chacun défausse une carte de plus de la rangée et marque un signal dans le secteur de sa couleur. La rangée n'est réapprovisionnée qu'à la fin de l'action.
+- **R7** **Orbital Dynamics** : son action fait avancer jusqu'à 2 sondes différentes d'une case chacune ; avec une seule sonde, l'action se termine après elle (l'historique note le déplacement inutilisé). Plus généralement, un déplacement gratuit gagné sans sonde dans le système solaire (action gratuite d'une carte prise par Fenwick, rangée de Stratus Core…) est perdu sans rien demander, avec un message dans l'historique ; quand le gain est connu d'avance (carte jouée, action de Stratus Core), le jeu demande d'abord confirmation.
+- **R8** **Fenwick Research Center** : 1 Média pour une carte (rangée ou pioche) dont l'action gratuite s'applique aussitôt.
+- **R9** **Turing Systems** : l'amélioration empruntée vaut jusqu'à la fin du tour, sans la récompense de la technologie. On la choisit parmi les tuiles Exploration et Observation dessinées dans la fenêtre ; sur le plateau joueur, sa tuile porte un petit sablier et son infobulle dit « Empruntée ». L'infobulle de Rechercher une technologie ajoute au bonus « et si [Informatique]:[1 Média] ».
+- **R10** **Cosmos Strategy Group** et **Helion Assembly** : leurs emplacements Récompense sont des missions déclenchables, dessinées comme celles des cartes. Le déclencheur (couleur du signal de la carte jouée en action principale, ou catégorie de la technologie recherchée) rend l'emplacement réalisable : son cercle s'entoure de vert, cliquez dessus pour le recouvrir et gagner sa récompense (action gratuite). Une carte au signal noir déclenche les trois emplacements, mais vous n'en recouvrez qu'un. Passer ou finir son tour avec un emplacement réalisable demande confirmation. L'action de l'agence libère les emplacements recouverts ; celle de Cosmos fait aussi gagner 1 carte, au choix dans la rangée ou la pioche. Cosmos dit « Lorsque vous [Jouer une carte]: », chaque déclencheur dessiné en carte miniature au contour et au triangle du secteur (coin haut droit) de la couleur demandée. Comme pour une carte Mission, l'historique note « déclenche une mission à recouvrir », puis « valide un objectif de la mission "Cosmos Strategy Group" (rouge) et gagne … ».
+- **R11** **Helion Assembly** : sa mission dit « Lorsque vous [Rechercher une technologie]: ». La technologie convertie reste sur votre plateau, marquée du symbole Réservation (infobulle « Convertie ») : elle compte toujours comme acquise, sans sa capacité, et vous réservez une carte de votre main (l'historique le dit : « convertit la technologie … pour gagner 1 Réservation »).
+- **R12** **Mission Relay** : un marqueur occupe d'office le dernier emplacement de la tuile objectif Missions, déjà validée : ses emplacements libres sont grisés pour vous. L'infobulle de Jouer une carte ajoute au bonus « si [carte Mission]:[1 Média] ». Son action gratuite (2 Médias) fait gagner 1 carte au choix, dans la rangée ou la pioche, puis la ressource de son coin Revenus.
+- **R13** **Xenolab** : pas d'action gratuite par manche ; chaque tuile active rend une action principale moins chère (lancer : 1 Crédit, scanner : 2 Énergies, rechercher : 4 Médias), puis passe sur sa face inactive jusqu'à votre prochaine trace de vie bleue, jaune ou rouge.
+- **R14** **Futurespan Institute** : une seule carte préparée à la fois, hors de votre main ; le jeton avance de 15, 25, 35 ou 45 cases selon son coût (1 à 4 crédits : une carte à 0 crédit ne se prépare pas, elle est estompée dans la fenêtre) et apparaît sur la piste de score. La carte se joue gratuitement en action principale quand votre score atteint le jeton ; l'infobulle de cette action montre la carte sous son texte, et son nom dans l'historique montre la carte au survol. L'action gratuite (avancer le jeton de 3 cases) fait gagner 1 carte au choix, dans la rangée ou la pioche.
+- **R15** **Cartes de l'extension** : 42 cartes (EXT.1 à EXT.42, planche en 3.8) sont mélangées au paquet principal. Leurs effets se lisent comme ceux du jeu de base ; les précisions suivantes s'appliquent.
+- **R16** **Effets lus après les gains de la carte** : une carte qui fait atterrir, déplacer ou rechercher regarde le résultat une fois ses gains résolus. Atterrisseur Réutilisable (EXT.1 : planète, pas une lune, où se trouvait déjà un atterrisseur de n'importe quel joueur), Mission d'Entretien (EXT.5 : une de vos sondes voisine de la Terre) et Lanceur Réutilisable (EXT.14 : une sonde d'un autre joueur sur la Terre) reviennent alors en main au lieu d'être défaussées. Diffusion en Direct (EXT.6) marque un signal dans le secteur de la planète où la sonde s'est posée ; Ingénierie Itérative (EXT.15) donne une 2ᵉ fois le bonus de la tuile acquise ; Rendez-vous Spatial (EXT.38) rapporte 3 PV si une de vos sondes partage sa case avec une autre sonde. Le jeton Signal de Télescope James Clerk Maxwell (EXT.13) n'arrive qu'après son scan : il ne peut pas servir à ce scan.
+- **R17** **Cartes à choix** : Satellites TDRS (EXT.2 : un symbole d'action gratuite, chaque carte de la main qui le porte est révélée et rapporte une fois ce gain), Couverture Médiatique Payante (EXT.17 : autant de crédits que voulu, 2 PV et 2 Médias chacun), Nouvelle Mission (EXT.19 : un de vos orbiteurs redevient une sonde sur la case de sa planète, hors limite de sondes), Mission Accomplie (EXT.20 : une carte non extraterrestre défaussée, son action gratuite 3 fois), Restructuration (EXT.28 : autant de cartes défaussées que voulu, chacune pour son revenu) et Mission Abandonnée (EXT.29 : une mission dont aucun cercle n'est recouvert revient en main, ses cercles sont retirés, 2 Données). Jouer une de ces cartes quand elle ne peut rien rapporter (pas d'orbiteur, pas de mission, aucune autre carte à défausser) demande confirmation, comme Meilleurs Panneaux Solaires (EXT.27) avec encore de l'énergie ou sans sonde dans l'espace.
+- **R18** **Signaux sans donnée** : Satellite TESS (EXT.22) marque 2 signaux dans un même secteur où vous avez déjà au moins 3 signaux ; Satellite Pandora (EXT.37) en marque un dans chaque secteur où vous avez un signal. Aucune donnée n'est gagnée pour ces signaux ; sans secteur possible, ils sont perdus (l'historique le dit).
+- **R19** **Missions et décomptes** : 3 couvertures (EXT.9) se comptent dans n'importe quels secteurs, un même secteur pouvant compter deux fois ; Étude des Exoplanètes (EXT.41) regarde vos signaux présents sur le plateau ; les planètes des cartes Fin de partie (EXT.31, EXT.39) ne comptent ni les lunes, ni la Terre ou Oumuamua. Lancement Retardé (EXT.33) se recouvre au moment de passer. Investissement du Secteur Privé (EXT.34) pioche ses cartes avant la réservation : une carte piochée peut être réservée.
+- **R20** **Historique des agences** : écrit en phrases comme le reste (« joue l'action gratuite de "Stratus Core" et gagne … », « … grâce à "Sentinel Probe Network" »), le nom de l'agence entre guillemets montre sa face au survol. Sentinel Probe Network : une carte Alien jouée ne rend pas son action gratuite jouable ; comme pour Stratus Core, son action demande confirmation si son gain serait perdu (déplacement sans sonde, Médias à 10, Données à 6).
+
 ## 3. Glossaire
 
 ### 3.1 Symboles
@@ -352,6 +386,8 @@ Ce chapitre franchit un palier de score, pose un marqueur sur une tuile objectif
 <!-- espece:Mascamites -->
 #### Mascamites
 
+![Plateau Mascamites](docs/images/aliens/mascamites.png)
+
 - **R1** 7 jetons spécimen, mélangés à la découverte : 3 face cachée sur Jupiter, 3 sur Saturne, et le 7e face visible sur la 3e case de la piste bleue : sa récompense est le gain de cette case, gagné en y posant une trace.
 - **R2** Certaines cartes permettent de **prélever un spécimen** sur Jupiter, Saturne ou leurs lunes : une fenêtre montre les spécimens restants de la planète et leur récompense, que le joueur voit ensuite seul dans l'infobulle des jetons (les autres joueurs ne les voient pas) ; le jeton choisi part dans une **capsule**, qui se déplace et se comporte comme une sonde : énergie ou déplacements gratuits (défausse d'une carte Déplacement, Observation IV…), coût de sortie d'un champ d'astéroïdes, Médias des cases, visites et missions déclenchées par un déplacement, signaux « dans un secteur où se trouve l'une de vos sondes » (carte 27…). Le spécimen d'une capsule n'est visible que par son propriétaire. Elle ne compte pas dans la limite de sondes et ne peut ni se mettre en orbite ni atterrir. Les robots simulent chaque spécimen et gardent la meilleure récompense.
 - **R3** Une capsule arrivée sur la Terre (ou sur Mars pour ET.4) se réclame comme une mission : récompense de la carte plus celle du spécimen. L'historique annonce son arrivée (« déclenche une mission à recouvrir »), comme les autres missions.
@@ -366,6 +402,8 @@ Ce chapitre franchit un palier de score, pose un marqueur sur une tuile objectif
 <!-- espece:Anomalies -->
 #### Anomalies
 
+![Plateau Anomalies](docs/images/aliens/anomalies.png)
+
 - **R1** 3 anomalies sont posées sur le disque D : dans le secteur de la Terre et à 3 secteurs de chaque côté. Chaque jeton montre une des deux faces de sa couleur, tirée au hasard.
 - **R2** Quand une rotation amène la Terre sur une anomalie, le joueur dont le marqueur est le plus haut sur la piste de la couleur de l'anomalie reçoit sa récompense (affichée au centre du jeton). Si personne n'a de marqueur sur cette piste, personne ne gagne ; l'historique l'indique.
 - **R3** Emplacement infini : 2 PV.
@@ -376,6 +414,8 @@ Ce chapitre franchit un palier de score, pose un marqueur sur une tuile objectif
 
 <!-- espece:Oumuamua -->
 #### Oumuamua
+
+![Plateau Oumuamua](docs/images/aliens/oumuamua.png)
 
 - **R1** L'astéroïde entre dans le système solaire : c'est une **planète** (orbite et atterrissage possibles) avec son propre secteur de 3 signaux (1 PV, rien, 2 PV).
 - **R2** Couvrir son secteur rapporte des **jetons** Oumuamua, dépensés sur la piste (25 PV pour 4 jetons sur la 1re case).
@@ -390,6 +430,8 @@ Ce chapitre franchit un palier de score, pose un marqueur sur une tuile objectif
 <!-- espece:Centauriens -->
 #### Centauriens
 
+![Plateau Centauriens](docs/images/aliens/centauriens.png)
+
 - **R1** À la découverte, chaque joueur pose un palier à son score + 15 PV : en l'atteignant, il choisit une **tuile Message** encore disponible (chaque tuile n'est prise qu'une fois ; s'il n'en reste plus, rien). Les 4 tuiles et leur récompense sont dans l'encart du symbole « Émission d'un message », plus bas.
 - **R2** Les cartes Centauriens posent aussi un palier : en l'atteignant, l'effet **Réception** de la carte s'applique. Sur la carte, le symbole **+15** (marqueur sur son socle) rappelle ce palier, gain permanent de toutes les cartes Centauriens ; le panneau du bas indique « À réception du message », un chevron, puis ce qu'elle rapporte. Il n'y a rien à cliquer : la carte jouée reste devant le joueur, son étoile grise jusqu'au palier (son infobulle en donne le score). Une fois reçue, une carte « augmentez vos revenus » passe sous les revenus ; les autres sont défaussées (ce ne sont pas des missions).
 - **R3** Piste : 15 PV pour 3 données ; emplacement infini : 6 PV pour 1 donnée (il faut avoir ces données pour y poser la trace ; l'infobulle de l'emplacement affiche « Coût » avant « Bonus »).
@@ -400,6 +442,8 @@ Ce chapitre franchit un palier de score, pose un marqueur sur une tuile objectif
 
 <!-- espece:Exertiens -->
 #### Exertiens
+
+![Plateau Exertiens](docs/images/aliens/exertiens.png)
 
 - **R1** À la découverte, chaque joueur reçoit 3 cartes Exertiens (en plus des cartes des premiers marqueurs).
 - **R2** Les cartes Exertiens ne sont pas en main : ni défaussées, ni réservées, ni jouées normalement. Chacune porte un DANGER et une condition de fin de partie.
@@ -412,3 +456,72 @@ Ce chapitre franchit un palier de score, pose un marqueur sur une tuile objectif
 {{symboles-espece:Exertiens}}
 
 {{cartes-espece:Exertiens}}
+
+<!-- espece:Glyphides -->
+#### Glyphides
+
+![Plateau Glyphides](docs/images/aliens/glyphides.png)
+
+Espèce de l'extension Agences spatiales : elle n'est tirée que dans une partie avec l'extension.
+
+- **R1** À la découverte, 35 **jetons Glyphe** (7 symboles en 5 exemplaires : lune, ampoule, triangle, carré, rond, étoile, nuage) sont posés face visible : un sur chacun des 8 secteurs, des 7 planètes autres que la Terre, des piles de technologies qui ont encore leur tuile 2 PV, et des 6 emplacements du plateau de l'espèce. Les autres forment une pile face cachée. Chaque jeton posé est dessiné en grand, avec une infobulle qui dit comment le récupérer : dans le coin droit du secteur, dans la case de la planète sur le système solaire (et en haut à droite de sa fenêtre), en bas à droite de la tuile de technologie (et dans ses gains immédiats), avec les gains de l'emplacement du plateau.
+- **R2** On gagne un jeton en **couvrant** un secteur qui en porte un (le joueur qui le couvre), en mettant une sonde **en orbite** ou en **atterrissant** sur une planète qui en porte un (ses lunes comprises), en **recherchant** la technologie d'une pile qui en porte un, ou en marquant un emplacement du plateau qui en porte un. Un jeton pris n'est pas remplacé, sauf celui de l'emplacement infini (pioché dans la pile, tant qu'il en reste).
+- **R3** Piste (bas vers haut) : 7 PV et le jeton de l'emplacement ; 3 PV et une carte Alien ; 2 PV et une carte Alien ; emplacement infini : son jeton.
+- **R4** **Plateau Traduction** : 7 emplacements (4 en bas, 3 en haut), chacun avec une ressource tirée au sort ; un emplacement du haut s'ouvre quand les deux du bas sous lui sont occupés ; chaque symbole n'y figure qu'une fois. **Déchiffrer** (action gratuite) : poser un de ses jetons sur un emplacement libre et gagner sa ressource. Le symbole est alors déchiffré pour tous.
+- **R5** Un symbole Glyphe sur une carte rapporte la ressource de l'emplacement où il est déchiffré, rien sinon (jamais de jeton). Il est dessiné sans écusson, dans le contour d'un emplacement du plateau Traduction : en partie, la ressource qu'il rapporte est dans son coin, ou un « ? » tant qu'il n'est pas déchiffré.
+- **R6** Fin de partie : les jetons non posés forment des séries de symboles différents ; chaque série rapporte 1, 3, 5, 8, 11, 15 ou 20 PV pour 1 à 7 symboles.
+- **R7** Fenêtres : une carte Glyphides à choix propose ses deux groupes de symboles ; un symbole non déchiffré est estompé. Le plateau Traduction se trouve au-dessus des pistes des Glyphides : l'infobulle d'un emplacement libre liste vos jetons qui peuvent y être déchiffrés (« Aucun glyphe disponible » sinon) ; cliquez sur l'un d'eux. Vos jetons, et ceux des autres joueurs avec les PV de leurs séries, sont dans l'infobulle du jeton à côté du nom des Glyphides.
+
+{{symboles-espece:Glyphides}}
+
+{{cartes-espece:Glyphides}}
+
+<!-- espece:Amibe -->
+#### Amibe
+
+![Plateau Amibe](docs/images/aliens/amibe.png)
+
+Espèce de l'extension Agences spatiales : elle n'est tirée que dans une partie avec l'extension.
+
+- **R1** Le haut du plateau de l'Amibe est le **plateau des organites** : 6 emplacements sur un cercle extérieur, 3 sur un cercle intérieur, en 3 sections (rouge en bas à gauche, jaune en haut, bleue en bas à droite) de 2 emplacements extérieurs voisins et de l'emplacement intérieur en face.
+- **R2** À la découverte, les 5 **organites** (2 PV, 4 PV, 1 Média, 1 Donnée, 1 carte piochée) sont mélangés et posés face visible sur les 2 emplacements extérieurs rouges, les 2 extérieurs jaunes et l'emplacement intérieur bleu.
+- **R3** Pistes (première case marquée à la dernière, sans emplacement infini) : 1 PV, 1 carte Alien et le symbole Amibe ; 1 carte Alien et le symbole ; 1 PV et le symbole ; le symbole seul. Le **symbole Amibe de section** d'une case (trois cellules en triangle) rapporte les bonus de tous les organites de la section de sa couleur.
+- **R4** Le **symbole Amibe d'une carte** (une seule cellule) rapporte le bonus d'un seul organite, au choix, de la section de sa couleur ; rien si la section est vide (le jeu prévient avant de jouer la carte).
+- **R5** **Mutation** : chaque fois que des organites sont gagnés, ils avancent ensemble d'un emplacement dans le sens des flèches (horaire sur le cercle extérieur, antihoraire sur l'intérieur), en sautant les emplacements occupés par un organite qui ne bouge pas. Un organite reste sur son cercle mais peut changer de section.
+- **R6** Survolez un emplacement du plateau des organites pour voir son bonus et comment le gagner, et une case de piste pour voir les ressources qu'elle rapporterait à cet instant.
+
+{{symboles-espece:Amibe}}
+
+{{cartes-espece:Amibe}}
+
+<!-- espece:Arkhos -->
+#### Arkhos
+
+![Plateau Arkhos](docs/images/aliens/arkhos.png)
+
+Espèce de l'extension Agences spatiales : elle n'est tirée que dans une partie avec l'extension.
+
+- **R1** Le plateau d'Arkhos est un **vaisseau** : 3 colonnes (rouge, jaune, bleue) de 4 cases, une par **niveau de sécurité**, du niveau 0 en haut au niveau 3 en bas, rangées séparées par des pointillés, sans emplacement infini. Une trace d'une couleur peut aller sur n'importe quelle case libre de sa colonne dont le niveau vous est ouvert, même si les cases des niveaux inférieurs sont libres.
+- **R2** Gains, les mêmes dans les trois colonnes : niveau 0, 2 PV et 1 exploration mineure ; niveau 1, 2 explorations mineures ; niveau 2, 5 PV et 1 exploration mineure ; niveau 3, 7 PV et 1 exploration mineure.
+- **R3** **Cadenas** : une case de niveau N demande N cadenas, dessinés à gauche de sa rangée. Chaque carte Sécurité désactivée, de n'importe quelle couleur, vaut 1 cadenas, même une fois jouée ou défaussée : à chaque carte désactivée, le cadenas du haut de chaque rangée s'ouvre, puis le suivant. Pendant la pose d'une trace, une case verrouillée est grisée ; son infobulle dit quelles traces poser dans les emplacements excédentaires pour l'ouvrir. Le symbole Exploration gris, à côté du nom d'Arkhos, donne en infobulle les cadenas ouverts de chaque joueur.
+- **R4** **Paquet Exploration** : 9 cartes, chacune avec une récompense mineure et une récompense majeure. À la découverte, elles sont mélangées : 4 sont mises de côté, cachées, et les 5 autres forment le paquet, face cachée. Une **exploration mineure** (ou **majeure**) révèle la carte du dessus, rapporte sa récompense mineure (ou majeure) et la pose sur la défausse, face visible. Paquet vide : les 9 cartes sont remélangées en un nouveau paquet de 5. Une sonde gagnée par une exploration majeure ignore la limite de sondes. Le paquet (nombre de cartes) et la défausse (pile avec son nombre de cartes, la dernière révélée dessus, toutes en infobulle) sont au-dessus du vaisseau ; l'historique nomme la carte révélée (montrée au survol) et dit si l'exploration est mineure ou majeure.
+- **R5** À la découverte, chaque joueur reçoit 1 exploration mineure par marqueur qu'il a sur les 3 emplacements Découverte d'Arkhos (marqueurs excédentaires et neutres exclus), dans l'ordre du tour à partir du joueur qui l'a découverte. Arkhos ne donne pas de carte Alien de découverte.
+- **R6** **Cartes Sécurité** : à la découverte, chaque joueur reçoit une carte de chaque couleur (rouge : Scan Extérieur, bleue : Manœuvre de Proximité, jaune : Entrée en Force), posée devant lui, hors de sa main ; le plateau d'Arkhos montre les vôtres face visible en tête de leur colonne, entre le paquet Exploration et les cases (celles des adversaires n'y sont pas) : une carte active est grisée sous un gros cadenas, l'emplacement d'une carte désactivée est vide.
+- **R7** **Désactivation** : quand vous marquez un emplacement excédentaire (triangle) d'Arkhos découverte avec une trace d'une couleur, et que la carte Sécurité de cette couleur est encore devant vous, une fenêtre propose de la désactiver (ou de la laisser active) : elle vaut alors 1 cadenas et entre dans votre main.
+- **R8** Une carte Sécurité en main compte dans la limite de la main et se joue comme une carte normale : son action gratuite (« Mineure ») donne 1 exploration mineure ; jouée en action principale pour 2 crédits, elle donne 1 exploration majeure.
+
+{{symboles-espece:Arkhos}}
+
+{{cartes-espece:Arkhos}}
+
+### 3.6 Extension : Agences
+
+{{agences}}
+
+### 3.7 Extension : Démarrage rapide
+
+{{demarrage-rapide}}
+
+### 3.8 Extension : Cartes
+
+{{cartes-extension}}

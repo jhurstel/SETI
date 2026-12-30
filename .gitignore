@@ -43,3 +43,6 @@ server/data/
 # Claude Code : réglages personnels et worktrees (le reste de .claude/ est partagé)
 .claude/settings.local.json
 .claude/worktrees/
+
+# Sauvegardes générées par les outils (npm run agency:saves)
+saves/

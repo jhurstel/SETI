@@ -22,6 +22,11 @@ describe('textes du tutoriel (public/docs/tutoriel.md)', () => {
     TUTORIAL_CHAPTERS.forEach(c => expect([c.id, text[c.id].summary.length > 0]).toEqual([c.id, true]));
   });
 
+  // Le résumé tient sur une ligne du menu des chapitres (coupé par « … » au-delà)
+  test('chaque résumé de chapitre tient sur sa ligne du menu (45 caractères au plus)', () => {
+    TUTORIAL_CHAPTERS.forEach(c => expect([c.id, text[c.id].summary.length <= 45]).toEqual([c.id, true]));
+  });
+
   test.each(TUTORIAL_CHAPTERS.map(c => [c.id, c] as const))('%s : chaque étape a sa section non vide, et inversement', (_id, chapter) => {
     const sections = text[chapter.id].steps;
     // Étapes et impasses (mode annulation) : une section chacune

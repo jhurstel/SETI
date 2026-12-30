@@ -138,6 +138,8 @@ export interface ObjectiveTile {
     others: number;
   };
   markers: string[];
+  /** Marqueurs posés d'office sur le dernier emplacement (Mission Relay, extension) : récompense « autres » */
+  lastMarkers?: string[];
 }
 
 export interface Technology {

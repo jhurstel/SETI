@@ -546,6 +546,14 @@ const tileGlyph = (techId: string): React.ReactNode => {
   );
 };
 
+/** Sablier (capacité temporaire : technologie empruntée par Turing Systems) */
+export const HourglassIcon: React.FC<{ size?: number }> = ({ size = 24 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" className="icon-block" aria-hidden="true">
+    <path d="M6 3 H18 M6 21 H18 M7 3 C7 9 17 12 17 21 M17 3 C17 9 7 12 7 21" fill="none" stroke="#fff" strokeWidth={2} strokeLinecap="round" />
+    <path d="M9 18.5 Q12 15.5 15 18.5 Z M10 7 H14 L12 9.5 Z" fill="#fff" />
+  </svg>
+);
+
 /** Tuile Technologie (forme du matériel : coin coupé, tranche sombre), à la couleur de sa catégorie */
 export const TechTileIcon: React.FC<{ techId: string; width?: number; height?: number }> = ({ techId, width = 58, height = 82 }) => {
   const uid = useUid();
@@ -570,7 +578,7 @@ export const TechTileIcon: React.FC<{ techId: string; width?: number; height?: n
 /* Ressources (livret p. 6, 14, 23, 28) : pastilles du matériel   */
 /* ------------------------------------------------------------- */
 
-export type ResourceIconKind = 'credit' | 'energy' | 'media' | 'card' | 'anyCard' | 'alienCard' | 'data' | 'token' | 'movement' | 'revenue';
+export type ResourceIconKind = 'credit' | 'energy' | 'media' | 'card' | 'anyCard' | 'alienCard' | 'data' | 'token' | 'movement' | 'revenue' | 'signalToken';
 /** Pastilles fléchées du matériel */
 type ArrowKind = 'credit' | 'energy' | 'media' | 'card' | 'anyCard' | 'alienCard';
 
@@ -672,6 +680,21 @@ const EXOFOSSIL_HEAD = (() => {
 })();
 
 /** Jeton Exofossile d'Oumuamua : losange violet aux coins arrondis, fossile blanc de crevette recroquevillée */
+/** Jeton Signal (extension, livret p. 8) : carré gris aux coins arrondis, barres de signal blanches, bande magenta et carte */
+const SignalTokenShape: React.FC<{ amount?: number | string }> = ({ amount }) => (
+  <g>
+    <g transform={amount !== undefined ? 'translate(8 0)' : undefined}>
+      <rect x={-16} y={-16} width={32} height={32} rx={7} fill="#4a4a52" stroke="#d6d6dc" strokeWidth={1.6} />
+      <path d="M-16 4 H16 V9 Q16 16 9 16 H-9 Q-16 16 -16 9 Z" fill="#d81b7a" />
+      <g transform="translate(-4 -5) scale(0.55)"><SignalBars /></g>
+      <rect x={4} y={-2} width={9} height={13} rx={1.5} fill="#f4f4f4" stroke="#2a2a2a" strokeWidth={1.2} />
+    </g>
+    {amount !== undefined && (
+      <text x={-14} y={10} textAnchor="middle" fontSize={30} fontWeight={900} fill="#fff" stroke="#6b0d3c" strokeWidth={3} paintOrder="stroke" fontFamily="Arial Black, Arial, sans-serif">{amount}</text>
+    )}
+  </g>
+);
+
 const OumuamuaToken: React.FC<{ amount?: number | string }> = ({ amount }) => (
   <g>
     <g transform={amount !== undefined ? 'translate(8 0)' : undefined}>
@@ -750,7 +773,7 @@ export const ResourceIcon: React.FC<{ kind: ResourceIconKind; amount?: number | 
   const wide = kind !== 'revenue' && amount !== undefined;
   return (
     <svg width={wide ? size * 1.5 : size} height={size} viewBox={wide ? '-36 -24 72 48' : '-24 -24 48 48'} className="icon-inline">
-      {kind === 'data' ? <DataToken amount={amount} /> : kind === 'token' ? <OumuamuaToken amount={amount} /> : kind === 'movement' ? <Movement amount={amount} /> : kind === 'revenue' ? <Revenue /> : <ArrowResource kind={kind} amount={amount} />}
+      {kind === 'data' ? <DataToken amount={amount} /> : kind === 'token' ? <OumuamuaToken amount={amount} /> : kind === 'signalToken' ? <SignalTokenShape amount={amount} /> : kind === 'movement' ? <Movement amount={amount} /> : kind === 'revenue' ? <Revenue /> : <ArrowResource kind={kind} amount={amount} />}
     </svg>
   );
 };

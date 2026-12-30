@@ -1,0 +1,30 @@
+/* Plateau des organites de l'Amibe (extension) : deux cercles, emplacements à la couleur de leur section */
+.seti-amoeba-board { position: relative; margin: 4px auto; flex-shrink: 0; }
+.seti-amoeba-rings { position: absolute; inset: 0; display: block; }
+.seti-amoeba-ring { fill: none; stroke: rgba(160, 180, 210, 0.18); stroke-width: 1; }
+.seti-amoeba-arrow { fill: none; stroke: rgba(220, 230, 245, 0.55); stroke-width: 1.6; }
+.seti-amoeba-slot {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 3px solid var(--section-color);
+  background: color-mix(in srgb, var(--section-color) 22%, #10141c);
+  box-sizing: border-box;
+}
+.seti-amoeba-empty { width: 40%; height: 40%; border-radius: 50%; border: 1px dashed rgba(255, 255, 255, 0.35); }
+/* Organite : jeton rond à membrane crème grisée (les ressources claires y restent lisibles), bonus au centre */
+.seti-organelle-token {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #d3c9b3, #a89c82 70%, #857a63);
+  border: 1.5px solid #3a3150;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+  flex-shrink: 0;
+}
+
+/* Contour arrondi d'une section (ses trois emplacements), fin, à sa couleur */
+.seti-amoeba-section { fill: none; stroke-width: 1.2; stroke-opacity: 0.75; }

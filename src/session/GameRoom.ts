@@ -27,6 +27,8 @@ export interface SavedRoom {
   updatedAt?: number;
   /** Premier joueur demandé (absent : tiré au hasard) */
   firstPlayer?: FirstPlayerChoice;
+  /** Extension « Agences spatiales » (absente : jeu de base) */
+  expansion?: boolean;
   game?: SavedGame;
 }
 
@@ -90,6 +92,7 @@ export class GameRoom {
     readonly createdAt: number,
     public status: RoomStatus = 'lobby',
     readonly firstPlayer: FirstPlayerChoice = 'random',
+    readonly expansion: boolean = false,
   ) {
     this.updatedAt = createdAt;
   }
@@ -108,7 +111,7 @@ export class GameRoom {
    * Crée une salle : le créateur prend la première place humaine. `robotNames` nomme les robots dans l'ordre
    * des places (le serveur les choisit).
    */
-  static create(code: string, hostName: string, hostToken: string, requests: SeatRequest[], robotNames: string[] = [], firstPlayer: FirstPlayerChoice = 'random'): GameRoom {
+  static create(code: string, hostName: string, hostToken: string, requests: SeatRequest[], robotNames: string[] = [], firstPlayer: FirstPlayerChoice = 'random', expansion = false): GameRoom {
     const name = hostName.trim().slice(0, MAX_NAME);
     if (!name) throw new Error('Nom de joueur manquant');
     if (requests.length < 2 || requests.length > 4) throw new Error('Une partie se joue de 2 à 4 joueurs');
@@ -128,7 +131,7 @@ export class GameRoom {
         ? { playerId, type: 'human', name, token: hostToken }
         : { playerId, type: 'human', name: `Place ${index + 1}` };
     });
-    return new GameRoom(code, seats, Date.now(), 'lobby', firstPlayer);
+    return new GameRoom(code, seats, Date.now(), 'lobby', firstPlayer, expansion);
   }
 
   /** Arrivée d'un joueur dans le salon : il prend la première place humaine libre */
@@ -158,7 +161,7 @@ export class GameRoom {
     if (this.status !== 'lobby') throw new Error('La partie a déjà commencé');
     if (!this.isReady) throw new Error('Toutes les places ne sont pas prises');
     // Plusieurs salles peuvent créer leur partie en même temps : la mise en place tire sans interruption (GameFactory)
-    const { game, entries } = await GameSetup.newGame(this.seats, { seed, firstPlayer: this.firstPlayer });
+    const { game, entries } = await GameSetup.newGame(this.seats, { seed, firstPlayer: this.firstPlayer, expansion: this.expansion });
     const started = GameSession.start(game);
     this.game = started.game;
     this.status = 'playing';
@@ -299,6 +302,7 @@ export class GameRoom {
     return {
       code: this.code,
       status: this.status,
+      ...(this.expansion ? { expansion: true } : {}),
       seats: this.seats.map(seat => ({
         playerId: seat.playerId,
         name: seat.name,
@@ -318,6 +322,7 @@ export class GameRoom {
       status: this.status,
       createdAt: this.createdAt,
       ...(this.game && this.status === 'playing' ? { round: this.game.currentRound } : {}),
+      ...(this.expansion ? { expansion: true } : {}),
       seats: this.seats.map(seat => ({
         name: seat.type === 'human' && !seat.token ? '' : seat.name,
         type: seat.type,
@@ -335,12 +340,13 @@ export class GameRoom {
       createdAt: this.createdAt,
       updatedAt: this.updatedAt,
       firstPlayer: this.firstPlayer,
+      ...(this.expansion ? { expansion: true } : {}),
       game: this.game ? serializeGame(this.game, this.log) : undefined,
     };
   }
 
   static fromSaved(saved: SavedRoom): GameRoom {
-    const room = new GameRoom(saved.code, saved.seats.map(seat => ({ ...seat })), saved.createdAt, saved.status, saved.firstPlayer);
+    const room = new GameRoom(saved.code, saved.seats.map(seat => ({ ...seat })), saved.createdAt, saved.status, saved.firstPlayer, saved.expansion === true);
     room.updatedAt = saved.updatedAt ?? saved.createdAt;
     if (saved.game) {
       const { game, historyLog } = deserializeGame(JSON.stringify(saved.game));

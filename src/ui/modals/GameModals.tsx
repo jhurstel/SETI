@@ -1,5 +1,15 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { InteractionState, Game, AlienBoardType, FinalScore, HistoryEntry, Bonus } from '../../core/types';
+import { CardNameText } from '../components/GlyphIcon';
+import { GlyphCardSymbol } from '../components/GlyphCardSymbol';
+import { AmoebaSectionSymbol, AmoebaSymbol } from '../components/AmoebaIcons';
+import { OrganelleToken } from '../components/OrganelleToken';
+import { PadlockIcon } from '../components/ArkhosIcons';
+import { padlocksOf, securityCardOfColor } from '../../core/arkhos';
+import { requirePlayer } from '../../core/players';
+import { amoebaSectionName, amoebaState, sectionOrganelles } from '../../core/amoeba';
+import { glyphRewards } from '../../core/glyphs';
+import { InteractionState, Game, AlienBoardType, FinalScore, HistoryEntry, Bonus, Card, FreeActionType } from '../../core/types';
+import { cardsWithSymbol, EXPANSION_FREE_ACTION_SYMBOLS, freeActionTimes, ownOrbiterPlanets, unaccomplishedMissions } from '../../core/expansionCards';
 import { HistoryList } from '../HistoryBoardUI';
 import { HistoryProgressBar } from '../components/HistoryProgressBar';
 import { PlayerKindIcon } from '../components/PlayerKindIcon';
@@ -7,11 +17,11 @@ import { historyTimeline } from '../../core/historyTimeline';
 import { ScoreManager } from '../../engine/ScoreManager';
 import { ResourceSystem } from '../../systems/ResourceSystem';
 import { CardSystem } from '../../systems/CardSystem';
-import { ChoiceModal, ChoiceOption, ChoiceFooterButton } from './ChoiceModal';
+import { ChoiceModal, ChoiceOption, ChoiceFooterButton, RefuseOrConfirmButton } from './ChoiceModal';
 import { HoverTooltip } from '../components/HoverTooltip';
 import { BonusIcons } from '../components/BonusIcons';
 import { interactionSymbol } from '../components/InteractionSymbol';
-import { ChoiceCardTile } from './CardPickModal';
+import { CardPickModal, ChoiceCardTile } from './CardPickModal';
 import { Tooltip } from '../Tooltip';
 import { ResourceIcon, ActionHexIcon, CentaurienMessageIcon, TrophyIcon, RefuseIcon, TechTileIcon } from '../components/GameIcons';
 import { LanderIcon } from '../components/ObjectiveSymbol';
@@ -154,18 +164,13 @@ export const ExertienCardModal = ({ game, interactionState, onChoice }: { game: 
           ? `Vous avez ${count} marqueurs de découverte : vous pouvez jouer jusqu'à ${count} cartes Exertiens face cachée. Leur DANGER s'ajoute au vôtre (actuellement ${player.danger || 0}).`
           : `Vous pouvez jouer une de vos cartes Exertiens face cachée${cost > 0 ? `, pour ${cost} crédit` : ''}. Son DANGER s'ajoute au vôtre (actuellement ${player.danger || 0}).`}
         status={count > 1 ? `Sélectionnées : ${selectedIds.length} / ${count}` : undefined}
-        footer={selectedIds.length === 0
-          // Un seul bouton : « Ne pas jouer » tant qu'aucune carte n'est choisie, puis « Jouer »
-          ? <ChoiceFooterButton secondary onClick={() => choose([])} icon={<RefuseIcon size={20} />}>Ne pas jouer</ChoiceFooterButton>
-          : (
-            <ChoiceFooterButton onClick={() => choose(selectedIds)} disabled={!canPay}
-              icon={<>
-                <ResourceIcon kind="anyCard" amount={selectedIds.length} size={22} />
-                {cost > 0 && <ResourceIcon kind="credit" amount={-cost * selectedIds.length} size={22} />}
-              </>}>
-              Jouer
-            </ChoiceFooterButton>
-          )}
+        // Un seul bouton : « Ne pas jouer » tant qu'aucune carte n'est choisie, puis « Jouer »
+        footer={<RefuseOrConfirmButton chosen={selectedIds.length > 0} refuseLabel="Ne pas jouer" onRefuse={() => choose([])}
+          confirmLabel="Jouer" onConfirm={() => choose(selectedIds)} confirmDisabled={!canPay}
+          confirmIcon={<>
+            <ResourceIcon kind="anyCard" amount={selectedIds.length} size={22} />
+            {cost > 0 && <ResourceIcon kind="credit" amount={-cost * selectedIds.length} size={22} />}
+          </>} />}
         wide
       >
         {cards.map(card => (
@@ -191,21 +196,102 @@ export const MediaOrMoveModal = ({ onChoice }: { onChoice: (choice: 'MEDIA' | 'M
   </ChoiceModal>
 );
 
-export const Observation2Modal = ({ onChoice }: { onChoice: (accepted: boolean) => void }) => (
+/** Observation II : option grisée avec sa raison quand elle est impossible (ScanSystem.observationAvailability) */
+export const Observation2Modal = ({ onChoice, reason }: { onChoice: (accepted: boolean) => void, reason?: string }) => (
   <ChoiceModal title="Observation II" subtitle="Défausser un Média pour marquer un signal supplémentaire dans le secteur de Mercure ?">
-    <ChoiceOption icon={<TechTileIcon techId="observation-2" width={30} height={42} />} label="Oui" detail="−1 Média, +1 signal (Mercure)" onClick={() => onChoice(true)} />
+    <ChoiceOption icon={<TechTileIcon techId="observation-2" width={30} height={42} />} label="Oui" detail="−1 Média, +1 signal (Mercure)" onClick={() => onChoice(true)} disabled={!!reason} disabledReason={reason} />
     <ChoiceOption icon={<RefuseIcon size={26} />} label="Non" onClick={() => onChoice(false)} />
   </ChoiceModal>
 );
 
-export const Observation3Modal = ({ onChoice }: { onChoice: (accepted: boolean) => void }) => (
+export const Observation3Modal = ({ onChoice, reason }: { onChoice: (accepted: boolean) => void, reason?: string }) => (
   <ChoiceModal title="Observation III" subtitle="Défausser une carte de votre main pour marquer un signal supplémentaire ?">
-    <ChoiceOption icon={<TechTileIcon techId="observation-3" width={30} height={42} />} label="Oui" detail="une carte de la main pour son signal" onClick={() => onChoice(true)} />
+    <ChoiceOption icon={<TechTileIcon techId="observation-3" width={30} height={42} />} label="Oui" detail="une carte de la main pour son signal" onClick={() => onChoice(true)} disabled={!!reason} disabledReason={reason} />
     <ChoiceOption icon={<RefuseIcon size={26} />} label="Non" onClick={() => onChoice(false)} />
   </ChoiceModal>
 );
 
 /** Défausser 1 Token pour le gain d'une carte (ET.24, ET.25, ET.28) ; ET.25 revient tant qu'il reste des tokens */
+/**
+ * Jeton Signal pendant l'action Scanner (extension) : une carte de la rangée par option (signal dans le secteur de sa
+ * couleur), ou ne pas l'utiliser
+ */
+export const SignalTokenModal = ({ game, tokens, onCard, onSkip }: { game: Game, tokens: number, onCard: (cardId: string) => void, onSkip: () => void }) => (
+  <ChoiceModal title="Jeton Signal" subtitle={`Défausser 1 jeton Signal pour une carte de plus de la rangée ? (${tokens} jeton${tokens > 1 ? 's' : ''})`}>
+    {game.decks.cardRow.map(card => (
+      <ChoiceOption key={card.id} icon={<BonusIcons bonus={{ signals: [{ amount: 1, scope: card.scanSector }] }} size={28} empty={null} />} label={card.name} detail={`Signal ${card.scanSector}`} onClick={() => onCard(card.id)} />
+    ))}
+    <ChoiceOption icon={<RefuseIcon size={26} />} label="Ne pas utiliser de jeton" onClick={onSkip} />
+  </ChoiceModal>
+);
+
+/** Arkhos : emplacement excédentaire marqué, désactiver (ou non) la carte Sécurité de sa couleur */
+export const SecurityDeactivationModal = ({ game, interaction, onChoice }: { game: Game, interaction: Extract<InteractionState, { type: 'DEACTIVATING_SECURITY' }>, onChoice: (accepted: boolean) => void }) => {
+  const player = requirePlayer(game, interaction.playerId ?? game.players[game.currentPlayerIndex].id);
+  const card = securityCardOfColor(player, interaction.color);
+  const padlocks = padlocksOf(player);
+  return (
+    <ChoiceModal title="Arkhos : carte Sécurité" subtitle={`Vous avez marqué un emplacement excédentaire ${interaction.color.toLowerCase()} d'Arkhos : vous pouvez désactiver votre carte Sécurité de cette couleur. Elle vaut 1 cadenas et entre dans votre main.`}>
+      <ChoiceOption icon={<PadlockIcon size={28} amount={padlocks + 1} open />} label={`Désactiver « ${card?.name ?? 'carte Sécurité'} »`}
+        detail={`${padlocks + 1} cadenas ; la carte entre en main (action gratuite : 1 exploration mineure)`} onClick={() => onChoice(true)} />
+      <ChoiceOption icon={<RefuseIcon size={26} />} label="Laisser la carte active" detail={`${padlocks} cadenas`} onClick={() => onChoice(false)} />
+    </ChoiceModal>
+  );
+};
+
+/** Amibe (ET.74) : marqueur des pistes de l'Amibe à retirer ; chaque option montre les organites de la section de sa couleur */
+export const AmoebaMarkerModal = ({ game, interaction, onChoice }: { game: Game, interaction: Extract<InteractionState, { type: 'REMOVING_AMOEBA_MARKER' }>, onChoice: (index: number) => void }) => {
+  const board = game.board.alienBoards.find(b => b.speciesId === AlienBoardType.AMIBE);
+  const state = amoebaState(game);
+  return (
+    <ChoiceModal title="Essais en Conditions Extrêmes" subtitle="Retirez un de vos marqueurs des pistes de l'Amibe : sa case redevient libre et vous gagnez les organites de la section de sa couleur.">
+      {interaction.traceIds.map((id, index) => {
+        const trace = board?.lifeTraces.find(t => t.id === id);
+        if (!trace) return null;
+        const organelles = state ? sectionOrganelles(state, trace.type) : [];
+        return (
+          <ChoiceOption key={id}
+            icon={<span className="seti-glyph-name"><AmoebaSectionSymbol color={trace.type} size={28} />{organelles.map(o => <OrganelleToken key={o.organelle.id} bonus={o.organelle.bonus} size={28} />)}</span>}
+            label={`Marqueur ${amoebaSectionName(trace.type)}, case ${(trace.slotIndex ?? 0) + 1}`}
+            detail={organelles.length > 0 ? organelles.map(o => ResourceSystem.formatBonus(o.organelle.bonus).join(', ')).join(' ; ') : 'Aucun organite dans la section'}
+            onClick={() => onChoice(index)} />
+        );
+      })}
+    </ChoiceModal>
+  );
+};
+
+/** Amibe : organite de la section d'un symbole Amibe de carte (son bonus, puis il mute) */
+export const OrganelleChoiceModal = ({ game, interaction, onChoice }: { game: Game, interaction: Extract<InteractionState, { type: 'CHOOSING_ORGANELLE' }>, onChoice: (index: number) => void }) => {
+  const slots = amoebaState(game)?.slots ?? [];
+  return (
+    <ChoiceModal title={<span className="seti-glyph-name"><AmoebaSymbol color={interaction.color} size={24} /> Symbole Amibe {amoebaSectionName(interaction.color)}</span>}
+      subtitle={`Choisissez un organite de la section ${amoebaSectionName(interaction.color)} : vous gagnez son bonus, puis il mute.`}>
+      {interaction.organelleIds.map((id, index) => {
+        const organelle = slots.find(o => o?.id === id);
+        if (!organelle) return null;
+        return <ChoiceOption key={id} icon={<OrganelleToken bonus={organelle.bonus} size={34} />} label={ResourceSystem.formatBonus(organelle.bonus).join(', ')} onClick={() => onChoice(index)} />;
+      })}
+    </ChoiceModal>
+  );
+};
+
+/** Carte Glyphides : choix d'un des deux groupes de symboles (chaque symbole rapporte la ressource de son emplacement déchiffré) */
+export const GlyphGroupModal = ({ game, interaction, onChoice }: { game: Game, interaction: Extract<InteractionState, { type: 'CHOOSING_GLYPH_GROUP' }>, onChoice: (index: number) => void }) => (
+  <ChoiceModal title={<CardNameText name={interaction.cardName} />} subtitle="Choisissez un groupe : chaque symbole déchiffré rapporte la ressource de son emplacement, les autres rien.">
+    {interaction.groups.map((group, index) => {
+      const { rewards } = glyphRewards(game, group);
+      return (
+        <ChoiceOption key={index}
+          icon={<span className="seti-glyph-name">{group.flatMap(g => Array.from({ length: g.amount }, (_, i) => <GlyphCardSymbol key={`${g.symbol}-${i}`} symbol={g.symbol} size={26} />))}</span>}
+          label={group.map(g => `${g.amount} ${g.symbol}`).join(' et ')}
+          detail={rewards.length > 0 ? ResourceSystem.formatBonus(ResourceSystem.mergeBonuses(...rewards)).join(', ') : 'Aucun symbole déchiffré : rien'}
+          onClick={() => onChoice(index)} />
+      );
+    })}
+  </ChoiceModal>
+);
+
 export const TokenDiscardModal = ({ interaction, tokens, onChoice }: { interaction: Extract<InteractionState, { type: 'DISCARDING_TOKEN' }>, tokens: number, onChoice: (accepted: boolean) => void }) => (
   <ChoiceModal title={interaction.cardName} subtitle={`Défausser 1 Token pour gagner ${interaction.rewardText} ? (${tokens} Token${tokens > 1 ? 's' : ''})`}>
     <ChoiceOption icon={<ResourceIcon kind="token" amount={1} size={28} />} label="Défausser 1 Token" detail={`+${interaction.rewardText}`} onClick={() => onChoice(true)} disabled={tokens < 1} disabledReason="Aucun token" />
@@ -231,10 +317,12 @@ export const LifeTraceTrackWarning = ({ game, interactionState }: { game: Game, 
   return <ConfirmModal visible={!!warning && dismissedKey !== key} message={warning ?? ''} onConfirm={close} onCancel={close} />;
 };
 
-export const Observation4Modal = ({ onChoice, canLaunch, canMove }: { onChoice: (choice: 'PROBE' | 'MOVE') => void, canLaunch: boolean, canMove: boolean }) => (
+/** Observation IV : chaque bonus grisé avec sa raison s'il est impossible ; on peut y renoncer */
+export const Observation4Modal = ({ onChoice, onRefuse, probeReason, moveReason }: { onChoice: (choice: 'PROBE' | 'MOVE') => void, onRefuse: () => void, probeReason?: string, moveReason?: string }) => (
   <ChoiceModal title="Observation IV" subtitle="Choisissez votre bonus.">
-    <ChoiceOption icon={<ActionHexIcon kind="launch" size={26} />} label="Lancer une sonde" detail="−1 Énergie" onClick={() => onChoice('PROBE')} disabled={!canLaunch} disabledReason="Pas assez d'énergie ou limite de sondes atteinte" />
-    <ChoiceOption icon={<ResourceIcon kind="movement" amount={1} size={28} />} label="1 Déplacement" onClick={() => onChoice('MOVE')} disabled={!canMove} disabledReason="Aucune sonde dans le système solaire" />
+    <ChoiceOption icon={<ActionHexIcon kind="launch" size={26} />} label="Lancer une sonde" detail="−1 Énergie" onClick={() => onChoice('PROBE')} disabled={!!probeReason} disabledReason={probeReason} />
+    <ChoiceOption icon={<ResourceIcon kind="movement" amount={1} size={28} />} label="1 Déplacement" onClick={() => onChoice('MOVE')} disabled={!!moveReason} disabledReason={moveReason} />
+    <ChoiceOption icon={<RefuseIcon size={26} />} label="Non" onClick={onRefuse} />
   </ChoiceModal>
 );
 
@@ -246,7 +334,7 @@ const splitBonus = (bonus?: Bonus): Bonus[] => {
     : [{ [key]: value } as Bonus]));
 };
 
-export const BonusChoiceModal =({ interactionState, onChoice, onFinish }: { interactionState: InteractionState, onChoice: (idx: number) => void, onFinish: () => void }) => {
+export const BonusChoiceModal =({ interactionState, onChoice, onFinish, unavailable }: { interactionState: InteractionState, onChoice: (idx: number) => void, onFinish: () => void, unavailable?: (state: InteractionState) => string | undefined }) => {
   if (interactionState.type !== 'CHOOSING_BONUS_ACTION') return null;
   const allDone = interactionState.choices.every(c => c.done);
   return (
@@ -260,9 +348,12 @@ export const BonusChoiceModal =({ interactionState, onChoice, onFinish }: { inte
         <ChoiceOption key={`auto-${idx}`} icon={<BonusIcons bonus={gain} size={26} empty={null} />} label={ResourceSystem.formatBonus(gain).join(', ')}
           detail="Gagné automatiquement" onClick={() => {}} done />
       ))}
-      {interactionState.choices.map((choice, idx) => (
-        <ChoiceOption key={choice.id} icon={interactionSymbol(choice.state)} label={choice.label} onClick={() => onChoice(idx)} done={choice.done} />
-      ))}
+      {/* Récompense devenue impossible (Observation III sans carte en main…) : grisée, avec sa raison */}
+      {interactionState.choices.map((choice, idx) => {
+        const reason = choice.done ? undefined : unavailable?.(choice.state);
+        return <ChoiceOption key={choice.id} icon={interactionSymbol(choice.state)} label={choice.label} onClick={() => onChoice(idx)} done={choice.done}
+          disabled={!!reason} disabledReason={reason} />;
+      })}
       {/* Renoncer aux récompenses qui restent */}
       {!allDone && <ChoiceOption icon={<RefuseIcon size={26} />} label="Ne rien faire d'autre" detail="Renoncer aux récompenses restantes" onClick={onFinish} />}
     </ChoiceModal>
@@ -443,5 +534,88 @@ export const EndGameModal = ({ game, historyLog, setActiveTooltip }: { game: Gam
     </div>
     )}
     </>
+  );
+};
+
+// --- Cartes de l'extension (main_ext1.csv) ---
+
+const FREE_ACTION_ICON: Record<string, 'media' | 'data' | 'movement'> = { [FreeActionType.MEDIA]: 'media', [FreeActionType.DATA]: 'data', [FreeActionType.MOVEMENT]: 'movement' };
+const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`;
+
+/** EXT.2 : symbole d'action gratuite choisi ; chaque carte de la main qui le porte est révélée et rapporte son gain */
+export const FreeActionSymbolModal = ({ game, playerId, onChoice }: { game: Game, playerId: string, onChoice: (index: number) => void }) => {
+  const player = requirePlayer(game, playerId);
+  return (
+    <ChoiceModal title="Satellites TDRS" subtitle="Choisissez un symbole d'action gratuite : révélez les cartes de votre main qui le portent, et gagnez son gain pour chacune.">
+      {EXPANSION_FREE_ACTION_SYMBOLS.map((symbol, index) => {
+        const count = cardsWithSymbol(player, symbol).length;
+        const gain = freeActionTimes(symbol, count) ?? {};
+        return (
+          <ChoiceOption key={symbol} icon={<ResourceIcon kind={FREE_ACTION_ICON[symbol]} amount={count} size={28} />} label={symbol}
+            detail={count > 0 ? `${plural(count, 'carte')} : ${ResourceSystem.formatBonus(gain).join(', ')}` : 'Aucune carte de votre main : rien'}
+            onClick={() => onChoice(index)} />
+        );
+      })}
+    </ChoiceModal>
+  );
+};
+
+/** EXT.17 : nombre de crédits dépensés (compteur, de 0 à tous ses crédits), chacun pour des PV et des Médias */
+export const SpendCreditsModal = ({ game, playerId, interaction, onChoice }: { game: Game, playerId: string, interaction: Extract<InteractionState, { type: 'SPENDING_CREDITS' }>, onChoice: (credits: number) => void }) => {
+  const credits = requirePlayer(game, playerId).credits;
+  const [count, setCount] = useState(Math.min(1, credits));
+  const gain: Bonus = { pv: count * interaction.pv, media: count * interaction.media };
+  return (
+    <ChoiceModal title="Couverture Médiatique Payante" subtitle={`Pour chaque crédit dépensé, gagnez ${interaction.pv} PV et ${plural(interaction.media, 'Média')}.`}
+      status={`${plural(count, 'crédit')} sur ${credits} : ${count > 0 ? ResourceSystem.formatBonus(gain).join(', ') : 'aucun gain'}`}
+      footer={count > 0
+        ? <ChoiceFooterButton onClick={() => onChoice(count)} icon={<BonusIcons bonus={gain} size={20} empty={null} />}>{`Dépenser ${plural(count, 'crédit')}`}</ChoiceFooterButton>
+        : <ChoiceFooterButton onClick={() => onChoice(0)} icon={<RefuseIcon size={20} />}>Ne rien dépenser</ChoiceFooterButton>}>
+      <ChoiceOption icon={<ResourceIcon kind="credit" amount={-1} size={28} />} label="Un crédit de moins" onClick={() => setCount(n => n - 1)} disabled={count === 0} disabledReason="Aucun crédit dépensé" />
+      <ChoiceOption icon={<ResourceIcon kind="credit" amount={1} size={28} />} label="Un crédit de plus" onClick={() => setCount(n => n + 1)} disabled={count >= credits} disabledReason="Vous n'avez pas plus de crédits" />
+      <ChoiceOption icon={<ResourceIcon kind="credit" amount={credits} size={28} />} label="Tous vos crédits" onClick={() => setCount(credits)} disabled={count >= credits} disabledReason="Vous dépensez déjà tous vos crédits" />
+    </ChoiceModal>
+  );
+};
+
+/** EXT.19 : planète dont l'orbiteur redevient une sonde sur la case de la planète */
+export const OrbiterToProbeModal = ({ game, playerId, onChoice }: { game: Game, playerId: string, onChoice: (planetId: string) => void }) => (
+  <ChoiceModal title="Nouvelle Mission" subtitle="Retirez un de vos orbiteurs : il redevient une sonde sur la case de sa planète (hors limite de sondes).">
+    {ownOrbiterPlanets(game, playerId).map(planetId => (
+      <ChoiceOption key={planetId} icon={<ActionHexIcon kind="orbit" size={28} />} label={game.board.planets.find(p => p.id === planetId)?.name ?? planetId}
+        detail="L'orbiteur redevient une sonde" onClick={() => onChoice(planetId)} />
+    ))}
+  </ChoiceModal>
+);
+
+/** EXT.29 : mission non accomplie reprise en main (ses cercles sont retirés), pour la récompense de la carte */
+export const TakeBackMissionModal = ({ game, playerId, interaction, onChoice, onSkip }: { game: Game, playerId: string, interaction: Extract<InteractionState, { type: 'TAKING_BACK_MISSION' }>, onChoice: (missionId: string) => void, onSkip: () => void }) => (
+  <ChoiceModal title="Mission Abandonnée" subtitle={`Reprenez en main une de vos missions dont aucun cercle n'est recouvert, et gagnez ${ResourceSystem.formatBonus(interaction.reward).join(', ')}.`}>
+    {unaccomplishedMissions(requirePlayer(game, playerId)).map(mission => (
+      <ChoiceOption key={mission.id} icon={<BonusIcons bonus={interaction.reward} size={26} empty={null} />} label={mission.name}
+        detail="La carte revient en main" onClick={() => onChoice(mission.id)} />
+    ))}
+    <ChoiceOption icon={<RefuseIcon size={26} />} label="Ne reprendre aucune mission" detail="Aucun gain" onClick={onSkip} />
+  </ChoiceModal>
+);
+
+/** EXT.28 : cartes de la main défaussées, chacune pour son revenu (aucune acceptée) */
+export const DiscardForRevenuesModal = ({ cards, onConfirm }: { cards: Card[], onConfirm: (cardIds: string[]) => void }) => {
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const toggle = (cardId: string) => setSelectedIds(ids => ids.includes(cardId) ? ids.filter(id => id !== cardId) : [...ids, cardId]);
+  return (
+    <CardPickModal
+      title="Restructuration"
+      subtitle="Défaussez autant de cartes de votre main que vous voulez : chacune vous rapporte une fois la ressource de son revenu."
+      cards={cards}
+      selectedIds={selectedIds}
+      onToggle={toggle}
+      highlightedAttribute="revenue"
+      status={`Sélectionnées : ${selectedIds.length} / ${cards.length}`}
+      confirmLabel="Défausser"
+      refuseLabel="Ne rien défausser"
+      canConfirm
+      onConfirm={() => onConfirm(selectedIds)}
+    />
   );
 };

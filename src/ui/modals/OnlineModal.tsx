@@ -75,6 +75,7 @@ const RoomRow: React.FC<{ room: RoomSummary; busy: boolean; onJoin?: () => void 
           {room.status === 'lobby'
             ? `${host ? `Salle de ${host} · ` : ''}${free} place${free > 1 ? 's' : ''} libre${free > 1 ? 's' : ''}`
             : `${room.seats.filter(s => s.type === 'human').map(s => s.name).join(', ')} · manche ${room.round}`}
+          {room.expansion && ' · Agences spatiales'}
         </span>
       </span>
       {onJoin && <button type="button" className="seti-newgame-btn secondary seti-room-join" disabled={busy} onClick={onJoin}>Rejoindre</button>}
@@ -85,6 +86,7 @@ const RoomRow: React.FC<{ room: RoomSummary; busy: boolean; onJoin?: () => void 
 /** Partie en ligne : créer une salle ou la rejoindre avec son code, puis attendre les autres joueurs (salon) */
 export const OnlineModal: React.FC<OnlineModalProps> = ({ visible, online, onBack }) => {
   const [tab, setTab] = useState<'create' | 'join'>('create');
+  const [expansion, setExpansion] = useState(false);
   const [name, setName] = useState(readPlayerName);
   const [code, setCode] = useState('');
   // Places 2 à 4 (la première est celle du créateur)
@@ -115,7 +117,7 @@ export const OnlineModal: React.FC<OnlineModalProps> = ({ visible, online, onBac
       if (tab === 'create') {
         const seats: SeatRequest[] = [{ type: 'human' }, ...others.map(choice => (choice === 'human' ? { type: 'human' as const } : { type: 'robot' as const, aiDifficulty: choice }))];
         // Premier joueur tiré au hasard par le serveur au lancement
-        await online.create(trimmed, seats);
+        await online.create(trimmed, seats, undefined, expansion);
       } else {
         if (!joinCode.trim()) return setError('Indiquez le code de la salle');
         await online.join(joinCode.trim().toUpperCase(), trimmed);
@@ -181,7 +183,7 @@ export const OnlineModal: React.FC<OnlineModalProps> = ({ visible, online, onBac
         </div>
 
         <section className="seti-newgame-section">
-          <h3>Places · {claimed} / {room.seats.length}</h3>
+          <h3>Places · {claimed} / {room.seats.length}{room.expansion ? ' · Extension Agences spatiales' : ''}</h3>
           <div className="seti-online-progress" aria-hidden="true">
             <span style={{ width: `${(claimed / room.seats.length) * 100}%` }} />
           </div>
@@ -225,6 +227,13 @@ export const OnlineModal: React.FC<OnlineModalProps> = ({ visible, online, onBac
           <section className="seti-newgame-section">
             <h3>Places · {others.length + 1} joueurs</h3>
             <SeatList hostName={name.trim() || 'Vous'} seats={others} onChange={setOthers} allowHuman />
+          </section>
+          <section className="seti-newgame-section">
+            <h3>Extension</h3>
+            <label className="seti-newgame-option">
+              <input type="checkbox" checked={expansion} onChange={e => setExpansion(e.target.checked)} />
+              Extension Agences spatiales
+            </label>
           </section>
         </>
       ) : (

@@ -53,7 +53,10 @@ export class InteractionQueue {
     if (interactions.length === 0) return game;
     const withSequence = (i: InteractionState): InteractionState => ({ ...i, sequenceId: i.sequenceId || sequenceId });
     const resolutions = interactions.filter(i => i.type === 'RESOLVING_SECTOR').map(withSequence);
-    const others = interactions.filter(i => i.type !== 'RESOLVING_SECTOR').map(withSequence);
+    // Effets de carte lus après ses gains (cartes de l'extension) : après tous les choix, résolutions de secteur comprises
+    const isAfterGains = (i: InteractionState) => i.type === 'TRIGGER_CARD_EFFECT' && !!i.afterGains;
+    const afterGains = interactions.filter(isAfterGains).map(withSequence);
+    const others = interactions.filter(i => i.type !== 'RESOLVING_SECTOR' && !isAfterGains(i)).map(withSequence);
     const pending = this.pending(game);
     const current = game.interaction ? [game.interaction] : [];
 
@@ -70,9 +73,9 @@ export class InteractionQueue {
         playerId: others[0].playerId,
         ...(autoGains ? { autoGains } : {}),
       };
-      queue = [...current, menu, ...pending, ...resolutions];
+      queue = [...current, menu, ...pending, ...resolutions, ...afterGains];
     } else {
-      queue = [...current, ...others, ...pending, ...resolutions];
+      queue = [...current, ...others, ...pending, ...resolutions, ...afterGains];
     }
     const [first, ...rest] = queue;
     return this.set(game, first, rest);

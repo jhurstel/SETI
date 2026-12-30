@@ -1,4 +1,6 @@
 import React from 'react';
+import { NEUTRAL_MARKER_COLOR } from '../markerOwner';
+import { NEUTRAL_ID } from '../../core/expansion';
 import { SLOT_COLORS } from '../styles/slotColors';
 import { ActionType, Game, Planet, ProbeState, InteractionState } from '../../core/types';
 import { tutorialAllows, useTutorialFocus } from '../tutorialFocus';
@@ -10,6 +12,17 @@ import { OumuamuaSvg, PlanetGlobe } from './CelestialBodies';
 import { SvgBonus, SvgExtraGains, SvgSlotBonus } from './SvgBonus';
 import { hasExtraGains, atAngle, splitSlotBonuses } from './bonusLayout';
 import { BonusIcons } from './BonusIcons';
+import { GlyphToken } from './GlyphIcon';
+import { glyphState } from '../../core/glyphs';
+
+/** Glyphides : comment récupérer le jeton Glyphide d'une planète (premier orbiteur ou atterrisseur, lunes comprises) */
+export const PLANET_GLYPH_HINT = 'Orbiter ou Atterrir pour récupérer';
+
+/** Jeton Glyphide de la planète, en grand sous le titre de sa fenêtre (coin haut droit) */
+export const PlanetGlyphToken: React.FC<{ game: Game; planetId: string }> = ({ game, planetId }) => {
+  const glyph = glyphState(game)?.onPlanets[planetId];
+  return glyph ? <GlyphToken symbol={glyph} hint={PLANET_GLYPH_HINT} size={36} className="planet-window-glyph" nested /> : null;
+};
 
 interface PlanetIconProps {
   id: string;
@@ -134,7 +147,7 @@ export const PlanetIcon: React.FC<PlanetIconProps> = ({ id, size, planetData, ga
               }}
               onMouseLeave={() => setHoveredSlot(null)}
             >
-              <circle r="10" fill={player?.color || 'rgba(0,0,0,0.5)'} stroke="rgba(255,255,255,0.9)" strokeWidth="1.5" />
+              <circle r="10" fill={player?.color || (probe?.ownerId === NEUTRAL_ID ? NEUTRAL_MARKER_COLOR : 'rgba(0,0,0,0.5)')} stroke="rgba(255,255,255,0.9)" strokeWidth="1.5" />
               {!player && (
                 <g transform="scale(0.8)">
                   <SvgBonus bonus={bonus} />
@@ -305,7 +318,8 @@ export const PlanetIcon: React.FC<PlanetIconProps> = ({ id, size, planetData, ga
                   const player = probe ? game.players.find(p => p.id === probe.ownerId) : null;
 
                   const isRemoving = removingItem?.type === 'orbiter' && removingItem?.planetId === planetData.id && removingItem?.index === i;
-                  const isOccupied = !!player;
+                  // Orbiteur posé (joueur, ou neutre de la mise en place à 2 joueurs) : la case est prise, son bonus caché
+                  const isOccupied = !!probe;
                   // Pas de limite d'orbiteurs : quand toutes les cases sont prises, la dernière reste ouverte (bonus des suivants)
                   const isNextAvailable = i === Math.min(planetData.orbiters.length, orbitSlots.length - 1);
 
@@ -317,7 +331,7 @@ export const PlanetIcon: React.FC<PlanetIconProps> = ({ id, size, planetData, ga
                   }
 
                   const isFirst = i === 0;
-                  const showFullToken = isFirst || !!player;
+                  const showFullToken = isFirst || isOccupied;
 
                   return (
                     <g key={`orb-slot-${i}`} transform={`translate(${pos.x}, ${pos.y})`} className={slotClass(isClickable && !removingItem, isOccupied)}
@@ -333,7 +347,7 @@ export const PlanetIcon: React.FC<PlanetIconProps> = ({ id, size, planetData, ga
                         <>
                           <circle
                             r={orbiterCircleRadius}
-                            fill={player?.color || '#222'}
+                            fill={player?.color || (probe?.ownerId === NEUTRAL_ID ? NEUTRAL_MARKER_COLOR : '#222')}
                             stroke="#fff"
                             strokeWidth="1.5"
                             style={{
@@ -345,7 +359,7 @@ export const PlanetIcon: React.FC<PlanetIconProps> = ({ id, size, planetData, ga
                             }}
                           />
                           {/* Dans la case : ce qui lui est propre ; à côté de la 1re case : ce que toutes les cases donnent */}
-                          {!player && <SvgSlotBonus bonus={orbitSplit.specific[i]} radius={orbiterCircleRadius} withoutExtras />}
+                          {!isOccupied && <SvgSlotBonus bonus={orbitSplit.specific[i]} radius={orbiterCircleRadius} withoutExtras />}
                         </>
                       ) : (
                         <circle
@@ -401,7 +415,7 @@ export const PlanetIcon: React.FC<PlanetIconProps> = ({ id, size, planetData, ga
                         <>
                           <circle
                             r={landerCircleRadius}
-                            fill={player?.color || 'rgba(0,0,0,0.6)'}
+                            fill={player?.color || (probe?.ownerId === NEUTRAL_ID ? NEUTRAL_MARKER_COLOR : 'rgba(0,0,0,0.6)')}
                             stroke="rgba(255,255,255,0.8)"
                             strokeWidth="1.5"
                             style={{

@@ -1,7 +1,7 @@
 /** Interactions en cours (union discriminée InteractionState) et leurs libellés */
 import type { Technology } from './board';
 import type { Bonus } from './cards';
-import { LifeTraceLocation, LifeTraceType, SectorType, TechnologyCategory } from './enums';
+import { GlyphSymbol, LifeTraceLocation, LifeTraceType, SectorType, TechnologyCategory } from './enums';
 
 /**
  * Représente les différents états d'interaction possibles pour le joueur.
@@ -18,9 +18,9 @@ type InteractionStateVariant =
   /** Le joueur a initié un échange et doit choisir la ressource à dépenser. */
   | { type: 'TRADING_CARD', count: number, targetGain: string, selectedCards: string[], sequenceId?: string }
   /** Le joueur acquiert une carte (gratuitement ou en payant) et doit la sélectionner dans la pioche ou la rangée. */
-  | { type: 'ACQUIRING_CARD', count: number, isFree?: boolean, triggerFreeAction?: boolean, sequenceId?: string }
+  | { type: 'ACQUIRING_CARD', count: number, isFree?: boolean, triggerFreeAction?: boolean, gainRevenueCorner?: boolean, sequenceId?: string }
   /** Le joueur a des déplacements gratuits à effectuer. */
-  | { type: 'MOVING_PROBE', count: number, autoSelectProbeId?: string, sequenceId?: string }
+  | { type: 'MOVING_PROBE', count: number, autoSelectProbeId?: string, sequenceId?: string, distinctProbes?: string[] } // distinctProbes : sondes déjà déplacées, une case chacune (Orbital Dynamics)
   /** Le joueur a une mise en orbite gratuite. */
   | { type: 'ORBITING_PROBE', count: number, source?: string, sequenceId?: string }
   /** Le joueur a un atterrissage gratuit (ex: Carte 13). */
@@ -37,8 +37,18 @@ type InteractionStateVariant =
   | { type: 'PLACING_OBJECTIVE_MARKER', milestone: number, sequenceId?: string }
   /** Le joueur scanne un secteur (2ème étape : choix de la carte). */
   | { type: 'SELECTING_SCAN_CARD', sequenceId?: string }
+  // Action Scanner (extension) : défausser un jeton Signal pour une carte de plus de la rangée (used : jetons déjà défaussés pendant cette action, 2 au plus)
+  | { type: 'USING_SIGNAL_TOKEN', used: number, sequenceId?: string }
+  // Carte Glyphides : choix entre deux groupes de symboles Glyphe (ressources des symboles déchiffrés)
+  /** Amibe : organite de la section d'un symbole Amibe de carte (`organelleIds` : ceux de la section, au choix) */
+  /** Amibe (ET.74) : un de ses marqueurs des pistes de l'Amibe à retirer, pour les organites de la section de sa couleur */
+  | { type: 'REMOVING_AMOEBA_MARKER', traceIds: string[], playerId?: string, sequenceId?: string }
+  // Arkhos : emplacement excédentaire marqué, désactiver (ou non) la carte Sécurité de cette couleur
+  | { type: 'DEACTIVATING_SECURITY', color: LifeTraceType, playerId?: string, sequenceId?: string }
+  | { type: 'CHOOSING_ORGANELLE', color: LifeTraceType, organelleIds: string[], playerId?: string, sequenceId?: string }
+  | { type: 'CHOOSING_GLYPH_GROUP', groups: { symbol: GlyphSymbol, amount: number }[][], cardName: string, playerId?: string, sequenceId?: string }
   /** Le joueur scanne un secteur (3ème étape : choix du secteur couleur). */
-  | { type: 'SELECTING_SCAN_SECTOR', color: SectorType, noData?: boolean, onlyProbes?: boolean, anyProbe?: boolean, adjacents?: boolean, keepCardIfOnly?: boolean, sequenceId?: string, cardId?: string, message?: string, markAdjacents?: boolean, usedProbeIds?: string[], sectorId?: string, cardProcessed?: boolean }
+  | { type: 'SELECTING_SCAN_SECTOR', color: SectorType, noData?: boolean, onlyProbes?: boolean, anyProbe?: boolean, adjacents?: boolean, keepCardIfOnly?: boolean, minOwnSignals?: number, sequenceId?: string, cardId?: string, message?: string, markAdjacents?: boolean, usedProbeIds?: string[], sectorId?: string, cardProcessed?: boolean }
   /** Le joueur doit choisir entre un gain de média ou un déplacement (Carte 19). */
   | { type: 'CHOOSING_MEDIA_OR_MOVE', remainingMoves?: number, sequenceId?: string }
   /** Le joueur doit choisir s'il utilise la technologie Observation 2 (Payer 1 Média pour scanner Mercure). */
@@ -63,7 +73,10 @@ type InteractionStateVariant =
   /** Le joueur doit résoudre un secteur complété. */
   | { type: 'RESOLVING_SECTOR', sectorId: string, sequenceId?: string }
   /** Un effet de carte non-interactif est déclenché. */
-  | { type: 'TRIGGER_CARD_EFFECT', effectType: string, value: number, sequenceId?: string }
+  // Effet d'une carte appliqué par InteractionResolver ; `afterGains` : après les autres choix de la carte (cartes de
+  // l'extension : condition lue une fois l'atterrissage, les déplacements ou la recherche faits), `cardId` (retour en
+  // main), `before` (atterrisseurs ou technologies du joueur avant ces choix : la nouvelle pièce est celle qui manque)
+  | { type: 'TRIGGER_CARD_EFFECT', effectType: string, value: number, target?: string, cardId?: string, before?: string[], afterGains?: boolean, sequenceId?: string }
   /** Le joueur doit piocher une carte et scanner son secteur (Bonus Deck). */
   | { type: 'DRAW_AND_SCAN', count: number, sequenceId?: string }
   /** Le joueur valide une condition de mission. */
@@ -82,6 +95,19 @@ type InteractionStateVariant =
   | { type: 'CHOOSING_ROUND_CARD', round: number, playerId: string, sequenceId?: string }
   /** Défausser 1 Token pour le gain d'une carte (ET.24, ET.25, ET.28) : `repeat` tant qu'il reste des tokens, `then` gagné en arrêtant */
   | { type: 'DISCARDING_TOKEN', reward: Bonus, rewardText: string, repeat?: boolean, then?: Bonus, cardId: string, cardName: string, playerId?: string, sequenceId?: string }
+  // --- Cartes du paquet principal de l'extension ---
+  /** EXT.2 : symbole d'action gratuite choisi (EXPANSION_FREE_ACTION_SYMBOLS), cartes de la main de ce symbole révélées */
+  | { type: 'CHOOSING_FREE_ACTION_SYMBOL', sequenceId?: string }
+  /** EXT.17 : crédits dépensés (MENU : leur nombre), `pv` et `media` par crédit */
+  | { type: 'SPENDING_CREDITS', pv: number, media: number, sequenceId?: string }
+  /** EXT.19 : un orbiteur du joueur retiré, une sonde posée sur la case de sa planète (hors limite de sondes) */
+  | { type: 'ORBITER_TO_PROBE', sequenceId?: string }
+  /** EXT.20 : une carte non extraterrestre de la main défaussée, son action gratuite gagnée `times` fois */
+  | { type: 'DISCARDING_FOR_TRIPLE_ACTION', times: number, sequenceId?: string }
+  /** EXT.28 : des cartes de la main défaussées, le revenu de chacune gagné une fois */
+  | { type: 'DISCARDING_FOR_REVENUES', sequenceId?: string }
+  /** EXT.29 : une mission non accomplie reprise en main, pour `reward` */
+  | { type: 'TAKING_BACK_MISSION', reward: Bonus, sequenceId?: string }
   /**
    * Missions déclenchées pendant le tour d'un autre joueur : le joueur recouvre un des cercles `options`
    * (un seul, toutes cartes confondues) ou y renonce.
@@ -188,6 +214,15 @@ export const INTERACTIONS = {
   PLACING_LIFE_TRACE: { ...choice('LIFE_TRACE'), label: s => `Placez une trace de vie (${s.color}).` },
   PLACING_OBJECTIVE_MARKER: { ...choice('OBJECTIVE'), label: s => `Placez un marqueur d'objectif (${s.milestone} PV).` },
   SELECTING_SCAN_CARD: { ...choice('CARD'), label: () => 'Choisissez une carte de la rangée (signal).' },
+  REMOVING_AMOEBA_MARKER: { ...choice('MENU'), label: () => "Choisissez un de vos marqueurs de l'Amibe à retirer." },
+  DEACTIVATING_SECURITY: { ...choice('ACCEPT'), label: s => `Désactivez votre carte Sécurité ${s.color} (1 cadenas) ?`, skippable: always },
+  CHOOSING_ORGANELLE: { ...choice('MENU'), label: s => `Choisissez un organite de la section ${s.color === LifeTraceType.BLUE ? 'bleue' : s.color.toLowerCase()} de l'Amibe.` },
+  CHOOSING_GLYPH_GROUP: { ...choice('MENU'), label: s => `Choisissez les symboles Glyphe de "${s.cardName}".` },
+  USING_SIGNAL_TOKEN: {
+    ...choice('CARD'),
+    label: () => 'Jeton Signal : choisissez une carte de la rangée (signal de plus).',
+    skippable: always,
+  },
   SELECTING_SCAN_SECTOR: {
     ...choice('SECTOR'),
     label: s => (s.adjacents ? 'Choisissez un secteur près de la Terre.' : `Choisissez un secteur ${s.color} (signal).`),
@@ -195,7 +230,7 @@ export const INTERACTIONS = {
   CHOOSING_MEDIA_OR_MOVE: { ...choice('MEDIA_OR_MOVE'), label: () => 'Choisissez le bonus de la carte 19.' },
   CHOOSING_OBS2_ACTION: { ...choice('ACCEPT'), label: () => 'Choisissez le bonus Observation II.' },
   CHOOSING_OBS3_ACTION: { ...choice('ACCEPT'), label: () => 'Choisissez le bonus Observation III.' },
-  CHOOSING_OBS4_ACTION: { ...choice('OBS4'), label: () => 'Choisissez le bonus Observation IV.' },
+  CHOOSING_OBS4_ACTION: { ...choice('OBS4'), label: () => 'Choisissez le bonus Observation IV.', skippable: always },
   DISCARDING_DRAWN_CARD: {
     ...choice('CARD'),
     label: s => (s.step === 'FREE_ACTION'
@@ -219,6 +254,12 @@ export const INTERACTIONS = {
   CHOOSING_ROUND_CARD: { ...choice('CARD'), label: s => `Choisissez une carte de fin de manche ${s.round}.` },
   DISCARDING_TOKEN: { ...choice('ACCEPT'), label: s => `Défausser 1 Token pour ${s.rewardText} ?` },
   CHOOSING_MISSION_REQUIREMENT: { ...choice('MISSION'), label: () => 'Mission : recouvrez un cercle ?' },
+  CHOOSING_FREE_ACTION_SYMBOL: { ...choice('MENU'), label: () => 'Choisissez un symbole : révélez les cartes de votre main qui le portent.' },
+  SPENDING_CREDITS: { ...choice('MENU'), label: s => `Dépensez des crédits : ${s.pv} PV et ${s.media} Médias par crédit.` },
+  ORBITER_TO_PROBE: { ...choice('PLANET'), label: () => "Retirez un de vos orbiteurs : une sonde est posée sur la case de sa planète." },
+  DISCARDING_FOR_TRIPLE_ACTION: { ...choice('CARD'), label: s => `Défaussez une carte non extraterrestre : son action gratuite ${s.times} fois.`, skippable: always },
+  DISCARDING_FOR_REVENUES: { ...choice('CARDS'), label: () => 'Défaussez des cartes : le revenu de chacune.' },
+  TAKING_BACK_MISSION: { ...choice('MISSION'), label: () => 'Reprenez en main une mission non accomplie.', skippable: always },
 } as const satisfies { [T in InteractionType]: InteractionDescriptor<T> };
 
 /** Types d'interaction selon leur résolution */

@@ -3,6 +3,8 @@
  * (`species`). Le joueur découvre lui-même l'espèce (troisième trace de vie, par une analyse), puis pratique sa
  * mécanique principale. Textes dans public/docs/tutoriel.md ; solutions vérifiées par test/TutorialChapters.test.ts.
  */
+import { glyphState } from '../core/glyphs';
+import { isSecurityCard, padlocksOf } from '../core/arkhos';
 import {
   ActionType, AlienBoardType, GAME_CONSTANTS, Game, LifeTraceLocation, LifeTraceType, ProbeState, SignalType,
 } from '../core/types';
@@ -26,6 +28,9 @@ export const SPECIES_DOC: Record<AlienBoardType, string> = {
   [AlienBoardType.OUMUAMUA]: 'oumuamua',
   [AlienBoardType.CENTAURIENS]: 'centauriens',
   [AlienBoardType.EXERTIENS]: 'exertiens',
+  [AlienBoardType.GLYPHIDES]: 'glyphides',
+  [AlienBoardType.AMIBE]: 'amibe',
+  [AlienBoardType.ARKHOS]: 'arkhos',
 };
 
 // --- Prédicats communs ---
@@ -356,4 +361,152 @@ const anomalies: TutorialChapter = {
 };
 
 /** Chapitres d'espèce, dans l'ordre du menu */
-export const SPECIES_CHAPTERS: TutorialChapter[] = [mascamites, anomalies, oumuamua, centauriens, exertiens];
+// --- Glyphides (extension) : jetons Glyphe et plateau Traduction ---
+
+const glyphsOf = ({ game, humanId }: TutorialContext) => humanOf(game, humanId).glyphs.length;
+/** Un symbole est déchiffré sur le plateau Traduction */
+const deciphered = ({ game }: TutorialContext) => !!glyphState(game)?.translation.some(slot => slot.glyph);
+
+const glyphides: TutorialChapter = {
+  id: 'glyphides',
+  seed: SEED,
+  species: AlienBoardType.GLYPHIDES,
+  expansion: true,
+  // Après la découverte, un scan couvre le secteur de la Terre : son jeton Glyphe et une trace rouge, posée sur la
+  // case du bas de la piste rouge (7 PV et son jeton)
+  adjust: (game, humanId) => {
+    const updated = fillEarthSector(readyToDiscover(opponentsPassed(game, humanId), humanId, AlienBoardType.GLYPHIDES), humanId);
+    const human = requirePlayer(updated, humanId);
+    human.credits = Math.max(human.credits, GAME_CONSTANTS.SCAN_COST_CREDITS);
+    human.energy = Math.max(human.energy, GAME_CONSTANTS.ANALYZE_COST_ENERGY + GAME_CONSTANTS.SCAN_COST_ENERGY);
+    human.signalTokens = 0;
+    return updated;
+  },
+  prepare: [],
+  steps: [
+    ...discoverySteps(AlienBoardType.GLYPHIDES),
+    { id: 'jetons', target: 'species' },
+    // Scan fait : le secteur couvert donne son jeton Glyphe et une trace rouge à poser (l'étape suivante s'affiche pendant ce choix)
+    {
+      id: 'scanner', target: 'actions', allowedActions: [ActionType.SCAN_SECTOR],
+      done: c => glyphsOf(c) > 0 || (discovered(c) && c.game.interaction?.type === 'PLACING_LIFE_TRACE'),
+    },
+    { id: 'piste', target: 'species', duringChoice: 'PLACING_LIFE_TRACE', done: c => onTrack(c, LifeTraceType.RED) },
+    { id: 'dechiffrer', target: 'species', done: deciphered, docLink: SPECIES_DOC[AlienBoardType.GLYPHIDES] },
+    { id: 'conclusion', docLink: SPECIES_DOC[AlienBoardType.GLYPHIDES] },
+  ],
+  deadEnds: [BLUE_TRACE_DEAD_END, ...scanDeadEnds(c => glyphsOf(c) > 0 || deciphered(c))],
+  solution: [
+    { type: 'ANALYZE' }, { type: 'END_TURN' }, { type: 'SCAN' },
+    (game, humanId) => ({ type: 'DECIPHER_GLYPH', symbol: requirePlayer(game, humanId).glyphs[0], slotIndex: 0 }),
+  ],
+  // Trace rouge du scan : la case du bas de la piste rouge des Glyphides (7 PV et son jeton)
+  answer: game => (game.interaction?.type === 'PLACING_LIFE_TRACE' && game.board.alienBoards[0].isDiscovered
+    ? { type: 'CHOOSE', choice: { kind: 'LIFE_TRACE', boardIndex: 0, color: LifeTraceType.RED, slotType: LifeTraceLocation.SPECIES, slotIndex: 0 } }
+    : undefined),
+};
+
+// --- Amibe (extension) : organites et mutation ---
+
+const amoeba: TutorialChapter = {
+  id: 'amibe',
+  seed: SEED,
+  species: AlienBoardType.AMIBE,
+  expansion: true,
+  // Après la découverte, un scan couvre le secteur de la Terre : une trace rouge, posée sur la première case de la piste
+  // rouge de l'Amibe (1 PV et les organites de la section rouge, qui mutent)
+  adjust: (game, humanId) => {
+    const updated = fillEarthSector(readyToDiscover(opponentsPassed(game, humanId), humanId, AlienBoardType.AMIBE), humanId);
+    const human = requirePlayer(updated, humanId);
+    human.credits = Math.max(human.credits, GAME_CONSTANTS.SCAN_COST_CREDITS);
+    human.energy = Math.max(human.energy, GAME_CONSTANTS.ANALYZE_COST_ENERGY + GAME_CONSTANTS.SCAN_COST_ENERGY);
+    human.signalTokens = 0;
+    return updated;
+  },
+  prepare: [],
+  steps: [
+    ...discoverySteps(AlienBoardType.AMIBE),
+    { id: 'organites', target: 'species' },
+    // Scan fait : le secteur couvert donne une trace rouge à poser (l'étape suivante s'affiche pendant ce choix)
+    {
+      id: 'scanner', target: 'actions', allowedActions: [ActionType.SCAN_SECTOR],
+      done: c => onTrack(c, LifeTraceType.RED) || (discovered(c) && c.game.interaction?.type === 'PLACING_LIFE_TRACE'),
+    },
+    { id: 'piste', target: 'species', duringChoice: 'PLACING_LIFE_TRACE', done: c => onTrack(c, LifeTraceType.RED) },
+    // La première case rapporte aussi une carte Alien de l'Amibe, à prendre (pioche ou rangée)
+    { id: 'carte', target: 'species', duringChoice: 'ACQUIRING_ALIEN_CARD', done: c => onTrack(c, LifeTraceType.RED) && c.game.interaction?.type !== 'ACQUIRING_ALIEN_CARD' },
+    { id: 'mutation', target: 'species', docLink: SPECIES_DOC[AlienBoardType.AMIBE] },
+    { id: 'conclusion', docLink: SPECIES_DOC[AlienBoardType.AMIBE] },
+  ],
+  deadEnds: [BLUE_TRACE_DEAD_END, ...scanDeadEnds(c => onTrack(c, LifeTraceType.RED))],
+  solution: [{ type: 'ANALYZE' }, { type: 'END_TURN' }, { type: 'SCAN' }],
+  // Trace rouge du scan : la première case de la piste rouge de l'Amibe ; sa carte Alien : celle de la pioche
+  answer: game => {
+    if (game.interaction?.type === 'ACQUIRING_ALIEN_CARD') return { type: 'CHOOSE', choice: { kind: 'ALIEN_CARD', cardId: 'deck' } };
+    return game.interaction?.type === 'PLACING_LIFE_TRACE' && game.board.alienBoards[0].isDiscovered
+      ? { type: 'CHOOSE', choice: { kind: 'LIFE_TRACE', boardIndex: 0, color: LifeTraceType.RED, slotType: LifeTraceLocation.SPECIES, slotIndex: 0 } }
+      : undefined;
+  },
+};
+
+// --- Arkhos (extension) : vaisseau, cadenas, cartes Sécurité et explorations ---
+
+const padlocks = ({ game, humanId }: TutorialContext) => padlocksOf(humanOf(game, humanId));
+/** Carte Sécurité désactivée encore en main */
+const securityInHand = ({ game, humanId }: TutorialContext) => humanOf(game, humanId).cards.find(isSecurityCard);
+/** Trace rouge du joueur sur un emplacement excédentaire d'Arkhos, posée après la découverte */
+const redOnExcess = ({ game, humanId }: TutorialContext) =>
+  game.board.alienBoards[0].lifeTraces.filter(t => t.playerId === humanId && t.type === LifeTraceType.RED && t.location !== LifeTraceLocation.SPECIES).length > 1;
+
+const arkhos: TutorialChapter = {
+  id: 'arkhos',
+  seed: SEED,
+  species: AlienBoardType.ARKHOS,
+  expansion: true,
+  // Après la découverte, un scan couvre le secteur de la Terre : une trace rouge, posée sur un emplacement excédentaire
+  // d'Arkhos pour désactiver la carte Sécurité rouge
+  adjust: (game, humanId) => {
+    const updated = fillEarthSector(readyToDiscover(opponentsPassed(game, humanId), humanId, AlienBoardType.ARKHOS), humanId);
+    const human = requirePlayer(updated, humanId);
+    human.credits = Math.max(human.credits, GAME_CONSTANTS.SCAN_COST_CREDITS);
+    human.energy = Math.max(human.energy, GAME_CONSTANTS.ANALYZE_COST_ENERGY + GAME_CONSTANTS.SCAN_COST_ENERGY);
+    human.signalTokens = 0;
+    return updated;
+  },
+  prepare: [],
+  steps: [
+    ...discoverySteps(AlienBoardType.ARKHOS),
+    // Cartes Sécurité en haut des colonnes du vaisseau (plateau Arkhos)
+    { id: 'securite', target: 'species' },
+    // Scan fait : le secteur couvert donne une trace rouge à poser (l'étape suivante s'affiche pendant ce choix)
+    {
+      id: 'scanner', target: 'actions', allowedActions: [ActionType.SCAN_SECTOR],
+      done: c => redOnExcess(c) || padlocks(c) > 0 || (discovered(c) && c.game.interaction?.type === 'PLACING_LIFE_TRACE'),
+    },
+    { id: 'excedentaire', target: 'species', duringChoice: 'PLACING_LIFE_TRACE', done: c => redOnExcess(c) || padlocks(c) > 0 },
+    { id: 'desactiver', target: 'species', duringChoice: 'DEACTIVATING_SECURITY', done: c => padlocks(c) > 0 },
+    // La carte désactivée est en main : défaussée pour son action gratuite, une exploration mineure
+    { id: 'explorer', target: 'hand', done: c => padlocks(c) > 0 && !securityInHand(c), docLink: SPECIES_DOC[AlienBoardType.ARKHOS] },
+    { id: 'conclusion', docLink: SPECIES_DOC[AlienBoardType.ARKHOS] },
+  ],
+  deadEnds: [
+    BLUE_TRACE_DEAD_END,
+    ...scanDeadEnds(c => redOnExcess(c) || padlocks(c) > 0),
+    // Trace rouge posée sur la case de niveau 0 du vaisseau (pas de désactivation), ou désactivation refusée
+    { id: 'annuler-case', when: c => onTrack(c, LifeTraceType.RED) && padlocks(c) === 0 },
+    { id: 'annuler-refus', when: c => redOnExcess(c) && padlocks(c) === 0 && c.game.interaction?.type !== 'DEACTIVATING_SECURITY' },
+  ],
+  solution: [
+    { type: 'ANALYZE' }, { type: 'END_TURN' }, { type: 'SCAN' },
+    (game, humanId) => ({ type: 'DISCARD_FOR_FREE_ACTION', cardId: requirePlayer(game, humanId).cards.find(isSecurityCard)!.id }),
+  ],
+  // Trace rouge du scan : l'emplacement excédentaire d'Arkhos ; la carte Sécurité rouge désactivée
+  answer: game => {
+    if (game.interaction?.type === 'DEACTIVATING_SECURITY') return { type: 'CHOOSE', choice: { kind: 'ACCEPT', accepted: true } };
+    return game.interaction?.type === 'PLACING_LIFE_TRACE' && game.board.alienBoards[0].isDiscovered
+      ? { type: 'CHOOSE', choice: { kind: 'LIFE_TRACE', boardIndex: 0, color: LifeTraceType.RED, slotType: LifeTraceLocation.TRIANGLE } }
+      : undefined;
+  },
+};
+
+export const SPECIES_CHAPTERS: TutorialChapter[] = [mascamites, anomalies, oumuamua, centauriens, exertiens, glyphides, amoeba, arkhos];

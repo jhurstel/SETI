@@ -1,11 +1,12 @@
 import React, { useMemo } from 'react';
-import { Game, ActionType, GAME_CONSTANTS, InteractionState } from '../../core/types';
+import { actionCost, agencyPassive, hasTechAbility } from '../../core/agencyRules';
+import { Game, ActionType, GAME_CONSTANTS, GamePhase, InteractionState, SectorType } from '../../core/types';
 import { ProbeSystem } from '../../systems/ProbeSystem';
 import { TurnManager } from '../../engine/TurnManager';
 import { ActionValidator, MainActionType } from '../../engine/ActionValidator';
 import { requirePlayer } from '../../core/players';
-import { ActionHexIcon, ActionIconKind, EndTurnIcon } from '../components/GameIcons';
-import { ActionTooltip, ResourceSymbols, PieceSymbol, ScanSymbol, BlueTraceSymbol, CardCostSymbol, TechSymbol } from '../components/BoardTooltips';
+import { ActionHexIcon, ActionIconKind, EndTurnIcon, ResourceIcon } from '../components/GameIcons';
+import { ActionTooltip, AmountSymbol, ResourceSymbols, PieceSymbol, ScanSymbol, BlueTraceSymbol, CardCostSymbol, TechSymbol, ComputingMediaSymbol, MissionMediaSymbol } from '../components/BoardTooltips';
 import { TrackSlot } from './PlayerTracks';
 import type { TutorialAction } from '../../tutorial/types';
 
@@ -24,7 +25,8 @@ export const PlayerActions: React.FC<{
   tutorialBlock?: (action: TutorialAction) => string | null;
 }> = ({ game, playerId, interactionState, isInteractiveMode, onAction, onNextPlayer, handleTooltipHover, handleTooltipLeave, tutorialBlock }) => {
   const currentPlayer = requirePlayer(game, playerId);
-  const isCurrentTurn = game.players[game.currentPlayerIndex].id === currentPlayer.id;
+  // Partie terminée (décompte final) : plus de tour, rien n'est jouable ni ne clignote
+  const isCurrentTurn = game.phase !== GamePhase.FINAL_SCORING && game.players[game.currentPlayerIndex].id === currentPlayer.id;
   const hasPerformedMainAction = currentPlayer.hasPerformedMainAction;
 
   // Disponibilité des actions principales et raison d'un refus : calculées par le moteur
@@ -45,12 +47,17 @@ export const PlayerActions: React.FC<{
     let action = '';
     let bonusLabel = 'Bonus';
 
+    // Agence (extension) : le coût modifié est dessiné tel quel (aussi sur l'hexagone de l'action), sans nom ni note
     switch (actionType) {
-      case ActionType.LAUNCH_PROBE:
-        cost = <ResourceSymbols bonus={{ credits: GAME_CONSTANTS.PROBE_LAUNCH_COST }} />;
-        bonus = <PieceSymbol kind="probe" label="Sonde" />;
+      case ActionType.LAUNCH_PROBE: {
+        cost = <ResourceSymbols bonus={{ credits: actionCost(game, currentPlayer, 'launch').credits }} />;
+        // Sentinel Probe Network : la sonde lancée marque aussi un signal dans son secteur
+        bonus = agencyPassive(game, currentPlayer, 'ON_LAUNCH_SIGNAL')
+          ? <><PieceSymbol kind="probe" label="Sonde" /><span className="seti-board-tooltip-word">et</span><ResourceSymbols bonus={{ signals: [{ amount: 1, scope: SectorType.ANY }] }} /><span className="seti-board-tooltip-word">dans son secteur</span></>
+          : <PieceSymbol kind="probe" label="Sonde" />;
         action = 'Cliquez pour lancer une sonde depuis la Terre';
         break;
+      }
 
       case ActionType.ORBIT:
         cost = <ResourceSymbols bonus={{ credits: GAME_CONSTANTS.ORBIT_COST_CREDITS, energy: GAME_CONSTANTS.ORBIT_COST_ENERGY }} />;
@@ -63,28 +70,33 @@ export const PlayerActions: React.FC<{
         action = 'Cliquez pour poser une sonde sur une planète';
         // Coût courant (moteur) : celui de la planète où se trouve la sonde, sinon le coût de base ; réductions rappelées
         const planetInfo = ProbeSystem.probeOnPlanetInfo(game, currentPlayer.id);
-        const hasExploration3 = currentPlayer.technologies.some(t => t.id.startsWith('exploration-3'));
+        const hasExploration3 = hasTechAbility(currentPlayer, 'exploration-3');
         const reductions = [planetInfo.hasOrbiter && 'orbiteur présent', hasExploration3 && 'Exploration III'].filter(Boolean);
         cost = <ResourceSymbols bonus={{ energy: ProbeSystem.currentLandCost(game, currentPlayer.id) }} note={reductions.length > 0 ? reductions.join(', ') : undefined} />;
         break;
       }
 
       case ActionType.SCAN_SECTOR:
-        cost = <ResourceSymbols bonus={{ credits: GAME_CONSTANTS.SCAN_COST_CREDITS, energy: GAME_CONSTANTS.SCAN_COST_ENERGY }} />;
+        cost = <ResourceSymbols bonus={{ credits: actionCost(game, currentPlayer, 'scan').credits, energy: actionCost(game, currentPlayer, 'scan').energy }} />;
         bonus = <ScanSymbol />;
         action = 'Cliquez pour scanner';
         break;
 
       case ActionType.ANALYZE_DATA:
-        cost = <ResourceSymbols bonus={{ energy: GAME_CONSTANTS.ANALYZE_COST_ENERGY }} />;
+        // Deep Sky Survey : analyse sans énergie (coût du moteur, 0 affiché)
+        cost = agencyPassive(game, currentPlayer, 'ANALYZE_NO_ENERGY')
+          ? <AmountSymbol kind="energy" amount={actionCost(game, currentPlayer, 'analyze').energy} label="Énergie" />
+          : <ResourceSymbols bonus={{ energy: actionCost(game, currentPlayer, 'analyze').energy }} />;
         bonus = <BlueTraceSymbol />;
         action = 'Cliquez pour analyser les données';
         break;
 
       case ActionType.RESEARCH_TECH:
-        cost = <ResourceSymbols bonus={{ media: GAME_CONSTANTS.TECH_RESEARCH_COST_MEDIA }} />;
+        // Fenwick Research Center : 5 Médias au lieu de 6 (coût du moteur)
+        cost = <ResourceSymbols bonus={{ media: actionCost(game, currentPlayer, 'research').media }} />;
         // Le Système solaire tourne avant de prendre la technologie
-        bonus = <><ResourceSymbols bonus={{ rotation: 1 }} /><TechSymbol /></>;
+        // Turing Systems : une technologie Informatique recherchée rapporte aussi 1 Média
+        bonus = <><ResourceSymbols bonus={{ rotation: 1 }} /><TechSymbol />{agencyPassive(game, currentPlayer, 'ON_RESEARCH') && <ComputingMediaSymbol />}</>;
         action = 'Cliquez pour rechercher une technologie';
         break;
 
@@ -103,8 +115,8 @@ export const PlayerActions: React.FC<{
         break;
 
       case ActionType.PLAY_CARD:
-        // Pas de ligne Bonus : les effets dépendent de la carte
-        bonus = undefined;
+        // Pas de ligne Bonus : les effets dépendent de la carte ; Mission Relay : 1 Média pour une carte Mission
+        bonus = agencyPassive(game, currentPlayer, 'ON_PLAY_MISSION_MEDIA') ? <MissionMediaSymbol /> : undefined;
         action = 'Cliquez pour jouer une carte de votre main';
         cost = <CardCostSymbol />;
         break;
@@ -128,23 +140,37 @@ export const PlayerActions: React.FC<{
     </ol>
   }
     available={canEndTurn} hint={canEndTurn ? 'Cliquez pour terminer votre tour' : endTurnReason} />;
+  // Agence : coût réduit dessiné sur l'hexagone (Fenwick : recherche, Deep Sky : analyse)
+  const costBadge = (actionType: MainActionType): React.ReactNode => {
+    if (actionType === ActionType.RESEARCH_TECH && agencyPassive(game, currentPlayer, 'RESEARCH_MEDIA_COST')) {
+      return <ResourceIcon kind="media" amount={actionCost(game, currentPlayer, 'research').media} size={18} />;
+    }
+    if (actionType === ActionType.ANALYZE_DATA && agencyPassive(game, currentPlayer, 'ANALYZE_NO_ENERGY')) {
+      return <ResourceIcon kind="energy" amount={actionCost(game, currentPlayer, 'analyze').energy} size={18} />;
+    }
+    return null;
+  };
   const mainActions: [ActionIconKind, MainActionType][] = [
     ['launch', ActionType.LAUNCH_PROBE], ['orbit', ActionType.ORBIT], ['land', ActionType.LAND], ['scan', ActionType.SCAN_SECTOR],
     ['analyze', ActionType.ANALYZE_DATA], ['card', ActionType.PLAY_CARD], ['research', ActionType.RESEARCH_TECH], ['pass', ActionType.PASS],
   ];
   return (
-    <div className="seti-player-section" data-tutorial="actions">
-      <div className="seti-player-section-title">Actions</div>
+    <div className="seti-player-section seti-actions-section" data-tutorial="actions">
       <div className="seti-main-actions-row">
       <div className="seti-main-actions">
       {mainActions.map(([kind, actionType]) => {
         // Passer attend aussi la fin d'une interaction obligatoire ; les autres actions, la fin d'un mode de sélection
         const reason = blockReason(actionType, actionType === ActionType.PASS ? interactionBlocks : isInteractiveMode);
         const available = !reason;
+        const badge = costBadge(actionType);
         return (
-          <TrackSlot key={actionType} icon={<ActionHexIcon kind={kind} size={42} />} hex label={actionType} tooltip={getActionTooltip(actionType, reason)}
-            clickable={available} flash={available} disabled={!available} onClick={() => onAction(actionType)}
-            onHover={handleTooltipHover} onLeave={handleTooltipLeave} />
+          <span key={actionType} className="seti-main-action-wrap">
+            <TrackSlot icon={<ActionHexIcon kind={kind} size={42} />} hex label={actionType} tooltip={getActionTooltip(actionType, reason)}
+              clickable={available} flash={available} disabled={!available} onClick={() => onAction(actionType)}
+              onHover={handleTooltipHover} onLeave={handleTooltipLeave} />
+            {/* Coût réduit par l'agence, sur l'hexagone */}
+            {badge && <span className="seti-action-cost-badge">{badge}</span>}
+          </span>
         );
       })}
       </div>

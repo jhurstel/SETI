@@ -1,4 +1,8 @@
 import { effectNumber, effectString } from '../core/cardEffects';
+import { SpeciesSystem } from './SpeciesSystem';
+import { actionCost, missingCostReason, xenolabRefusal } from '../core/agencyRules';
+import { AgencySystem } from './AgencySystem';
+import { hasTechAbility } from '../core/agencyRules';
 import { cloneGame } from '../core/cloneGame';
 import { Game, Sector, Bonus, SignalType, GAME_CONSTANTS, InteractionState, ProbeState, HistoryEntry, SectorType, RuleCheck } from '../core/types';
 import { getObjectPosition, createRotationState, calculateAbsolutePosition, getAbsoluteSectorForProbe } from '../core/SolarSystemPosition';
@@ -8,6 +12,7 @@ import { ProbeSystem } from './ProbeSystem';
 import { CardSystem } from './CardSystem';
 import { uniqueId } from '../core/ids';
 import { requirePlayer } from '../core/players';
+import { MAX_NEUTRAL_SIGNALS, NEUTRAL_ID } from '../core/expansion';
 import { playerText } from '../core/historyText';
 
 type ScanSectorSelection = Extract<InteractionState, { type: 'SELECTING_SCAN_SECTOR' }>;
@@ -33,6 +38,12 @@ const SIGNAL_TRIGGERS: Partial<Record<SectorType, string>> = {
   [SectorType.BLUE]: 'GAIN_ON_BLUE_SIGNAL',
 };
 
+/** Nom (partiel) de chaque étoile dans le nom de son secteur du plateau */
+const STAR_NAMES: Partial<Record<SectorType, string>> = {
+  [SectorType.VEGA]: 'Véga', [SectorType.PICTORIS]: 'Pictoris', [SectorType.KEPLER]: 'Kepler', [SectorType.VIRGINIS]: 'Virginis',
+  [SectorType.BARNARD]: 'Barnard', [SectorType.PROXIMA]: 'Proxima', [SectorType.PROCYON]: 'Procyon', [SectorType.SIRIUS]: 'Sirius',
+};
+
 export class ScanSystem {
   /**
    * Vérifie si un joueur peut scanner un secteur
@@ -40,24 +51,17 @@ export class ScanSystem {
   static canScanSector(
     game: Game,
     playerId: string,
-    checkCost: boolean = true
+    checkCost: boolean = true,
+    xenolab: boolean = false
   ): RuleCheck<'canScan'> {
     const player = requirePlayer(game, playerId);
 
+    // Tuile Xenolab (extension) : coût réduit, si elle est active
+    const xenolabReason = xenolab ? xenolabRefusal(player, 'scan') : undefined;
+    if (xenolabReason) return { canScan: false, reason: xenolabReason };
     // Vérifier les ressources
-    if (checkCost && player.credits < GAME_CONSTANTS.SCAN_COST_CREDITS) {
-      return {
-        canScan: false,
-        reason: `Nécessite ${GAME_CONSTANTS.SCAN_COST_CREDITS} crédit${GAME_CONSTANTS.SCAN_COST_CREDITS > 1 ? 's' : ''}`
-      };
-    }
-
-    if (checkCost && player.energy < GAME_CONSTANTS.SCAN_COST_ENERGY) {
-      return {
-        canScan: false,
-        reason: `Nécessite ${GAME_CONSTANTS.SCAN_COST_ENERGY} énergie${GAME_CONSTANTS.SCAN_COST_ENERGY > 1 ? 's' : ''}`
-      };
-    }
+    const costReason = checkCost ? missingCostReason(player, actionCost(game, player, 'scan', xenolab)) : undefined;
+    if (costReason) return { canScan: false, reason: costReason };
 
     return { canScan: true };
   }
@@ -155,6 +159,33 @@ export class ScanSystem {
     return { updatedGame, logs, bonuses, sourcedBonuses };
   }
 
+  /** Secteur d'une étoile (signal « Kepler 22 »…, cartes Démarrage rapide) ; undefined pour une autre portée */
+  static starSector(game: Game, scope: SectorType): Sector | undefined {
+    const name = STAR_NAMES[scope];
+    return name ? game.board.sectors.find(s => s.name.includes(name)) : undefined;
+  }
+
+  /**
+   * Signaux de départ (cartes Démarrage rapide, extension) : marqués dans le secteur de l'étoile sans aucune récompense
+   * (ni donnée, ni PV, ni résolution du secteur). `ownerId` : un joueur ou le neutre (au plus 2 marqueurs neutres par
+   * secteur). Rend le message de l'historique (sans le nom du joueur).
+   */
+  static placeStartSignals(game: Game, ownerId: string, scope: SectorType, amount: number): { updatedGame: Game; message: string } {
+    const updatedGame = cloneGame(game);
+    const sector = this.starSector(updatedGame, scope);
+    if (!sector) return { updatedGame: game, message: '' };
+    const allowed = ownerId === NEUTRAL_ID ? Math.max(0, MAX_NEUTRAL_SIGNALS - sector.signals.filter(s => s.markedBy === NEUTRAL_ID).length) : amount;
+    let placed = 0;
+    for (const signal of sector.signals) {
+      if (placed >= Math.min(amount, allowed)) break;
+      if (signal.marked) continue;
+      signal.marked = true;
+      signal.markedBy = ownerId;
+      placed++;
+    }
+    return { updatedGame, message: `${placed} ${placed > 1 ? 'signaux' : 'signal'} ${sector.color} dans ${sector.name}` };
+  }
+
   /**
    * Vérifie si un secteur est couvert
    */
@@ -198,10 +229,11 @@ export class ScanSystem {
     const sourcedBonuses: Bonus = {};
     const newPendingInteractions: { interaction: InteractionState, playerId: string }[] = [];
     const majorities = this.calculateMajorities(sector);
-    if (majorities.length === 0) {
+    // Marqueurs neutres (extension) : comptés comme un autre joueur, mais le neutre ne couvre jamais le secteur
+    const winnerId = majorities.find(m => m.playerId !== NEUTRAL_ID)?.playerId;
+    if (!winnerId) {
       return { updatedGame, logs: [], bonuses: {}, newPendingInteractions: [] };
     }
-    const winnerId = majorities[0].playerId;
 
     let winner = updatedGame.players.find(p => p.id === winnerId);
     if (winner) {
@@ -280,6 +312,9 @@ export class ScanSystem {
       // Marquer le secteur comme couvert
       sector.isCovered = true;
       sector.coveredBy.push(winnerId);
+      // Glyphides (extension) : le joueur qui couvre le secteur prend son jeton Glyphe
+      const glyph = SpeciesSystem.takeGlyph(updatedGame, winnerId, 'onSectors', sectorId);
+      if (glyph) logs.push(winnerId === playerId ? glyph : `${playerText(winnerId, winner!.name)} ${glyph}`);
 
       // Reset signals
       // Le gagnant (1er) retire ses marqueurs.
@@ -371,23 +406,26 @@ export class ScanSystem {
   }
 
   // Helper pour effectuer une séquence de scan complète
-  static performScanAction(game: Game, isBonus: boolean = false, sequenceId?: string, scanSectorId?: string): { updatedGame: Game, historyEntries: HistoryEntry[], newPendingInteractions: InteractionState[] } {
+  static performScanAction(game: Game, isBonus: boolean = false, sequenceId?: string, scanSectorId?: string, xenolab: boolean = false): { updatedGame: Game, historyEntries: HistoryEntry[], newPendingInteractions: InteractionState[] } {
     // Initier la séquence
     let updatedGame = cloneGame(game);
     if (!sequenceId) sequenceId = `scan-${uniqueId()}`;
     const historyEntries: HistoryEntry[] = [];
     const newPendingInteractions: InteractionState[] = [];
     const currentPlayer = updatedGame.players[updatedGame.currentPlayerIndex];
-    const hasObs1 = currentPlayer.technologies.some(t => t.id.startsWith('observation-1'));
-    const hasObs2 = currentPlayer.technologies.some(t => t.id.startsWith('observation-2'));
-    const hasObs3 = currentPlayer.technologies.some(t => t.id.startsWith('observation-3'));
-    const hasObs4 = currentPlayer.technologies.some(t => t.id.startsWith('observation-4'));
+    const hasObs1 = hasTechAbility(currentPlayer, 'observation-1');
+    const hasObs2 = hasTechAbility(currentPlayer, 'observation-2');
+    const hasObs3 = hasTechAbility(currentPlayer, 'observation-3');
+    const hasObs4 = hasTechAbility(currentPlayer, 'observation-4');
 
     // Payer le coût
     if (!isBonus) {
-      currentPlayer.credits -= GAME_CONSTANTS.SCAN_COST_CREDITS;
-      currentPlayer.energy -= GAME_CONSTANTS.SCAN_COST_ENERGY;
-      historyEntries.push({ message: `paye ${ResourceSystem.formatResource(GAME_CONSTANTS.SCAN_COST_CREDITS, 'CREDIT')} et ${ResourceSystem.formatResource(GAME_CONSTANTS.SCAN_COST_ENERGY, 'ENERGY')} pour <strong>Scanner un secteur</strong>`, playerId: currentPlayer.id, sequenceId });
+      const cost = actionCost(updatedGame, currentPlayer, 'scan', xenolab);
+      currentPlayer.credits -= cost.credits;
+      currentPlayer.energy -= cost.energy;
+      if (xenolab) AgencySystem.flipXenolabTile(currentPlayer, 'scan');
+      const paid = [cost.credits ? ResourceSystem.formatResource(cost.credits, 'CREDIT') : '', cost.energy ? ResourceSystem.formatResource(cost.energy, 'ENERGY') : ''].filter(Boolean).join(' et ');
+      historyEntries.push({ message: `paye ${paid}${xenolab ? ' (tuile Xenolab)' : ''} pour <strong>Scanner un secteur</strong>`, playerId: currentPlayer.id, sequenceId });
     } else {
       historyEntries.push({ message: `gagne l'action <strong>Scanner un secteur</strong>`, playerId: currentPlayer.id, sequenceId });
     }
@@ -422,10 +460,13 @@ export class ScanSystem {
 
     // 2. Signal depuis la rangée de carte
     newPendingInteractions.push({ type: 'SELECTING_SCAN_CARD', sequenceId })
+    // Jetons Signal (extension) : seulement pendant l'action Scanner, après le signal de la rangée
+    if (currentPlayer.signalTokens > 0) newPendingInteractions.push({ type: 'USING_SIGNAL_TOKEN', used: 0, sequenceId });
 
     // 3. Signal depuis Mercure
+    const available = this.observationAvailability(updatedGame, currentPlayer.id);
     if (hasObs2) {
-      if (currentPlayer.mediaCoverage > 0) {
+      if (!available.obs2) {
         newPendingInteractions.push({ type: 'CHOOSING_OBS2_ACTION', sequenceId });
       } else {
         historyEntries.push({ message: "ne peut pas utiliser Observation II (manque de Média)", playerId: currentPlayer.id, sequenceId });
@@ -434,7 +475,7 @@ export class ScanSystem {
 
     // 4. Signal depuis carte de la main (Obs3)
     if (hasObs3) {
-      if (currentPlayer.cards.length > 0) {
+      if (!available.obs3) {
         newPendingInteractions.push({ type: 'CHOOSING_OBS3_ACTION', sequenceId });
       } else {
         historyEntries.push({ message: "ne peut pas utiliser Observation III (manque de cartes en main)", playerId: currentPlayer.id, sequenceId });
@@ -443,10 +484,7 @@ export class ScanSystem {
 
     // 5. Lancer une Sonde pour 1 Energie ou 1 Déplacement
     if (hasObs4) {
-      const canLaunch = currentPlayer.energy >= 1 && ProbeSystem.canLaunchProbe(updatedGame, currentPlayer.id, false).canLaunch;
-      const canMove = currentPlayer.probes.some(p => p.state === ProbeState.IN_SOLAR_SYSTEM);
-
-      if (canLaunch || canMove) {
+      if (!available.obs4Probe || !available.obs4Move) {
         newPendingInteractions.push({ type: 'CHOOSING_OBS4_ACTION', sequenceId });
       } else {
         historyEntries.push({ message: "ne peut pas utiliser Observation IV (conditions non remplies)", playerId: currentPlayer.id, sequenceId });
@@ -545,6 +583,10 @@ export class ScanSystem {
     // Signaux suivants d'une carte « N signaux dans un secteur où se trouve l'une de vos sondes » (28, 88, 118)
     if (interaction.sectorId && sector.id !== interaction.sectorId) {
       return { valid: false, error: 'Les signaux de cette carte vont dans le même secteur.' };
+    }
+    // EXT.22 : un secteur où le joueur a déjà au moins N signaux (le premier signal fixe le secteur des suivants)
+    if (interaction.minOwnSignals && !interaction.sectorId && sector.signals.filter(s => s.markedBy === playerId).length < interaction.minOwnSignals) {
+      return { valid: false, error: `Choisissez un secteur où vous avez au moins ${interaction.minOwnSignals} signaux.` };
     }
 
     const solarSystem = game.board.solarSystem;
@@ -714,6 +756,7 @@ export class ScanSystem {
    * carte 30 (une sonde par signal) : la sonde utilisée est retirée ; sinon (27, 28, 88, 118…) : tous dans le même secteur.
    */
   static scanFollowUp(interaction: ScanSectorSelection, sectorId: string, usedProbeId: string | undefined): ScanFollowUp | undefined {
+    if (interaction.minOwnSignals) return { sectorId };
     if (!interaction.onlyProbes) return undefined;
     if (interaction.anyProbe) return { usedProbeIds: [...(interaction.usedProbeIds || []), usedProbeId!] };
     return { sectorId };
@@ -722,6 +765,33 @@ export class ScanSystem {
   /**
    * Observation II : payer 1 Média pour marquer un signal dans le secteur de Mercure
    */
+  /**
+   * Bonus des technologies Observation II à IV possibles maintenant : pour chaque option, la raison qui l'empêche, ou
+   * undefined si elle est possible (fenêtres de choix : option grisée avec sa raison ; création des choix du scan)
+   */
+  static observationAvailability(game: Game, playerId: string): { obs2?: string; obs3?: string; obs4Probe?: string; obs4Move?: string } {
+    const player = requirePlayer(game, playerId);
+    const launch = ProbeSystem.canLaunchProbe(game, playerId, false);
+    return {
+      obs2: player.mediaCoverage < 1 ? 'Aucun Média à défausser' : undefined,
+      obs3: CardSystem.getHandCards(player).length === 0 ? 'Aucune carte en main' : undefined,
+      obs4Probe: player.energy < 1 ? 'Énergie insuffisante' : !launch.canLaunch ? (launch.reason || 'Lancement impossible') : undefined,
+      obs4Move: player.probes.some(p => p.state === ProbeState.IN_SOLAR_SYSTEM) ? undefined : 'Aucune sonde dans le système solaire',
+    };
+  }
+
+  /**
+   * Raison pour laquelle un bonus Observation du menu des récompenses ne peut plus servir (grisé) : Observation II sans
+   * Média, III sans carte en main, IV sans énergie ni sonde (une seule des deux suffit) ; undefined sinon
+   */
+  static observationUnavailable(game: Game, playerId: string, state: InteractionState): string | undefined {
+    const available = this.observationAvailability(game, playerId);
+    if (state.type === 'CHOOSING_OBS2_ACTION') return available.obs2;
+    if (state.type === 'CHOOSING_OBS3_ACTION') return available.obs3;
+    if (state.type === 'CHOOSING_OBS4_ACTION' && available.obs4Probe && available.obs4Move) return `${available.obs4Probe} ; ${available.obs4Move.charAt(0).toLowerCase()}${available.obs4Move.slice(1)}`;
+    return undefined;
+  }
+
   static applyObservation2(game: Game, playerId: string, sequenceId: string): { updatedGame: Game, historyEntries: HistoryEntry[], newPendingInteractions: InteractionState[], error?: string } {
     const player = game.players.find(p => p.id === playerId);
     if (!player || player.mediaCoverage < 1) {
@@ -763,12 +833,11 @@ export class ScanSystem {
 
     // Lancement gratuit en crédits : l'énergie payée en tient lieu
     const launchRes = ProbeSystem.launchProbe(updatedGame, playerId, true, false);
-    if (launchRes.probeId) {
-      updatedGame = launchRes.updatedGame;
-      historyEntries.push({ message: 'lance 1 sonde depuis la Terre (Observation IV)', playerId, sequenceId });
-      // Ce qui suit le lancement (mission déclenchée) reste dans l'historique
-      historyEntries.push(...launchRes.historyEntries.slice(1).map(e => ({ ...e, sequenceId })));
-    }
-    return { updatedGame, historyEntries, newPendingInteractions: [] };
+    if (!launchRes.probeId) return { updatedGame, historyEntries, newPendingInteractions: [] };
+    updatedGame = launchRes.updatedGame;
+    // Message du lancement (avec le signal de Sentinel Probe Network), puis ses autres conséquences (mission déclenchée)
+    historyEntries.push({ message: `${launchRes.historyEntries[0].message} (Observation IV)`, playerId, sequenceId });
+    historyEntries.push(...launchRes.historyEntries.slice(1).map(entry => ({ ...entry, sequenceId })));
+    return { updatedGame, historyEntries, newPendingInteractions: launchRes.newPendingInteractions };
   }
 }

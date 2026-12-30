@@ -1,6 +1,8 @@
 import { GameRoom } from '../src/session/GameRoom';
 import { GameSession, DispatchResult } from '../src/session/GameSession';
 import { SessionJournal } from '../src/session/SessionJournal';
+import { isSkippable } from '../src/core/types';
+import { ScanSystem } from '../src/systems/ScanSystem';
 import { Command } from '../src/session/commands';
 import { viewFor } from '../src/session/PlayerView';
 import { REVELATION_REASON } from '../src/session/Revelation';
@@ -328,5 +330,52 @@ describe('Annulation stricte en jeu local', () => {
     const barrier = historyLog.findIndex(entry => entry.barrier);
     expect(historyLog.slice(0, barrier + 1).some(entry => entry.previousState)).toBe(false);
     expect(SessionJournal.undoLast(historyLog)).toBeNull();
+  });
+});
+
+describe('Annulation d\'un scan avec les bonus Observation II à IV', () => {
+  /** Joue le scan jusqu'au bout en répondant à chaque fenêtre ; `accept` : accepter les bonus Observation (sinon y renoncer) */
+  function scanToTheEnd(table: Table, accept: boolean) {
+    table.play({ type: 'SCAN' });
+    for (let i = 0; i < 30 && table.game.interaction && table.game.interaction.type !== 'IDLE'; i++) {
+      const active = table.game.interaction;
+      switch (active.type) {
+        case 'CHOOSING_OBS2_ACTION':
+        case 'CHOOSING_OBS3_ACTION':
+          table.play(accept && active.type === 'CHOOSING_OBS2_ACTION' ? { type: 'CHOOSE', choice: { kind: 'ACCEPT', accepted: true } } : { type: 'CHOOSE', choice: { kind: 'ACCEPT', accepted: false } });
+          break;
+        case 'CHOOSING_OBS4_ACTION':
+          table.play(accept ? { type: 'CHOOSE', choice: { kind: 'OBS4', choice: 'MOVE' } } : { type: 'SKIP' });
+          break;
+        case 'SELECTING_SCAN_CARD':
+          table.play({ type: 'CHOOSE', choice: { kind: 'CARD', cardId: table.game.decks.cardRow[0].id } });
+          break;
+        case 'SELECTING_SCAN_SECTOR': {
+          const sector = table.game.board.sectors.find(x => ScanSystem.validateScanSectorSelection(table.game, H, active, x.id).valid)!;
+          table.play({ type: 'CHOOSE', choice: { kind: 'SECTOR', sectorId: sector.id } });
+          break;
+        }
+        case 'CHOOSING_BONUS_ACTION':
+          // Menu des récompenses : chaque bonus Observation dans l'ordre, comme dans l'interface
+          table.play({ type: 'CHOOSE', choice: { kind: 'MENU', index: active.choices.findIndex(c => !c.done) } });
+          break;
+        default:
+          if (!isSkippable(active)) throw new Error(active.type);
+          table.play({ type: 'SKIP' });
+      }
+    }
+  }
+
+  test.each([[true], [false]])('bonus acceptés : %s — une seule annulation ramène avant le scan', async accept => {
+    const table = await soloTable();
+    const p = getPlayer(table.game, H);
+    const techs = ['observation-2', 'observation-3', 'observation-4'].map(id => ({ id, name: id }) as unknown as typeof p.technologies[number]);
+    const game = { ...table.game, players: table.game.players.map(pl => pl.id === H ? { ...pl, technologies: techs, energy: 3 } : pl) };
+    table.game = game;
+    scanToTheEnd(table, accept);
+    expect(table.game).not.toBe(game);
+    expect(table.undo()).toBe(true);
+    expect(table.game.interaction?.type ?? 'IDLE').toBe('IDLE');
+    expect(table.game).toBe(game);
   });
 });

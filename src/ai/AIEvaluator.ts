@@ -1,4 +1,6 @@
 import { Game, Player, ProbeState, DiskName, SectorNumber, LifeTraceType, CardType } from '../core/types';
+import { glyphState } from '../core/glyphs';
+import { AgencySystem } from '../systems/AgencySystem';
 import { ScoreManager } from '../engine/ScoreManager';
 import { ScanSystem } from '../systems/ScanSystem';
 import { CardSystem } from '../systems/CardSystem';
@@ -12,6 +14,19 @@ const DISTANCE_CACHE_SIZE = 2000;
 const distanceCache = new Map<string, number>();
 
 /**
+ * Poids des éléments de l'extension « Agences spatiales » (jetons Signal, jetons Glyphe, action gratuite d'agence encore
+ * disponible), communs à tous les nombres de joueurs : valeurs de départ, non réglées (sans effet sans l'extension).
+ */
+const EXPANSION_WEIGHTS = {
+  // Jeton Signal : un signal de plus pendant un scan, un peu moins qu'un signal posé
+  signalToken: 0.5,
+  // Jeton Glyphe non posé : PV de sa série en fin de partie, plus la ressource qu'il peut rapporter en le déchiffrant
+  glyphToken: 1,
+  // Action gratuite d'agence encore disponible cette manche
+  agencyAction: 1,
+};
+
+/**
  * Poids de la fonction d'évaluation (en équivalent points de victoire).
  * Les ressources et le potentiel perdent leur valeur à mesure que la partie avance.
  * Réglés ensemble par parties entre robots Experts (SPSA, 140 itérations de 48 parties à 2 et 3 joueurs,
@@ -20,6 +35,7 @@ const distanceCache = new Map<string, number>();
  * (+9,0 à 2 joueurs, +4,3 à 3 joueurs). 60 itérations de plus n'ont rien apporté (−1,4 ± 1,5).
  */
 export const DEFAULT_WEIGHTS = {
+  ...EXPANSION_WEIGHTS,
   credit: 1.06,
   energy: 1.1,
   media: 0.66,
@@ -127,6 +143,7 @@ function roundWeights(w: EvaluatorWeights, round: number): { endGame: number; re
  * 109 victoires contre 92 face à DEFAULT_WEIGHTS.
  */
 export const WEIGHTS_3P: EvaluatorWeights = {
+  ...EXPANSION_WEIGHTS,
   credit: 1.6336, energy: 1.4296, media: 0.8452, data: 0.4398, card: 1.2509, cardQuality: 0, maxUsefulCards: 6.9675,
   computerSlot: 0.0844, signal: 0.62, lifeTrace: 0.9422, technology: 2.4269,
   probeInSystem: 0.3193, probeOnPlanet: 6.4049, probeStep: 1.1644,
@@ -147,6 +164,7 @@ export const WEIGHTS_3P: EvaluatorWeights = {
  * cardQuality reste à 0 (toutes les cartes se valent).
  */
 export const WEIGHTS_4P: EvaluatorWeights = {
+  ...EXPANSION_WEIGHTS,
   credit: 1.4018, energy: 1.2387, media: 0.8408, data: 1.094, card: 0.7275, cardQuality: 0.241, maxUsefulCards: 5.9695,
   computerSlot: 0.3527, signal: 0.3851, lifeTrace: 1.1882, technology: 2.7967,
   probeInSystem: 1.872, probeOnPlanet: 7.3369, probeStep: 1.375,
@@ -214,6 +232,7 @@ export class AIEvaluator {
     let value = player.score;
     value += (round ? round.resource : lastFactor) * this.resourceValue(player, w);
     value += (round ? round.board : lastFactor) * this.boardValue(game, player, w);
+    value += (round ? round.resource : lastFactor) * this.expansionValue(game, player, w);
     value += remainingRounds * w.incomePerRound * (player.revenueCredits * w.credit + player.revenueEnergy * w.energy + player.revenueCards * w.card);
 
     // Le décompte final se calcule une seule fois, en fin de partie : il est anticipé (même évaluation pour tous
@@ -261,6 +280,17 @@ export class AIEvaluator {
     return w.dangerPenalty * exposure * 0.1 * projectedScore;
   }
 
+  /**
+   * Extension : jetons Glyphe dont le symbole peut encore être déchiffré (ressource à venir ; leurs séries sont déjà
+   * dans le décompte final anticipé) et action gratuite d'agence encore disponible cette manche. Nul sans l'extension.
+   */
+  private static expansionValue(game: Game, player: Player, w: EvaluatorWeights): number {
+    const deciphered = new Set(glyphState(game)?.translation.map(slot => slot.glyph).filter(Boolean));
+    const decipherable = new Set(player.glyphs.filter(symbol => !deciphered.has(symbol))).size;
+    const agencyAction = player.agency && !player.agency.actionUsed && AgencySystem.agencyOf(game, player)?.action ? 1 : 0;
+    return decipherable * w.glyphToken + agencyAction * w.agencyAction;
+  }
+
   private static resourceValue(player: Player, w: EvaluatorWeights): number {
     // Les cartes Exertiens ne sont pas en main (FAQ Q40) : elles ne valent rien tant qu'elles ne sont pas jouées
     const hand = player.cards.filter(c => c.type !== CardType.EXERTIEN);
@@ -268,6 +298,7 @@ export class AIEvaluator {
       + player.energy * w.energy
       + player.mediaCoverage * w.media
       + player.data * w.data
+      + player.signalTokens * w.signalToken
       + CardValue.handValue(hand, w);
   }
 

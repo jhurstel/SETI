@@ -19,12 +19,14 @@ export interface NewGameOptions {
   firstPlayer?: number | 'random' | 'randomOther';
   /** Jeu local : annulation stricte (une commande qui révèle une information cachée ne s'annule plus) */
   strictUndo?: boolean;
+  /** Extension « Agences spatiales » (désactivée par défaut) */
+  expansion?: boolean;
 }
 
 /** Création d'une partie prête pour la session : joueurs, premier joueur, mise en place et journal de départ */
 export class GameSetup {
   static async newGame(seats: SeatConfig[], options: NewGameOptions = {}): Promise<{ game: Game; entries: HistoryEntry[] }> {
-    const created = await GameFactory.createGame(seats.map(seat => seat.name), true, options.seed);
+    const created = await GameFactory.createGame(seats.map(seat => seat.name), true, options.seed, options.expansion ? { expansion: true } : {});
     seats.forEach((seat, index) => {
       const player = created.players[index];
       player.type = seat.type;

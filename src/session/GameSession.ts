@@ -1,4 +1,7 @@
 import { acceptsChoice, ChoiceFor, ChoiceInteractionType, Game, GamePhase, HistoryEntry, Interaction, InteractionState, InteractionType, isAutomaticInteraction, isSkippable } from '../core/types';
+import { SpeciesSystem } from '../systems/SpeciesSystem';
+import { AgencySystem } from '../systems/AgencySystem';
+import { isExpansion } from '../core/expansion';
 import { GameEngine } from '../engine/Game';
 import { BaseAction } from '../actions/Action';
 import { LaunchProbeAction } from '../actions/LaunchProbeAction';
@@ -142,9 +145,15 @@ const CHOICE_HANDLERS: { [T in ChosenInteractionType]: ChoiceHandler<T> } = {
   },
   ACQUIRING_CARD: (c, active, choice) => InteractionChoices.acquireCard(c.base, c.playerId, active, choice.cardId),
   SELECTING_SCAN_CARD: (c, active, choice) => InteractionChoices.selectScanCard(c.base, active, choice.cardId ?? wrongChoice()),
+  DEACTIVATING_SECURITY: (c, active, choice) => InteractionChoices.deactivateSecurity(c.base, c.playerId, active, choice.accepted),
+  REMOVING_AMOEBA_MARKER: (c, active, choice) => InteractionChoices.removeAmoebaMarker(c.base, c.playerId, active, active.traceIds[choice.index] ?? ''),
+  CHOOSING_ORGANELLE: (c, active, choice) => InteractionChoices.chooseOrganelle(c.base, c.playerId, active, active.organelleIds[choice.index] ?? ''),
+  CHOOSING_GLYPH_GROUP: (c, active, choice) => InteractionChoices.chooseGlyphGroup(c.base, c.playerId, active, choice.index),
+  USING_SIGNAL_TOKEN: (c, active, choice) => InteractionChoices.spendSignalToken(c.base, c.playerId, active, choice.cardId ?? wrongChoice()),
   RESERVING_CARD: (c, active, choice) => {
     const result = InteractionChoices.reserveCards(c.base, c.playerId, active, choice.cardIds);
-    if (result.error || c.game.phase !== GamePhase.SETUP) return result;
+    // Mise en place : au joueur suivant une fois toutes ses réservations faites (agences de l'extension : plusieurs)
+    if (result.error || c.game.phase !== GamePhase.SETUP || result.nextInteraction) return result;
     // Mise en place : la réservation faite, au joueur suivant
     c.outcome.add(result.historyEntries);
     const setup = TurnManager.advanceSetup(result.updatedGame);
@@ -164,6 +173,13 @@ const CHOICE_HANDLERS: { [T in ChosenInteractionType]: ChoiceHandler<T> } = {
   CHOOSING_OBS3_ACTION: (c, active, choice) => InteractionChoices.observation3(c.base, active, choice.accepted),
   CHOOSING_OBS4_ACTION: (c, active, choice) => InteractionChoices.observation4(c.base, c.playerId, active, choice.choice),
   SELECTING_SCAN_SECTOR: (c, active, choice) => ({ game: scanSector(c.base, c.playerId, active, choice.sectorId, c.outcome) }),
+  // Cartes du paquet principal de l'extension
+  CHOOSING_FREE_ACTION_SYMBOL: (c, active, choice) => InteractionChoices.revealSymbolCards(c.base, c.playerId, active, choice.index),
+  SPENDING_CREDITS: (c, active, choice) => InteractionChoices.spendCredits(c.base, c.playerId, active, choice.index),
+  ORBITER_TO_PROBE: (c, active, choice) => InteractionChoices.orbiterToProbe(c.base, c.playerId, active, choice.planetId),
+  DISCARDING_FOR_TRIPLE_ACTION: (c, active, choice) => InteractionChoices.discardForTripleAction(c.base, c.playerId, active, choice.cardId ?? wrongChoice()),
+  DISCARDING_FOR_REVENUES: (c, active, choice) => InteractionChoices.discardForRevenues(c.base, c.playerId, active, choice.cardIds),
+  TAKING_BACK_MISSION: (c, active, choice) => InteractionChoices.takeBackMission(c.base, c.playerId, active, choice.missionId ?? wrongChoice()),
 };
 
 /**
@@ -220,6 +236,11 @@ export class GameSession {
           return { game, entries: [], notifications: [] };
         case 'SETUP_RESERVED': {
           outcome.add(step.historyEntries);
+          // Extension : `settle` passe au joueur suivant une fois toutes les réservations de l'agence faites
+          if (isExpansion(step.updatedGame)) {
+            updated = step.updatedGame;
+            break;
+          }
           const setup = TurnManager.advanceSetup(step.updatedGame);
           outcome.add(setup.historyEntries);
           updated = setup.updatedGame;
@@ -263,6 +284,14 @@ export class GameSession {
       refuse("Terminez d'abord l'action en cours");
     }
 
+    // Mise en place de l'extension : chaque joueur choisit son agence et ses cartes Démarrage rapide, quel que soit le tour
+    if (command.type === 'SETUP_CHOICE') {
+      if (game.phase !== GamePhase.SETUP) refuse('La mise en place est terminée');
+      const res = AgencySystem.chooseSetup(game, playerId, command.agencyId, command.quickStartIds);
+      if (res.error) refuse(res.error);
+      return res.updatedGame;
+    }
+
     const current = game.players[game.currentPlayerIndex];
     if (game.phase !== GamePhase.PLAYING) refuse("La partie n'a pas commencé");
     if (current.id !== playerId) refuse("Ce n'est pas votre tour");
@@ -270,13 +299,13 @@ export class GameSession {
 
     switch (command.type) {
       case 'LAUNCH_PROBE':
-        return this.mainAction(game, new LaunchProbeAction(playerId), outcome);
+        return this.mainAction(game, new LaunchProbeAction(playerId, command.xenolab), outcome);
       case 'SCAN':
-        return this.mainAction(game, new ScanSectorAction(playerId, command.sectorId), outcome);
+        return this.mainAction(game, new ScanSectorAction(playerId, command.sectorId, command.xenolab), outcome);
       case 'ANALYZE':
         return this.mainAction(game, new AnalyzeDataAction(playerId), outcome);
       case 'RESEARCH_TECH': {
-        const researched = this.mainAction(game, new ResearchTechAction(playerId), outcome);
+        const researched = this.mainAction(game, new ResearchTechAction(playerId, undefined, command.xenolab), outcome);
         const pick = researched.interaction;
         if (!command.techId || pick?.type !== 'ACQUIRING_TECH') return researched;
         return this.choose(researched, playerId, pick, { kind: 'TECH', techId: command.techId }, outcome);
@@ -293,6 +322,36 @@ export class GameSession {
         return this.mainAction(game, new PlayCardAction(playerId, command.cardId), outcome, FORCE_STACKING_CARDS.includes(command.cardId));
       case 'PASS':
         return this.mainAction(game, new PassAction(playerId, command.cardsToKeep), outcome, true);
+      case 'PLAY_PREPARED_CARD': {
+        const check = AgencySystem.canPlayPreparedCard(game, playerId);
+        if (!check.canPlay) refuse(check.reason);
+        const taken = AgencySystem.takePreparedCard(game, playerId);
+        return this.mainAction(taken.updatedGame, new PlayCardAction(playerId, taken.cardId, true), outcome);
+      }
+      case 'AGENCY_ACTION': {
+        const res = AgencySystem.applyAction(game, playerId, command.params);
+        if (res.error) refuse(res.error);
+        outcome.add(res.historyEntries);
+        return InteractionQueue.enqueue(res.updatedGame, res.newPendingInteractions, res.historyEntries[0]?.sequenceId);
+      }
+      case 'CLAIM_AGENCY_SLOT': {
+        const res = AgencySystem.claimRewardSlot(game, playerId, command.slot);
+        if (res.error) refuse(res.error);
+        outcome.add(res.historyEntries);
+        return InteractionQueue.enqueue(res.updatedGame, res.newPendingInteractions, res.historyEntries[0]?.sequenceId);
+      }
+      case 'DECIPHER_GLYPH': {
+        const res = SpeciesSystem.decipherGlyph(game, playerId, command.symbol, command.slotIndex);
+        if (res.error) refuse(res.error);
+        outcome.add(res.historyEntries);
+        return InteractionQueue.enqueue(res.updatedGame, res.newPendingInteractions, res.historyEntries[0]?.sequenceId);
+      }
+      case 'PREPARE_CARD': {
+        const res = AgencySystem.prepareCard(game, playerId, command.cardId);
+        if (res.error) refuse(res.error);
+        outcome.add(res.historyEntries);
+        return res.updatedGame;
+      }
       case 'MOVE_PROBE':
         return this.moveProbe(game, playerId, command, outcome);
       case 'TRADE':
@@ -433,6 +492,35 @@ export class GameSession {
         outcome.add(turn.turnEntries);
         current = { ...turn.updatedGame, endingTurn: false };
         continue;
+      }
+
+      if (current.phase === GamePhase.SETUP && isExpansion(current)) {
+        // Robots : leur choix de mise en place, par la même opération que le joueur humain
+        const robot = AgencySystem.playersToChoose(current).find(p => p.type === 'robot');
+        if (robot) {
+          const choice = AIController.bestSetupChoice(current, robot);
+          current = AgencySystem.chooseSetup(current, robot.id, choice.agencyId, choice.quickStartIds).updatedGame;
+          continue;
+        }
+        // Humains qui n'ont pas encore choisi : la fenêtre de mise en place les attend
+        if (AgencySystem.playersToChoose(current).length > 0) return current;
+        if (!AgencySystem.isSetupResolved(current)) {
+          const res = AgencySystem.resolveSetup(current);
+          outcome.add(res.historyEntries);
+          current = InteractionQueue.enqueue(res.updatedGame, res.newPendingInteractions);
+          continue;
+        }
+        // Réservations de l'agence, joueur après joueur (aucune : au suivant)
+        const player = current.players[current.currentPlayerIndex];
+        const left = AgencySystem.setupReservationsLeft(current, player);
+        if (left === 0) {
+          const setup = TurnManager.advanceSetup(current);
+          outcome.add(setup.historyEntries);
+          current = setup.updatedGame;
+          continue;
+        }
+        if (player.type === 'human') return InteractionQueue.set(current, { type: 'RESERVING_CARD', count: left, selectedCards: [] });
+        return current;
       }
 
       if (current.phase === GamePhase.SETUP) {

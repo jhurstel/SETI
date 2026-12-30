@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { hasTechAbility } from '../../core/agencyRules';
 import { CelestialObject, Game, InteractionState, ProbeState } from '../../core/types';
 import { calculateAbsolutePosition, calculateReachableCellsWithEnergy, createRotationState, SolarSystemCell } from '../../core/SolarSystemPosition';
 
@@ -58,7 +59,7 @@ export function useProbeSelection(game: Game, interactionState: InteractionState
 
         const movementBonus = freeMovementCount;
 
-        const hasAsteroidTech = currentPlayer.technologies.some(t => t.id.startsWith('exploration-2'));
+        const hasAsteroidTech = hasTechAbility(currentPlayer, 'exploration-2');
         const hasAsteroidBuff = currentPlayer.activeBuffs.some(b => b.type === 'ASTEROID_EXIT_COST');
         const ignoreAsteroidPenalty = hasAsteroidTech || hasAsteroidBuff;
 

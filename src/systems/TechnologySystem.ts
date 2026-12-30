@@ -1,4 +1,8 @@
 import { effectNumber } from '../core/cardEffects';
+import { SpeciesSystem } from './SpeciesSystem';
+import { AgencySystem } from './AgencySystem';
+import { ResourceSystem } from './ResourceSystem';
+import { actionCost, missingCostReason, xenolabRefusal } from '../core/agencyRules';
 import { cloneGame } from '../core/cloneGame';
 import { Game, Technology, GAME_CONSTANTS, TechnologyCategory, HistoryEntry, RuleCheck, InteractionState } from '../core/types';
 import { ComputerSystem } from './ComputerSystem';
@@ -44,12 +48,14 @@ export class TechnologySystem {
     return result;
   }
 
-  static canResearchTech(game: Game, playerId: string): RuleCheck<'canResearch'> {
+  static canResearchTech(game: Game, playerId: string, xenolab: boolean = false): RuleCheck<'canResearch'> {
     const player = requirePlayer(game, playerId);
 
-    if (player.mediaCoverage < GAME_CONSTANTS.TECH_RESEARCH_COST_MEDIA) {
-      return { canResearch: false, reason: `Nécessite ${GAME_CONSTANTS.TECH_RESEARCH_COST_MEDIA} média${GAME_CONSTANTS.TECH_RESEARCH_COST_MEDIA > 1 ? 's' : ''}` };
-    }
+    // Tuile Xenolab (extension) : coût réduit, si elle est active ; Fenwick : 5 Médias
+    const xenolabReason = xenolab ? xenolabRefusal(player, 'research') : undefined;
+    if (xenolabReason) return { canResearch: false, reason: xenolabReason };
+    const costReason = missingCostReason(player, actionCost(game, player, 'research', xenolab));
+    if (costReason) return { canResearch: false, reason: costReason };
 
     return { canResearch: true };
   }
@@ -124,12 +130,17 @@ export class TechnologySystem {
           player = updatedGame.players.find(p => p.id === playerId)!;
           // Le lancement suit le message de la technologie (il en est une conséquence)
           subEntries.push(...result.historyEntries.map(e => ({ ...e, sequenceId: '' })));
+          newPendingInteractions.push(...result.newPendingInteractions);
           gains.push(`1 Sonde`);
         } else {
           gains.push(`1 Sonde (Perdue: Limite atteinte)`);
         }
       }
     }
+    // Glyphides (extension) : jeton Glyphe de la pile (posé tant qu'elle avait sa tuile 2 PV)
+    const glyph = SpeciesSystem.takeGlyph(updatedGame, playerId, 'onTechStacks', tech.id.substring(0, tech.id.lastIndexOf('-')));
+    if (glyph) gains.push(glyph.replace('gagne ', ''));
+
     // Traitement des buffs actifs (ex: Recherche Ciblée, Coopération Scientifique), avant le message : leurs gains y sont écrits
     const buffsToRemove: number[] = [];
     player.activeBuffs.forEach((buff, index) => {
@@ -177,6 +188,17 @@ export class TechnologySystem {
 
     historyEntries.push({ message: `acquiert technologie "${tech.type} ${tech.name}"${gains.length > 0 ? ` et gagne ${gains.join(', ')}` : ''}`, playerId, sequenceId: '' });
     historyEntries.push(...subEntries);
+
+    // Agence (extension) : Turing (Média pour une technologie Informatique), Helion (emplacement Récompense)
+    const agencyGain = AgencySystem.onResearch(updatedGame, player, tech.type);
+    if (agencyGain.texts.length > 0) {
+      const res = ResourceSystem.processBonuses(agencyGain.bonus, updatedGame, playerId, 'agency', '');
+      updatedGame = res.updatedGame;
+      player = requirePlayer(updatedGame, playerId);
+      historyEntries.push({ message: `${res.logs.join(', ')} ${agencyGain.texts.join(', ')}`, playerId, sequenceId: '' });
+      newPendingInteractions.push(...res.newPendingInteractions);
+    }
+    if (agencyGain.triggered) historyEntries.push({ message: 'déclenche une mission à recouvrir', playerId, sequenceId: '' });
 
     // Traitement des missions conditionnelles (GAIN_ON_TECH)
     const hasFulfillable = CardSystem.processMissionBuffs(player, buff => buff.type === 'GAIN_ON_ANY_TECH' || buff.type === TECH_TRIGGERS[tech.type]);

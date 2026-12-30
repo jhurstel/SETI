@@ -246,7 +246,7 @@ export function answerInteraction(game: Game, humanId: string): Command {
       return { type: 'CHOOSE', choice: { kind: 'LIFE_TRACE', boardIndex: option!.boardIndex, color: option!.color, slotType: option!.location, slotIndex: option!.slotIndex } };
     }
     case 'PLACING_OBJECTIVE_MARKER':
-      return { type: 'CHOOSE', choice: { kind: 'OBJECTIVE', tileId: game.board.objectiveTiles.find(t => !t.markers.includes(humanId))!.id } };
+      return { type: 'CHOOSE', choice: { kind: 'OBJECTIVE', tileId: game.board.objectiveTiles.find(t => !t.markers.includes(humanId) && !t.lastMarkers?.includes(humanId))!.id } };
     case 'SELECTING_SCAN_SECTOR': {
       const sector = game.board.sectors.find(s => s.id === interaction.sectorId)
         ?? game.board.sectors.find(s => s.color === interaction.color);

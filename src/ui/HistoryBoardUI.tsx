@@ -1,34 +1,55 @@
 import React, { useRef, useEffect, useCallback, useLayoutEffect } from 'react';
+import { CardNameText, GlyphIcon } from './components/GlyphIcon';
+import { parseGlyphSymbol } from '../core/glyphs';
+import { GlyphCardSymbol } from './components/GlyphCardSymbol';
+import { AmoebaSectionSymbol } from './components/AmoebaIcons';
+import { ExplorationSymbol } from './components/ArkhosIcons';
+import { GlyphRewardsContext } from './glyphRewards';
 import { useFoldablePanel } from './hooks/useFoldablePanel';
-import { Card, Game, Technology, CardType, HistoryEntry, SectorType } from '../core/types';
+import { Card, Game, Technology, HistoryEntry, LifeTraceType, SectorType } from '../core/types';
 import { CardTooltip } from '../ui/components/CardTooltip';
+import { ExplorationCardLarge } from './components/ArkhosBoard';
+import { arkhosState } from '../core/arkhos';
 import { TechTooltip } from './components/TechTooltip';
 import './HistoryBoardUI.css';
 import { ResourceSystem } from '../systems/ResourceSystem';
 import { ResourceIcon, ResourceIconKind, LifeTraceIcon, AnyLifeTraceIcon, VictoryPointsIcon, ActionHexIcon, RotationChevronIcon, ROTATION_CHEVRON_COLORS } from './components/GameIcons';
 import { LifeTraceColor } from './styles/lifeTraceColors';
-import { ReservationIcon, AnyTechIcon } from './components/ObjectiveSymbol';
+import { ReservationIcon, AnyTechIcon, OrbiterIcon } from './components/ObjectiveSymbol';
+import { AgencyFace, QuickStartFace } from './components/AgencyFace';
 import { Repeated, SectorSignalIcon } from './components/BonusIcons';
 import { PLAYER_NAME, PLAYER_NAME_PART, textFor } from '../core/historyText';
 import { maskText } from '../tutorial/unlock';
 import { useSpeciesMask } from './speciesMask';
+import { findHistoryCard } from './historyCards';
 
 // Ressources dessinées avec les pastilles du livret (les autres gardent leur symbole texte)
 // « Pioche » : carte piochée (« ? ») ; « Carte » : carte au choix, de la rangée ou de la pioche
-const RESOURCE_ICON_KINDS: Record<string, ResourceIconKind> = { CREDIT: 'credit', ENERGY: 'energy', MEDIA: 'media', CARD: 'anyCard', DRAW: 'card', DATA: 'data' };
+const RESOURCE_ICON_KINDS: Record<string, ResourceIconKind> = { CREDIT: 'credit', ENERGY: 'energy', MEDIA: 'media', CARD: 'anyCard', DRAW: 'card', DATA: 'data', SIGNAL_TOKEN: 'signalToken' };
 // Traces de vie (« 2 Traces Jaunes », « 1 trace de vie rouge », « 1 trace de vie (Rouge) », « 1 trace de vie (quelconque) »)
 const LIFE_TRACE_PATTERN = /[Tt]races? (?:de vie )?(?:\((?:[Rr]ouges?|[Jj]aunes?|[Bb]leu(?:es?|s)?|[Qq]uelconques?)\)|[Rr]ouges?|[Jj]aunes?|[Bb]leu(?:es?|s)?)/;
-// Signal d'une couleur de secteur (« marque un signal Jaune dans le secteur … ») et anneau qui tourne (« Système Solaire (Rouge) »)
-const SIGNAL_PATTERN = /[Ss]ignal (?:Rouge|Jaune|Bleu|Noir|Oumuamua)/;
+// Signal d'une couleur de secteur (« marque un signal Jaune dans le secteur … ») ou quelconque (gris) et anneau qui tourne (« Système Solaire (Rouge) »)
+const SIGNAL_PATTERN = /(?:[Ss]ignaux|[Ss]ignal) (?:Rouge|Jaune|Bleu|Noir|Oumuamua|quelconque)/;
 const ROTATION_PATTERN = /\((?:Bleu|Rouge|Jaune)\)/;
+// Glyphides : jeton ou symbole Glyphe nommé (« gagne le jeton Glyphe Nuage », « déchiffre le glyphe Rond », « Lune non déchiffré »,
+// « 1 Nuage ») dessiné en écusson ; « jetons Glyphe » sans symbole : le dos du jeton
+const GLYPH_NAMES = 'Lune|Ampoule|Triangle|Carré|Rond|[EÉ]toile|Nuage';
+const GLYPH_PATTERN = new RegExp(`(?:le )?(?:jeton Glyphe|[Gg]lyphe) (?:${GLYPH_NAMES})|(?:${GLYPH_NAMES})(?= non déchiffré)|(?<=\\d )(?:${GLYPH_NAMES})s?(?![a-zà-ÿ])|jetons Glyphe(?! (?:${GLYPH_NAMES}))`);
+// Amibe : section d'organites (« les organites de la section rouge mutent ») : son symbole Amibe à sa couleur
+const AMOEBA_SECTION_PATTERN = /section (?:rouge|jaune|bleue)/;
+const amoebaSectionColor = (text: string): LifeTraceType => (/rouge/.test(text) ? LifeTraceType.RED : /jaune/.test(text) ? LifeTraceType.YELLOW : LifeTraceType.BLUE);
 const lifeTraceColor = (text: string): LifeTraceColor | undefined => /rouge/i.test(text) ? 'red' : /jaune/i.test(text) ? 'yellow' : /bleu/i.test(text) ? 'blue' : undefined;
 // Autres gains dessinés avec leur symbole du livret, après une quantité (« obtient 2 déplacements gratuits », « 1 Token »,
 // « 2 cartes Alien », « 1 Atterrissage ») ; testés avant les ressources (« carte Alien » avant « carte »)
 const SYMBOL_ICONS: { label: string; plural: string; pattern: RegExp; icon: (amount: number | undefined) => React.ReactNode }[] = [
+    // Arkhos : explorations (« 1 Exploration mineure », « exploration majeure »)
+    { label: 'Exploration mineure', plural: 'Explorations mineures', pattern: /[Ee]xplorations? mineures?/, icon: amount => <Repeated amount={amount ?? 1}><ExplorationSymbol kind="minor" size={15} /></Repeated> },
+    { label: 'Exploration majeure', plural: 'Explorations majeures', pattern: /[Ee]xplorations? majeures?/, icon: amount => <Repeated amount={amount ?? 1}><ExplorationSymbol kind="major" size={15} /></Repeated> },
     { label: 'Déplacement', plural: 'Déplacements', pattern: /[Dd]éplacements?(?: gratuits?)?|[Mm]ouvements? gratuits?/, icon: amount => <ResourceIcon kind="movement" amount={amount} size={15} /> },
     { label: 'Token', plural: 'Tokens', pattern: /[Tt]okens?/, icon: amount => <ResourceIcon kind="token" amount={amount} size={15} /> },
     { label: 'Carte Alien', plural: 'Cartes Alien', pattern: /[Cc]artes? Alien/, icon: amount => <ResourceIcon kind="alienCard" amount={amount} size={15} /> },
     { label: 'Atterrissage', plural: 'Atterrissages', pattern: /[Aa]tterrissages?|[Aa]tterrisseurs?/, icon: amount => <Repeated amount={amount ?? 1}><ActionHexIcon kind="land" size={15} /></Repeated> },
+    { label: 'Orbiteur', plural: 'Orbiteurs', pattern: /[Oo]rbiteurs?/, icon: amount => <Repeated amount={amount ?? 1}><OrbiterIcon size={15} /></Repeated> },
 ];
 const matchesWhole = (pattern: RegExp, text: string) => new RegExp(`^(?:${pattern.source})$`).test(text);
 
@@ -50,59 +71,7 @@ interface HistoryBoardUIProps {
 
 /** Entrées de l'historique, indentées sous leur action (panneau de la partie, fenêtre de fin de partie) */
 export const HistoryList: React.FC<Pick<HistoryBoardUIProps, 'historyLog' | 'game' | 'setActiveTooltip'>> = ({ historyLog, game, setActiveTooltip }) => {
-    const findCardByName = useCallback((name: string): Card | undefined => {
-        if (!name) return undefined;
-        const cleanName = name.trim();
-        const searchIn = (list?: Card[]) => list?.find(c => c.name === cleanName);
-
-        for (const p of game.players) {
-            const c = searchIn(p.cards);
-            if (c) return c;
-            const cPlayed = searchIn(p.playedCards);
-            if (cPlayed) return cPlayed;
-            const cReserved = searchIn(p.reservedCards);
-            if (cReserved) return cReserved;
-            
-            // Recherche dans les missions (reconstruction partielle de la carte)
-            if (p.missions) {
-                const mission = p.missions.find(m => m.name === cleanName);
-                if (mission) {
-                    if (mission.originalCard) return mission.originalCard;
-                    return {
-                        id: mission.cardId,
-                        name: mission.name,
-                        description: mission.description,
-                        type: CardType.CONDITIONAL_MISSION,
-                        cost: 0,
-                    } as Card;
-                }
-            }
-        }
-        const cRow = searchIn(game.decks.cardRow);
-        if (cRow) return cRow;
-
-        const cDeck = searchIn(game.decks.cards);
-        if (cDeck) return cDeck;
-
-        const cDiscard = searchIn(game.decks.discardPile);
-        if (cDiscard) return cDiscard;
-
-        if (game.decks.roundDecks) {
-            for (const key in game.decks.roundDecks) {
-                const cRound = searchIn(game.decks.roundDecks[key]);
-                if (cRound) return cRound;
-            }
-        }
-
-        if (game.species) {
-            for (const s of game.species) {
-                const cSpecies = searchIn(s.cards);
-                if (cSpecies) return cSpecies;
-            }
-        }
-
-        return undefined;
-    }, [game]);
+    const findCardByName = useCallback((name: string): Card | undefined => findHistoryCard(game, name), [game]);
 
     /**
      * Technologie citée par l'historique (« acquiert technologie "Observation I" ») : catégorie puis niveau, le niveau
@@ -131,14 +100,14 @@ export const HistoryList: React.FC<Pick<HistoryBoardUIProps, 'historyLog' | 'gam
         const message = maskText(viewerId ? textFor(raw, viewerId) : raw, speciesMaskValue);
         const resourcePattern = Object.values(ResourceSystem.RESOURCE_CONFIG).map(c => c.regex.source).join('|');
         const symbolPattern = SYMBOL_ICONS.map(s => s.pattern.source).join('|');
-        const splitRegex = new RegExp(`(<strong>[\\s\\S]*?<\\/strong>|${PLAYER_NAME_PART.source}|${LIFE_TRACE_PATTERN.source}|${SIGNAL_PATTERN.source}|${ROTATION_PATTERN.source}|${symbolPattern}|${resourcePattern}|"[^"]+")`, 'g');
+        const splitRegex = new RegExp(`(<strong>[\\s\\S]*?<\\/strong>|${PLAYER_NAME_PART.source}|${GLYPH_PATTERN.source}|${AMOEBA_SECTION_PATTERN.source}|${LIFE_TRACE_PATTERN.source}|${SIGNAL_PATTERN.source}|${ROTATION_PATTERN.source}|${symbolPattern}|${resourcePattern}|"[^"]+")`, 'g');
 
         const parts = message.split(splitRegex);
         // « 2 PV », « 3 Crédits » : le nombre est retiré du texte et dessiné dans l'icône (laurier, pastille, jeton) ;
         // « 2 Traces rouges », « 2 Réservations » : l'icône est répétée
         const iconKeys = ['PV', 'RESERVATION', 'SONDE', 'TECH', ...Object.keys(RESOURCE_ICON_KINDS)];
         const amounts: (number | undefined)[] = parts.map((part, index) => {
-            const takesAmount = index > 0 && (matchesWhole(LIFE_TRACE_PATTERN, part)
+            const takesAmount = index > 0 && (matchesWhole(LIFE_TRACE_PATTERN, part) || matchesWhole(SIGNAL_PATTERN, part) || matchesWhole(GLYPH_PATTERN, part)
                 || SYMBOL_ICONS.some(s => matchesWhole(s.pattern, part))
                 || iconKeys.some(key => new RegExp(`^${ResourceSystem.RESOURCE_CONFIG[key].regex.source}$`).test(part)));
             const amount = takesAmount ? parts[index - 1].match(/(\d+)\s*$/) : null;
@@ -166,7 +135,47 @@ export const HistoryList: React.FC<Pick<HistoryBoardUIProps, 'historyLog' | 'gam
                             }}
                             onMouseLeave={() => setActiveTooltip(null)}
                         >
-                            "{card.name}"
+                            "<CardNameText name={card.name} />"
+                        </span>
+                    );
+                }
+
+                // Extension : agence (par son nom) ou carte Démarrage rapide (par son numéro), dessinée en grand au survol
+                const agency = game.expansion?.agencies.find(a => a.name === name);
+                const quickStart = agency ? undefined : game.expansion?.quickStartCatalog.find(q => q.id === name);
+                if (agency || quickStart) {
+                    return (
+                        <span
+                            key={index}
+                            className="seti-history-card-ref"
+                            onMouseEnter={(e) => {
+                                const rect = e.currentTarget.getBoundingClientRect();
+                                setActiveTooltip({ content: agency ? <AgencyFace agency={agency} /> : <QuickStartFace card={quickStart!} />, rect });
+                            }}
+                            onMouseLeave={() => setActiveTooltip(null)}
+                        >
+                            "{name}"
+                        </span>
+                    );
+                }
+
+                // Arkhos : carte Exploration (« Exploration 3 »), dessinée en grand au survol
+                const explorationId = name.match(/^Exploration (\d+)$/)?.[1];
+                const arkhos = explorationId ? arkhosState(game) : undefined;
+                const exploration = arkhos && [...arkhos.discard, ...arkhos.deck, ...arkhos.aside].find(c => c.id === `EXP.${explorationId}`);
+                if (exploration) {
+                    return (
+                        <span
+                            key={index}
+                            className="seti-history-card-ref"
+                            data-tap-tooltip
+                            onMouseEnter={(e) => {
+                                const rect = e.currentTarget.getBoundingClientRect();
+                                setActiveTooltip({ content: <ExplorationCardLarge card={exploration} />, rect });
+                            }}
+                            onMouseLeave={() => setActiveTooltip(null)}
+                        >
+                            "{name}"
                         </span>
                     );
                 }
@@ -218,9 +227,22 @@ export const HistoryList: React.FC<Pick<HistoryBoardUIProps, 'historyLog' | 'gam
                 const color = lifeTraceColor(part);
                 return <span key={index} className="seti-history-resource-icon" onMouseEnter={(e) => setActiveTooltip({ content: amounts[index] !== undefined ? `${amounts[index]} ${part}` : part, rect: e.currentTarget.getBoundingClientRect() })} onMouseLeave={() => setActiveTooltip(null)}><Repeated amount={amounts[index] ?? 1}>{color ? <LifeTraceIcon color={color} size={15} /> : <AnyLifeTraceIcon size={15} />}</Repeated></span>;
             }
+            if (matchesWhole(AMOEBA_SECTION_PATTERN, part)) {
+                const color = amoebaSectionColor(part);
+                return <span key={index} className="seti-history-resource-icon" onMouseEnter={(e) => setActiveTooltip({ content: `Section ${part.replace('section ', '')} de l'Amibe`, rect: e.currentTarget.getBoundingClientRect() })} onMouseLeave={() => setActiveTooltip(null)}>{part} <AmoebaSectionSymbol color={color} size={15} /></span>;
+            }
+            if (matchesWhole(GLYPH_PATTERN, part)) {
+                const symbol = parseGlyphSymbol(part.split(' ').pop() ?? '');
+                const hidden = /^jetons Glyphe$/.test(part);
+                // Jeton (gagné, déchiffré : posé sur le plateau Traduction) en écusson ; symbole d'une carte (« 1 Nuage », « non déchiffré ») sans écusson
+                const token = /jeton|glyphe/i.test(part);
+                const label = hidden ? 'Jetons Glyphide' : `${token ? 'Jeton Glyphide' : 'Symbole'} ${symbol ?? ''}`.trim();
+                return <span key={index} className="seti-history-resource-icon" onMouseEnter={(e) => setActiveTooltip({ content: amounts[index] !== undefined ? `${amounts[index]} × ${label}` : label, rect: e.currentTarget.getBoundingClientRect() })} onMouseLeave={() => setActiveTooltip(null)}><Repeated amount={amounts[index] ?? 1}>{token || hidden || !symbol ? <GlyphIcon symbol={hidden ? undefined : symbol} size={16} /> : <GlyphRewardsContext.Provider value={null}><GlyphCardSymbol symbol={symbol} size={16} /></GlyphRewardsContext.Provider>}</Repeated></span>;
+            }
             if (matchesWhole(SIGNAL_PATTERN, part)) {
-                const sector = part.replace(/^[Ss]ignal /, '') as SectorType;
-                return <span key={index} className="seti-history-resource-icon" onMouseEnter={(e) => setActiveTooltip({ content: `Signal ${sector}`, rect: e.currentTarget.getBoundingClientRect() })} onMouseLeave={() => setActiveTooltip(null)}><SectorSignalIcon sector={sector} size={15} /></span>;
+                const sector = part.replace(/^[Ss]igna(?:l|ux) /, '') as SectorType;
+                const count = amounts[index];
+                return <span key={index} className="seti-history-resource-icon" onMouseEnter={(e) => setActiveTooltip({ content: count && count > 1 ? `${count} Signaux ${sector}` : `Signal ${sector}`, rect: e.currentTarget.getBoundingClientRect() })} onMouseLeave={() => setActiveTooltip(null)}><Repeated amount={count ?? 1}><SectorSignalIcon sector={sector} size={15} /></Repeated></span>;
             }
             if (matchesWhole(ROTATION_PATTERN, part) && /Système Solaire $/.test(parts[index - 1] ?? '')) {
                 const ring = part.slice(1, -1);

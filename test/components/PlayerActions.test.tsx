@@ -101,3 +101,12 @@ test('blocages de l\'écran : étape du tutoriel puis mode de sélection en cour
   expect(selecting.slot(ActionType.LAUNCH_PROBE).classList.contains('unavailable')).toBe(true);
   expect(selecting.tooltipText(ActionType.LAUNCH_PROBE)).toContain('Terminez d&#x27;abord l&#x27;action en cours');
 });
+
+test('partie terminée (décompte final) : « Prochain joueur » et les actions ne clignotent plus', () => {
+  const game = freshGame();
+  game.phase = GamePhase.FINAL_SCORING;
+  getPlayer(game, P1).hasPerformedMainAction = true;
+  const { container, getByRole } = renderActions(game);
+  expect(container.querySelectorAll('.seti-flash-green')).toHaveLength(0);
+  expect(getByRole('button', { name: 'Prochain joueur' }).getAttribute('aria-disabled')).toBe('true');
+});

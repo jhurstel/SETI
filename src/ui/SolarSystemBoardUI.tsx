@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { actionCost, hasTechAbility } from '../core/agencyRules';
 import { createPortal } from 'react-dom';
-import { Game, Probe, DiskName, SectorNumber, DISK_NAMES, RotationDisk, ProbeState, GAME_CONSTANTS, InteractionState, CelestialObject, GamePhase, LifeTraceType, ActionType, AlienBoardType } from '../core/types';
+import { Game, Probe, DiskName, SectorNumber, DISK_NAMES, RotationDisk, ProbeState, InteractionState, CelestialObject, GamePhase, LifeTraceType, ActionType, AlienBoardType } from '../core/types';
 import { tutorialAllows, useTutorialFocus } from './tutorialFocus';
 import { FIXED_OBJECTS, INITIAL_ROTATING_LEVEL1_OBJECTS, INITIAL_ROTATING_LEVEL2_OBJECTS, INITIAL_ROTATING_LEVEL3_OBJECTS, sectorToIndex } from '../core/SolarSystemPosition';
 import { polarToCartesian, calculateObjectPosition } from './solarGeometry';
@@ -12,7 +13,9 @@ import { ResourceSystem } from '../systems/ResourceSystem';
 import { SpeciesSystem } from '../systems/SpeciesSystem';
 import { Tooltip } from './Tooltip';
 import { PLANET_STYLES, PLANET_SIZES } from './styles/celestialStyles';
-import { PlanetIcon } from './components/PlanetIcon';
+import { PlanetIcon, PlanetGlyphToken, PLANET_GLYPH_HINT } from './components/PlanetIcon';
+import { GlyphToken } from './components/GlyphIcon';
+import { glyphState } from '../core/glyphs';
 import { RotationDiskSector } from './components/RotationDiskSector';
 import { SectorDetails } from './components/SectorDetails';
 import { OumuamuaSvg, PlanetGlobe, CometSvg, AsteroidFieldSvg, SunSvg, ProbeSvg, CapsuleSvg } from './components/CelestialBodies';
@@ -213,6 +216,7 @@ const SolarSystemBoardUIView: React.FC<SolarSystemBoardUIProps> = ({ game, inter
                 {visitMedia}
               </div>
               <div className="planet-window-body">
+                <PlanetGlyphToken game={game} planetId={planetData.id} />
                 <PlanetIcon id={planetData.id} size={planetData.id === 'oumuamua' ? 80 : 220} planetData={planetData} game={game} interactionState={interactionState} onOrbit={onOrbit} onLand={onLand} handleSlotClick={handleSlotClick} removingItem={removingItem} hoverTimeoutRef={hoverTimeoutRef} setHoveredSlot={setHoveredSlot} />
               </div>
             </div>
@@ -231,7 +235,8 @@ const SolarSystemBoardUIView: React.FC<SolarSystemBoardUIProps> = ({ game, inter
               color = '#ff6b6b';
             } else if (!check.canLaunch) {
               // Crédits insuffisants : le coût suffit comme raison ; sinon la raison du moteur (limite de sondes…)
-              text = currentPlayer.credits < GAME_CONSTANTS.PROBE_LAUNCH_COST ? `Nécessite ${GAME_CONSTANTS.PROBE_LAUNCH_COST} crédits` : check.reason || "Impossible";
+              const launchCredits = actionCost(game, currentPlayer, 'launch').credits;
+              text = currentPlayer.credits < launchCredits ? `Nécessite ${launchCredits} crédits` : check.reason || "Impossible";
               color = '#ff6b6b';
             } else if (check.canLaunch) {
               color = '#4a9eff';
@@ -243,7 +248,7 @@ const SolarSystemBoardUIView: React.FC<SolarSystemBoardUIProps> = ({ game, inter
               <>
                 {piecesSummary(piecesOnCell(obj.position.disk, obj.position.sector, obj.level || 0))}
                 {showCost && (
-                  <div className="solar-tooltip-cost-line">Coût :<span className="solar-tooltip-cost"><BonusIcons bonus={{ credits: GAME_CONSTANTS.PROBE_LAUNCH_COST }} size={14} /></span></div>
+                  <div className="solar-tooltip-cost-line">Coût :<span className="solar-tooltip-cost"><BonusIcons bonus={{ credits: actionCost(game, currentPlayer, 'launch').credits }} size={14} /></span></div>
                 )}
                 <div style={{ fontSize: '0.8em', marginTop: '4px', color: ownHere ? '#4a9eff' : color, fontStyle: 'italic' }}>
                   {ownHere ? "Cliquer pour sélectionner votre sonde (lancer : bouton de l'action)" : text}
@@ -264,7 +269,7 @@ const SolarSystemBoardUIView: React.FC<SolarSystemBoardUIProps> = ({ game, inter
         break;
       }
       case 'asteroid': {
-        const hasTech = currentPlayer.technologies.some(t => t.id.startsWith('exploration-2'));
+        const hasTech = hasTechAbility(currentPlayer, 'exploration-2');
         const subContent = hasTech
           ? visitMedia
           : <div style={subtitleStyle}>Quitter nécessite <BonusIcons bonus={{ movements: 1 }} size={14} tooltips /> supplémentaire</div>;
@@ -471,6 +476,7 @@ const SolarSystemBoardUIView: React.FC<SolarSystemBoardUIProps> = ({ game, inter
       boxShadow: '0 0 3px rgba(136, 136, 136, 0.8)',
     };
     const size = PLANET_SIZES[obj.id] || 24;
+    const glyph = glyphState(game)?.onPlanets[obj.id];
 
     // Check if planet has orbiters on it (dashed circle)
     const planetData = getPlanetData(obj.id);
@@ -498,7 +504,7 @@ const SolarSystemBoardUIView: React.FC<SolarSystemBoardUIProps> = ({ game, inter
       const bodies = ProbeSystem.landerBodies(game, currentPlayer.id);
       const planetData = getPlanetData(obj.id);
       canInteract = bodies.includes(obj.id) || !!planetData?.satellites?.some(s => bodies.includes(s.id));
-    } else if (!currentPlayer.hasPerformedMainAction && !isRobot && game.phase !== GamePhase.SETUP) {
+    } else if (!currentPlayer.hasPerformedMainAction && !isRobot && game.phase !== GamePhase.SETUP && game.phase !== GamePhase.FINAL_SCORING) {
       if (obj.id === 'earth') {
         canInteract = ProbeSystem.canLaunchProbe(game, currentPlayer.id).canLaunch && tutorialAllows(tutorialFocus, ActionType.LAUNCH_PROBE);
       } else if (playerProbe) {
@@ -577,6 +583,19 @@ const SolarSystemBoardUIView: React.FC<SolarSystemBoardUIProps> = ({ game, inter
             <PlanetGlobe id={obj.id} size={size - 4} />
           </div>
         )}
+
+        {/* Glyphides : jeton Glyphide de la planète, dans sa case */}
+        {glyph && (() => {
+          // Même place dans la case quelle que soit la rotation des disques (vers l'extérieur, en avant dans le sens
+          // de lecture), symbole tenu droit malgré la rotation du disque (et celle d'Oumuamua)
+          const turned = [0, rotationAngle1, rotationAngle2, rotationAngle3][obj.level || 0] + (obj.id === 'oumuamua' ? 60 : 0);
+          const offset = polarToCartesian(0, 0, size / 2 + 8, sectorCenterAngle - 40);
+          return (
+            <span className="solar-planet-glyph" style={{ top: `calc(50% + ${offset.y}px)`, left: `calc(50% + ${offset.x}px)`, transform: `translate(-50%, -50%) rotate(${-turned}deg)` }}>
+              <GlyphToken symbol={glyph} hint={PLANET_GLYPH_HINT} size={18} />
+            </span>
+          );
+        })()}
 
         {/* Mascamite Tokens */}
         {planetData && planetData.mascamiteTokens && planetData.mascamiteTokens.map((token, i) => {
@@ -1198,6 +1217,7 @@ const SolarSystemBoardUIView: React.FC<SolarSystemBoardUIProps> = ({ game, inter
                     </div>
                   </div>
                   <div className="planet-window-body">
+                    <PlanetGlyphToken game={game} planetId={planetData.id} />
                     <PlanetIcon id={planetData.id} size={planetData.id === 'oumuamua' ? 80 : isMobile ? 170 : 220} planetData={planetData} game={game} interactionState={interactionState} onOrbit={onOrbit} onLand={onLand} handleSlotClick={handleSlotClick} removingItem={removingItem} hoverTimeoutRef={hoverTimeoutRef} setHoveredSlot={setHoveredSlot} />
                   </div>
                 </div>

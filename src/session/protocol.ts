@@ -24,7 +24,7 @@ export interface UndoAvailability {
 }
 
 export type ClientMessage =
-  | { type: 'create'; version: string; name: string; seats: SeatRequest[]; firstPlayer?: FirstPlayerChoice }
+  | { type: 'create'; version: string; name: string; seats: SeatRequest[]; firstPlayer?: FirstPlayerChoice; expansion?: boolean }
   | { type: 'join'; version: string; code: string; name: string }
   | { type: 'resume'; version: string; code: string; token: string }
   /** `requestId` (facultatif) : renvoyé dans l'accusé de réception, après l'état qui suit la commande */
@@ -40,6 +40,8 @@ export type RoomStatus = 'lobby' | 'playing' | 'finished';
 export interface RoomInfo {
   code: string;
   status: RoomStatus;
+  /** Partie avec l'extension « Agences spatiales » */
+  expansion?: boolean;
   seats: { playerId: string; name: string; type: 'human' | 'robot'; aiDifficulty?: AIDifficulty; claimed: boolean; connected: boolean }[];
 }
 
@@ -53,6 +55,8 @@ export interface RoomSummary {
   createdAt: number;
   /** Manche en cours (partie commencée) */
   round?: number;
+  /** Partie avec l'extension « Agences spatiales » */
+  expansion?: boolean;
   seats: { name: string; type: 'human' | 'robot'; aiDifficulty?: AIDifficulty; claimed: boolean }[];
 }
 
@@ -117,7 +121,11 @@ export function parseClientMessage(raw: string): ClientMessage | null {
       const validFirst = first === undefined || first === 'random' || first === 'randomOther'
         || (typeof first === 'number' && Number.isInteger(first) && first >= 0 && first < seats.length);
       if (!valid || !validFirst) return null;
-      const created: ClientMessage = { type: 'create', version: message.version, name: message.name.trim(), seats: seats as SeatRequest[] };
+      if (message.expansion !== undefined && typeof message.expansion !== 'boolean') return null;
+      const created: ClientMessage = {
+        type: 'create', version: message.version, name: message.name.trim(), seats: seats as SeatRequest[],
+        ...(message.expansion ? { expansion: true } : {}),
+      };
       return first === undefined ? created : { ...created, firstPlayer: first as FirstPlayerChoice };
     }
     case 'join':

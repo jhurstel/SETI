@@ -37,6 +37,19 @@ describe('HistoryList', () => {
   });
 });
 
+describe('HistoryList : signaux', () => {
+  test('un signal quelconque est dessiné comme les autres, avec sa propre couleur', () => {
+    const game = { players: [{ id: 'p', name: 'Alice', color: '#4a90e2', cards: [], reservedCards: [], playedCards: [] }], decks: { cards: [], cardRow: [], discardPile: [], roundDecks: {} }, board: { technologyBoard: { available: [], categorySlots: [] } }, species: [] } as unknown as Game;
+    const { container } = render(<HistoryList game={game} setActiveTooltip={() => {}}
+      historyLog={[{ id: '1', playerId: 'p', sequenceId: 's', message: 'gagne 1 Signal Jaune, 1 Signal quelconque' }]} />);
+    const icons = [...container.querySelectorAll('.seti-history-resource-icon')];
+    expect(icons).toHaveLength(2);
+    expect(icons.every(icon => icon.querySelector('svg'))).toBe(true);
+    expect(icons[1].innerHTML).not.toBe(icons[0].innerHTML);
+    expect(container.textContent).not.toContain('quelconque');
+  });
+});
+
 describe('HistoryList : technologies citées', () => {
   // Deux technologies de même niveau dans deux catégories : la catégorie fait la différence
   const tech = (id: string, type: TechnologyCategory, description: string) =>
@@ -113,5 +126,26 @@ describe('Historique : annulation', () => {
     expect(enabled.querySelector('.seti-history-undo-btn.disabled')).toBeNull();
     fireEvent.click(enabled.querySelector('.seti-history-undo-btn')!);
     expect(onUndo).toHaveBeenCalled();
+  });
+});
+
+describe('HistoryList : Amibe', () => {
+  const game = {
+    players: [{ id: 'player_0', name: 'Alice', color: '#4a90e2', type: 'human', cards: [], reservedCards: [], playedCards: [] }],
+    decks: { cards: [], cardRow: [], discardPile: [], roundDecks: {} },
+    board: { technologyBoard: { available: [], categorySlots: [] } },
+    species: [],
+  } as unknown as Game;
+
+  test('la section qui mute est suivie de son symbole Amibe de section, gains en symboles', () => {
+    const { container } = render(
+      <HistoryList game={game} setActiveTooltip={() => {}} historyLog={[
+        { id: '1', playerId: 'player_0', sequenceId: 's', message: 'place une trace de vie Rouge sur le plateau Alien gauche et gagne 3 PV' },
+        { id: '2', playerId: 'player_0', sequenceId: 's', message: 'les organites de la section bleue mutent (Amibe)' },
+      ]} />,
+    );
+    const items = container.querySelectorAll('.seti-history-item');
+    expect(items[1].textContent).toContain('les organites de la section bleue');
+    expect(items[1].querySelector('svg[aria-label="Symbole Amibe de section bleu"]')).toBeTruthy();
   });
 });

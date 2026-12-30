@@ -89,8 +89,8 @@ export class RemoteClient {
   }
 
   /** Crée une salle (`seats` : places dans l'ordre, la première humaine est celle du créateur) */
-  create(name: string, seats: SeatRequest[], firstPlayer?: FirstPlayerChoice): Promise<Seat> {
-    const message: Extract<ClientMessage, { type: 'create' }> = { type: 'create', version: GAME_VERSION, name, seats };
+  create(name: string, seats: SeatRequest[], firstPlayer?: FirstPlayerChoice, expansion = false): Promise<Seat> {
+    const message: Extract<ClientMessage, { type: 'create' }> = { type: 'create', version: GAME_VERSION, name, seats, ...(expansion ? { expansion: true } : {}) };
     return this.open(firstPlayer === undefined ? message : { ...message, firstPlayer });
   }
 

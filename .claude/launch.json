@@ -18,6 +18,32 @@
         "server"
       ],
       "port": 8787
+    },
+    {
+      "name": "seti-main-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "../SETI-main",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "5180",
+        "--strictPort"
+      ],
+      "port": 5180
+    },
+    {
+      "name": "seti-main-server",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "../SETI-main",
+        "run",
+        "server"
+      ],
+      "port": 8787
     }
   ]
 }

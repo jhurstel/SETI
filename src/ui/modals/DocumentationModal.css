@@ -368,3 +368,8 @@
 /* Liste sous le texte d'un symbole du glossaire (Émission d'un message : ses deux façons) */
 .seti-glossary-list { margin: 4px 0 0; padding-left: 18px; }
 .seti-glossary-list li + li { margin-top: 4px; }
+
+/* Plateau d'une espèce (3.5) : à droite de ses règles, qui l'entourent ; symboles et cartes de l'espèce dessous */
+.seti-doc-body .seti-doc-image[src*="/aliens/"] { float: right; width: 220px; max-width: 40%; margin: 4px 0 10px 16px; }
+.seti-doc-body p:has(> .seti-doc-image[src*="/aliens/"]) { margin: 0; }
+.seti-doc-body [data-doc-component="symboles-espece"] { clear: both; }

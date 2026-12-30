@@ -6,13 +6,15 @@ import { useCloseTooltipOnClick } from '../hooks/useCloseTooltipOnClick';
  * Affiche une infobulle du jeu (même aspect que les autres) au survol de son contenu,
  * à la place de l'attribut HTML `title` et de l'infobulle native du navigateur.
  */
-export const HoverTooltip = ({ content, children, className, style, nested = false, tap = false }: {
+export const HoverTooltip = ({ content, children, className, style, nested = false, below = false, tap = false }: {
   content: React.ReactNode;
   children: React.ReactNode;
   className?: string;
   style?: React.CSSProperties;
   /** Dans une autre infobulle : collée à son élément, sans s'écarter des infobulles ouvertes */
   nested?: boolean;
+  /** Infobulle sous l'élément plutôt qu'au-dessus */
+  below?: boolean;
   /** Écran tactile : un appui ouvre l'infobulle et la laisse ouverte (`data-tap-tooltip`), au lieu de l'appui long */
   tap?: boolean;
 }) => {
@@ -28,7 +30,7 @@ export const HoverTooltip = ({ content, children, className, style, nested = fal
     >
       {children}
       {/* Texte seul (libellé d'un symbole) : infobulle à la taille du texte, centrée */}
-      {rect && content && <Tooltip content={typeof content === 'string' ? <div className="seti-tooltip-label">{content}</div> : content} targetRect={rect} disableCollision={nested} />}
+      {rect && content && <Tooltip content={typeof content === 'string' ? <div className="seti-tooltip-label">{content}</div> : content} targetRect={rect} disableCollision={nested} below={below} />}
     </span>
   );
 };

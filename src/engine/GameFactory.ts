@@ -1,28 +1,46 @@
-import { Card, Game, GamePhase, Player, Decks, Species, DataComputer, GAME_CONSTANTS, Technology, SectorType, GameLogEntry, LifeTraceType, NEUTRAL_MILESTONES, AlienBoardType, SignalType, Planet } from '../core/types';
+import { Bonus, Card, Game, GamePhase, Player, Decks, Species, DataComputer, GAME_CONSTANTS, Technology, SectorType, GameLogEntry, LifeTraceType, NEUTRAL_MILESTONES, AlienBoardType, SignalType, Planet, GameOptions, ExplorationCard } from '../core/types';
+import { AgencySystem } from '../systems/AgencySystem';
 import { BoardManager } from './Board';
 import { CardSystem } from '../systems/CardSystem';
 import { Logger } from '../core/Logger';
-import { DataLoader } from '../core/DataLoader';
+import { DataLoader, LoadedExpansion } from '../core/DataLoader';
+import { ARKHOS_LEVEL_BONUSES } from '../core/arkhos';
 import { cloneGame } from '../core/cloneGame';
 import { ResourceSystem } from '../systems/ResourceSystem';
 import { uniqueId } from '../core/ids';
+import { isExpansion, EXPANSION_SETUP } from '../core/expansion';
 import { random, newSeed, seedRandom, getRandomState, setRandomState } from '../core/random';
 
 /** Couleurs des joueurs, dans l'ordre des places (bleu, rouge, jaune, vert) : affichées aussi avant la partie */
 export const PLAYER_COLORS = ['#4a90e2', '#ff6b6b', '#ffd700', '#4caf50'];
 
 /** Fichiers de cartes (public/cards/<nom>.csv) */
-const CARD_FILES = ['main', 'mascamites', 'anomalies', 'oumuamua', 'centauriens', 'exertiens'] as const;
+const CARD_FILES = ['main', 'main_ext1', 'mascamites', 'anomalies', 'oumuamua', 'centauriens', 'exertiens', 'glyphides', 'amibe', 'arkhos_securite'] as const;
 type CardFile = typeof CARD_FILES[number];
+
+/** Données de règles figées (agences, cartes Démarrage rapide) : partagées entre les copies de la partie */
+function deepFrozen<T>(value: T): T {
+  if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.values(value).forEach(deepFrozen);
+    Object.freeze(value);
+  }
+  return value;
+}
+
+/** Piste de l'Amibe d'une couleur : 1 PV, carte Alien et symbole ; carte Alien et symbole ; 1 PV et symbole ; symbole */
+const amoebaTrack = (color: LifeTraceType): Bonus[] => [
+  { pv: 1, speciesCard: 1, amoebaSection: color }, { speciesCard: 1, amoebaSection: color }, { pv: 1, amoebaSection: color }, { amoebaSection: color },
+];
 
 export class GameFactory {
   /**
    * Crée une nouvelle partie
    */
-  static async createGame(playerNames: string[], humanIsFirstPlayer: boolean = true, seed: number = newSeed()): Promise<Game> {
+  static async createGame(playerNames: string[], humanIsFirstPlayer: boolean = true, seed: number = newSeed(), options: GameOptions = {}): Promise<Game> {
     // Cartes lues d'abord : la mise en place tire ensuite sans interruption (pas d'await entre deux tirages)
     const cards = await this.loadAllCards();
-    return this.createGameFromCards(cards, playerNames, humanIsFirstPlayer, seed);
+    const material = options.expansion ? await DataLoader.loadExpansion() : undefined;
+    return this.createGameFromCards(cards, playerNames, humanIsFirstPlayer, seed, options, material);
   }
 
   /** Fichiers des cartes (base et espèces), lus en parallèle */
@@ -32,7 +50,9 @@ export class GameFactory {
   }
 
   /** Partie créée à partir des cartes lues, synchrone ; l'état du générateur atteint est noté dans `rngState` */
-  private static createGameFromCards(cards: Record<CardFile, Card[]>, playerNames: string[], humanIsFirstPlayer: boolean, seed: number): Game {
+  private static createGameFromCards(cards: Record<CardFile, Card[]>, playerNames: string[], humanIsFirstPlayer: boolean, seed: number, options: GameOptions,
+    material?: LoadedExpansion): Game {
+    const expansion = options.expansion === true;
     // Toute la mise en place (et la suite de la partie) découle de la graine
     seedRandom(seed);
 
@@ -44,22 +64,23 @@ export class GameFactory {
 
     // Créer les joueurs
     const players: Player[] = playerNames.map((name, index) =>
-      this.createPlayer(`player_${index}`, name, index + 1, index)
+      this.createPlayer(`player_${index}`, name, index + 1, index, expansion)
     );
 
     // Créer les decks
+    // Extension : ses 42 cartes rejoignent le paquet principal (mélangé ensuite) ; sans elle, le paquet du jeu de base
     const decks: Decks = {
-      cards: cards.main,
+      cards: expansion ? [...cards.main, ...cards.main_ext1] : cards.main,
       cardRow: [],
       discardPile: [],
       roundDecks: {}
     };
 
     // Créer les espèces (non découvertes initialement)
-    const species = this.createSpecies(cards);
+    const species = this.createSpecies(cards, expansion, material?.explorations ?? []);
 
     // Créer le plateau
-    const board = BoardManager.createInitialBoard();
+    const board = BoardManager.createInitialBoard(expansion);
 
     // Journal de départ : l'arrivée des joueurs est écrite par setFirstPlayer (ordre du tour)
     const gameLog: GameLogEntry[] = [];
@@ -80,7 +101,7 @@ export class GameFactory {
       id: `game_${uniqueId()}`,
       seed,
       currentRound: 1,
-      maxRounds: GAME_CONSTANTS.MAX_ROUNDS,
+      maxRounds: expansion ? EXPANSION_SETUP.ROUNDS : GAME_CONSTANTS.MAX_ROUNDS,
       currentPlayerIndex: firstPlayerIndex,
       firstPlayerIndex: firstPlayerIndex,
       phase: GamePhase.SETUP,
@@ -93,7 +114,16 @@ export class GameFactory {
       isRoundEnd: false,
       gameLog,
       neutralMilestonesAvailable,
-      isSpeciesDiscovered: false
+      isSpeciesDiscovered: false,
+      ...(expansion ? { options: { expansion: true } } : {}),
+      // Matériel de l'extension : agences et cartes Démarrage rapide figées, partagées par les copies de la partie
+      ...(expansion && material ? {
+        expansion: {
+          agencies: deepFrozen(material.agencies),
+          quickStarts: material.quickStarts.map(deepFrozen),
+          quickStartCatalog: deepFrozen(material.quickStarts),
+        },
+      } : {}),
     };
 
     // Les tirages suivants (premier joueur, initializeGame) reprennent de cet état
@@ -131,17 +161,20 @@ export class GameFactory {
   /**
    * Crée un joueur initialisé
    */
-  private static createPlayer(id: string, name: string, initialScore: number, index: number): Player {
+  private static createPlayer(id: string, name: string, initialScore: number, index: number, expansion: boolean = false): Player {
+    // Avec l'extension, l'agence remplace la carte Revenus de départ : tout part de 0 (couverture médiatique comprise)
     return {
       id,
       name,
-      credits: GAME_CONSTANTS.INITIAL_CREDITS,
-      energy: GAME_CONSTANTS.INITIAL_ENERGY,
+      credits: expansion ? 0 : GAME_CONSTANTS.INITIAL_CREDITS,
+      energy: expansion ? 0 : GAME_CONSTANTS.INITIAL_ENERGY,
       data: GAME_CONSTANTS.INITIAL_DATA,
-      mediaCoverage: GAME_CONSTANTS.INITIAL_MEDIA_COVERAGE,
-      revenueCredits: GAME_CONSTANTS.INITIAL_REVENUE_CREDITS,
-      revenueEnergy: GAME_CONSTANTS.INITIAL_REVENUE_ENERGY,
-      revenueCards: GAME_CONSTANTS.INITIAL_REVENUE_CARDS,
+      mediaCoverage: expansion ? 0 : GAME_CONSTANTS.INITIAL_MEDIA_COVERAGE,
+      revenueCredits: expansion ? 0 : GAME_CONSTANTS.INITIAL_REVENUE_CREDITS,
+      revenueEnergy: expansion ? 0 : GAME_CONSTANTS.INITIAL_REVENUE_ENERGY,
+      revenueCards: expansion ? 0 : GAME_CONSTANTS.INITIAL_REVENUE_CARDS,
+      signalTokens: 0,
+      glyphs: [],
       probes: [],
       technologies: [],
       cards: [],
@@ -202,9 +235,9 @@ export class GameFactory {
     // Mélanger le deck de cartes
     updatedGame.decks.cards = ResourceSystem.shuffle(updatedGame.decks.cards);
 
-    // Créer les paquets de fin de manche (Manches 1 à 4) avec des vraies cartes
+    // Créer les paquets de fin de manche (toutes les manches sauf la dernière : 1 à 4 ; avec l'extension, 1 à 3) avec des vraies cartes
     const cardsPerDeck = updatedGame.players.length + 1;
-    for (let i = 1; i <= GAME_CONSTANTS.MAX_ROUNDS - 1; i++) {
+    for (let i = updatedGame.currentRound; i <= updatedGame.maxRounds - 1; i++) {
       updatedGame.decks.roundDecks[i] = [];
       for (let j = 0; j < cardsPerDeck; j++) {
         const card = updatedGame.decks.cards.shift();
@@ -218,7 +251,7 @@ export class GameFactory {
     // Distribuer les cartes initiales
     for (let i = 0; i < updatedGame.players.length; i++) {
       const playerId = updatedGame.players[i].id;
-      updatedGame = CardSystem.drawCards(updatedGame, playerId, GAME_CONSTANTS.INITIAL_HAND_SIZE);
+      updatedGame = CardSystem.drawCards(updatedGame, playerId, isExpansion(updatedGame) ? EXPANSION_SETUP.HAND_SIZE : GAME_CONSTANTS.INITIAL_HAND_SIZE);
     }
 
     // Mélanger les cartes des espèces
@@ -231,6 +264,11 @@ export class GameFactory {
 
     // Mélanger les technologies et appliquer les bonus de pile
     this.shuffleTechnologies(updatedGame);
+
+    // Extension : marqueurs neutres (2 joueurs), puis agences et cartes Démarrage rapide proposées à chacun
+    if (updatedGame.expansion) {
+      AgencySystem.dealSetup(updatedGame).forEach(log => Logger.log(updatedGame, log));
+    }
 
     Logger.log(updatedGame, "--- PHASE DE RÉSERVATION ---");
 
@@ -284,8 +322,8 @@ export class GameFactory {
   /**
    * Crée les espèces alien
    */
-  private static createSpecies(cards: Record<CardFile, Card[]>): Species[] {
-    return [
+  private static createSpecies(cards: Record<CardFile, Card[]>, expansion: boolean = false, explorations: ExplorationCard[] = []): Species[] {
+    const base: Species[] = [
       {
         id: `species-${AlienBoardType.MASCAMITES}-${uniqueId()}`,
         name: AlienBoardType.MASCAMITES,
@@ -461,5 +499,61 @@ export class GameFactory {
         discovered: false
       },
     ];
+    // Extension : les Glyphides (jetons Glyphe posés à la découverte, SpeciesSystem.setupGlyphides) et l'Amibe (organites,
+    // SpeciesSystem.setupAmoeba)
+    if (!expansion) return base;
+    return [...base, {
+      id: `species-${AlienBoardType.GLYPHIDES}-${uniqueId()}`,
+      name: AlienBoardType.GLYPHIDES,
+      description: `Nous avons reçu un message qui semble provenir d'une civilisation extraterrestre. Elle semble utiliser un système \
+      linguistique complètement différent du nôtre, que nous devons d'abord déchiffrer. Heureusement, ils nous ont laissé quelques \
+      indices sur la façon de procéder.`,
+      fixedSlots: {
+        redlifetrace: [{ pv: 7, glyphToken: true }, { pv: 3, speciesCard: 1 }, { pv: 2, speciesCard: 1 }],
+        yellowlifetrace: [{ pv: 7, glyphToken: true }, { pv: 3, speciesCard: 1 }, { pv: 2, speciesCard: 1 }],
+        bluelifetrace: [{ pv: 7, glyphToken: true }, { pv: 3, speciesCard: 1 }, { pv: 2, speciesCard: 1 }],
+      },
+      infiniteSlots: {
+        redlifetrace: { glyphToken: true },
+        yellowlifetrace: { glyphToken: true },
+        bluelifetrace: { glyphToken: true },
+      },
+      cards: cards.glyphides,
+      cardRow: [],
+      discovered: false,
+    }, {
+      id: `species-${AlienBoardType.AMIBE}-${uniqueId()}`,
+      name: AlienBoardType.AMIBE,
+      description: `Ce qui semblait être un simple échantillon d'astéroïde s'est révélé être une découverte d'une importance capitale :       un organisme unicellulaire vivant d'origine extraterrestre. Ressemblant aux amibes terrestres, il a captivé l'attention du monde       entier. Étudié dans des conditions de confinement très strictes, il présente une résistance adaptative, comme s'il sabotait       activement tous les efforts que nous mettons en œuvre pour le comprendre.`,
+      // 4 cases par piste, de la première marquée à la dernière ; pas d'emplacement infini. Symbole Amibe d'une case :
+      // les bonus de tous les organites de la section de sa couleur
+      fixedSlots: {
+        redlifetrace: amoebaTrack(LifeTraceType.RED),
+        yellowlifetrace: amoebaTrack(LifeTraceType.YELLOW),
+        bluelifetrace: amoebaTrack(LifeTraceType.BLUE),
+      },
+      infiniteSlots: { redlifetrace: {}, yellowlifetrace: {}, bluelifetrace: {} },
+      cards: cards.amibe,
+      cardRow: [],
+      discovered: false,
+    }, {
+      id: `species-${AlienBoardType.ARKHOS}-${uniqueId()}`,
+      name: AlienBoardType.ARKHOS,
+      description: `Un immense vaisseau abandonné dérive aux confins du système solaire. Ses systèmes de sécurité, toujours \
+      actifs, en verrouillent les niveaux les uns après les autres : il faudra les désactiver pour explorer ses secrets.`,
+      // Vaisseau : 4 niveaux de sécurité par colonne (index = niveau = cadenas requis), sans emplacement infini
+      fixedSlots: {
+        redlifetrace: [...ARKHOS_LEVEL_BONUSES],
+        yellowlifetrace: [...ARKHOS_LEVEL_BONUSES],
+        bluelifetrace: [...ARKHOS_LEVEL_BONUSES],
+      },
+      infiniteSlots: { redlifetrace: {}, yellowlifetrace: {}, bluelifetrace: {} },
+      // Cartes Sécurité : distribuées devant les joueurs à la découverte (SpeciesSystem.setupArkhos), jamais piochées
+      cards: cards.arkhos_securite,
+      cardRow: [],
+      discovered: false,
+      // Paquet Exploration : formé à la découverte ; d'ici là les 9 cartes sont de côté
+      arkhos: { deck: [], discard: [], aside: explorations.map(deepFrozen) },
+    }];
   }
 }

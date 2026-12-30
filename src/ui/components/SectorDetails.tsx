@@ -1,8 +1,11 @@
 import React from 'react';
+import { GlyphIcon, GlyphTokenCaption } from './GlyphIcon';
+import { glyphState } from '../../core/glyphs';
+import { markerOwner } from '../markerOwner';
 import { signalSlotState } from './signalSlotState';
 import { tutorialAllows, useTutorialFocus } from '../tutorialFocus';
 import { SlotTooltip } from './SlotTooltip';
-import { ActionType, Bonus, Game, InteractionState, LifeTraceType, SignalType, GAME_CONSTANTS, Sector, Player } from '../../core/types';
+import { ActionType, Bonus, Game, InteractionState, LifeTraceType, SignalType, GAME_CONSTANTS, Sector, Player, GlyphSymbol } from '../../core/types';
 import { ScanSystem } from '../../systems/ScanSystem';
 import { describeArc, polarToCartesian, sectorNamePrefixAngles, sectorMarkersLength, SECTOR_MARKER_FIRST_DX, SECTOR_MARKER_NEXT_DX } from '../solarGeometry';
 import { BonusIcons } from './BonusIcons';
@@ -92,6 +95,27 @@ const NextCoverSymbols: React.FC<{ sector: Sector, centerAngle: number, radius: 
   );
 };
 
+/** Taille (unités SVG) du jeton Glyphide d'un secteur */
+const SECTOR_GLYPH_SIZE = 8;
+
+/**
+ * Glyphides : jeton Glyphide du secteur, en grand dans son coin droit (fin du nom dans le sens de lecture : angles
+ * croissants en haut, décroissants en bas), par-dessus la piste ; infobulle « Couvrir le secteur pour récupérer »
+ */
+const SectorGlyphToken: React.FC<{ glyph: GlyphSymbol, startAngle: number, endAngle: number, reversed: boolean, radius: number,
+  setActiveTooltip: SectorDetailsProps['setActiveTooltip'] }> = ({ glyph, startAngle, endAngle, reversed, radius, setActiveTooltip }) => {
+  const angle = reversed ? endAngle + 7 : startAngle - 7;
+  const { x, y } = polarToCartesian(100, 100, radius, angle);
+  const half = SECTOR_GLYPH_SIZE / 2;
+  return (
+    <g className="sector-glyph-token" transform={`translate(${x - half * 40 / 44} ${y - half})`}
+      onMouseEnter={e => setActiveTooltip({ content: <GlyphTokenCaption hint="Couvrir le secteur pour récupérer" />, rect: e.currentTarget.getBoundingClientRect() })}
+      onMouseLeave={() => setActiveTooltip(null)}>
+      <GlyphIcon symbol={glyph} size={SECTOR_GLYPH_SIZE} />
+    </g>
+  );
+};
+
 export const SectorDetails: React.FC<SectorDetailsProps> = ({ game, interactionState, highlightedSectorSlots, onSectorClick, setActiveTooltip }) => {
   // Tutoriel : la case du secteur de la Terre ne clignote que si l'étape en cours demande un scan
   const tutorialFocus = useTutorialFocus();
@@ -148,7 +172,7 @@ export const SectorDetails: React.FC<SectorDetailsProps> = ({ game, interactionS
           const angle = firstSlotAngle + (idx * slotSpacing);
           const pos = polarToCartesian(100, 100, slotRadius, angle);
 
-          const player = signal.markedBy ? game.players.find(p => p.id === signal.markedBy) : null;
+          const player = markerOwner(game, signal.markedBy);
 
           const isWhiteSlot = signal.type === SignalType.OTHER;
           const strokeColor = isWhiteSlot ? '#ffffff' : color;
@@ -250,6 +274,12 @@ export const SectorDetails: React.FC<SectorDetailsProps> = ({ game, interactionS
 
             {/* Slots */}
             {slots}
+
+            {/* Glyphides : jeton Glyphide du secteur, par-dessus le reste */}
+            {glyphState(game)?.onSectors[sector.id] && (
+              <SectorGlyphToken glyph={glyphState(game)!.onSectors[sector.id]} startAngle={startAngle} endAngle={endAngle} reversed={isBottom}
+                radius={(textRadius + slotRadius) / 2} setActiveTooltip={setActiveTooltip} />
+            )}
           </g>
         );
       })}

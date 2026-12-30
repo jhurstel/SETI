@@ -1,6 +1,6 @@
 {
   "name": "seti-game",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Adaptation numérique du jeu SETI (Iello)",
   "private": true,
   "engines": {
@@ -23,6 +23,7 @@
     "server:build": "esbuild server/index.ts server/robotWorker.ts --bundle --platform=node --target=node20 --packages=external --outdir=server/build --log-level=warning",
     "server:start": "node server/build/index.js",
     "check:cycles": "node tools/check-cycles.mjs",
+    "agency:saves": "esbuild tools/bench/agencySaves.ts --bundle --platform=node --target=node20 --outdir=tools/bench/build --log-level=warning && node tools/bench/build/agencySaves.js",
     "bench:ai": "esbuild tools/bench/aiBench.ts tools/bench/stateSize.ts --bundle --platform=node --target=node20 --outdir=tools/bench/build --log-level=warning && node tools/bench/build/aiBench.js",
     "tutorial:seed": "esbuild tools/tutorial/findSeed.ts --bundle --platform=node --target=node20 --outdir=tools/tutorial/build --log-level=warning && node tools/tutorial/build/findSeed.js",
     "cards:audit": "esbuild tools/cards/cardAudit.ts --bundle --platform=node --target=node20 --outdir=tools/cards/build --log-level=warning && node tools/cards/build/cardAudit.js",

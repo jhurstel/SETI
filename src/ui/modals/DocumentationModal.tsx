@@ -1,7 +1,8 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { GlyphRewardsContext } from '../glyphRewards';
 import { SymbolGlossary, TechnologyGlossary, ObjectiveGlossary, SpeciesSymbols } from '../components/SymbolGlossary';
-import { CardGlossary, SpeciesCardGlossary } from '../components/CardGlossary';
+import { AgencyGlossary, CardGlossary, ExpansionCardGlossary, QuickStartGlossary, SpeciesCardGlossary } from '../components/CardGlossary';
 import { renderMarkdown } from '../components/markdown';
 import { versionLabel } from '../version';
 import { tutorialProgress } from '../tutorialProgress';
@@ -47,7 +48,7 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({ visible,
     [source, unlockedSpecies],
   );
 
-  // Emplacements {{glossaire}}, {{technologies}}, {{objectifs}}, {{symboles-espece:Nom}}, {{cartes}}, {{cartes-espece:Nom}} du texte :
+  // Emplacements {{glossaire}}, {{technologies}}, {{objectifs}}, {{symboles-espece:Nom}}, {{cartes}}, {{cartes-espece:Nom}}, {{agences}} du texte :
   // le composant y est inséré (vraies icônes du jeu)
   const [componentSlots, setComponentSlots] = useState<Element[]>([]);
   useLayoutEffect(() => {
@@ -61,6 +62,9 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({ visible,
       case 'symboles-espece': return <SpeciesSymbols species={slot.getAttribute('data-doc-arg') ?? ''} />;
       case 'cartes': return <CardGlossary />;
       case 'cartes-espece': return <SpeciesCardGlossary species={slot.getAttribute('data-doc-arg') ?? ''} />;
+      case 'agences': return <AgencyGlossary />;
+      case 'demarrage-rapide': return <QuickStartGlossary />;
+      case 'cartes-extension': return <ExpansionCardGlossary />;
       default: return null;
     }
   };
@@ -70,7 +74,22 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({ visible,
     // Identifiants des titres : slugs (lettres, chiffres, tirets), sans échappement nécessaire
     // Section masquée (espèce pas encore rencontrée) : l'encart des espèces inconnues
     const target = section && (bodyRef.current?.querySelector(`[id="${section}"]`) ?? bodyRef.current?.querySelector(`[id="${LOCKED_SPECIES_ANCHOR}"]`));
-    if (visible && doc && target) target.scrollIntoView({ block: 'start' });
+    const body = bodyRef.current;
+    if (!visible || !doc || !target || !body) return;
+    target.scrollIntoView({ block: 'start' });
+    if (typeof ResizeObserver === 'undefined') return;
+    // Le contenu au-dessus peut encore grandir (images, planches de cartes rendues ensuite) : la section reste en haut
+    // tant que le lecteur ne fait pas défiler lui-même (3 s au plus)
+    const stick = () => target.scrollIntoView({ block: 'start' });
+    const observer = new ResizeObserver(stick);
+    Array.from(body.children).forEach(child => observer.observe(child));
+    const stop = () => {
+      observer.disconnect();
+      ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(type => body.removeEventListener(type, stop));
+    };
+    ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(type => body.addEventListener(type, stop, { passive: true }));
+    const timer = setTimeout(stop, 3000);
+    return () => { clearTimeout(timer); stop(); };
   }, [doc, visible, section]);
 
   // Mobile : sommaire dans un panneau ouvert par le bouton de l'en-tête (pas de place pour la colonne), qui affiche la
@@ -109,7 +128,9 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({ visible,
   };
   const currentTitle = doc?.toc.find(entry => entry.id === currentId)?.title;
 
+  // Planches de cartes hors partie : les symboles Glyphe y sont dessinés seuls, sans la ressource de la partie en cours
   return (
+    <GlyphRewardsContext.Provider value={null}>
     <div className="seti-modal-overlay seti-modal-overlay--docs" onClick={onClose}>
       <div className="seti-doc-modal" onClick={e => e.stopPropagation()} role="dialog" aria-label="Documentation">
         <div className="seti-doc-header">
@@ -148,5 +169,6 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({ visible,
         </div>
       </div>
     </div>
+    </GlyphRewardsContext.Provider>
   );
 };

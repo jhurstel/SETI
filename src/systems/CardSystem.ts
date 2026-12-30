@@ -1,4 +1,6 @@
 import { handCards, isExertienCard } from '../core/hand';
+import { GLYPH_SYMBOLS, parseGlyphSymbol } from '../core/glyphs';
+import { parseAmoebaColor } from '../core/amoeba';
 import { effectNumber, effectString, effectAmount } from '../core/cardEffects';
 import { cloneGame } from '../core/cloneGame';
 import { Game, Card, ProbeState, FreeActionType, Bonus, GAME_CONSTANTS, RevenueType, CardType, Mission, HistoryEntry, InteractionState, LifeTraceType, Player, CardEffect, SectorType, TechnologyCategory, CostType, AlienBoardType, LifeTraceLocation, RuleCheck } from '../core/types';
@@ -7,22 +9,31 @@ import { ResourceSystem } from './ResourceSystem';
 import { ProbeSystem } from './ProbeSystem';
 import { ScanSystem } from './ScanSystem';
 import { SpeciesSystem } from './SpeciesSystem';
+import { AgencySystem } from './AgencySystem';
 import { uniqueId } from '../core/ids';
 import { addImmediateEffects, applyPassiveEffect, lifeTraceColor, PlayCardContext } from './PlayCardEffects';
 import { privateText } from '../core/historyText';
 import { requirePlayer } from '../core/players';
+import { REVENUE_GAINS } from '../core/agencyRules';
 
 /** Missions déclenchées en jouant une carte, selon son coût */
-const PLAY_COST_TRIGGERS: Record<number, string> = { 1: 'GAIN_ON_PLAY_1_CREDIT', 2: 'GAIN_ON_PLAY_2_CREDITS', 3: 'GAIN_ON_PLAY_3_CREDITS' };
+/** Orbiteurs ou atterrisseurs demandés par la mission « total » (carte 132, Navette Spatiale) */
+const ORBITERS_OR_LANDERS_TOTAL = 5;
+
+const PLAY_COST_TRIGGERS:Record<number, string> = { 1: 'GAIN_ON_PLAY_1_CREDIT', 2: 'GAIN_ON_PLAY_2_CREDITS', 3: 'GAIN_ON_PLAY_3_CREDITS' };
 
 /** Actions gratuites des cartes défaussées : ce qu'il faut pour en profiter et ce qu'elles rapportent */
-const FREE_ACTION_DISCARDS: Partial<Record<FreeActionType, { needs: 'probe' | 'data' | 'media', gain: string, bonus: Bonus }>> = {
+const FREE_ACTION_DISCARDS: Partial<Record<FreeActionType, { needs: 'probe' | 'data' | 'media' | 'none', gain: string, bonus: Bonus }>> = {
     [FreeActionType.MOVEMENT]: { needs: 'probe', gain: '1 Déplacement', bonus: { movements: 1 } },
     [FreeActionType.DATA]: { needs: 'data', gain: '1 Donnée', bonus: { data: 1 } },
     [FreeActionType.MEDIA]: { needs: 'media', gain: '1 Média', bonus: { media: 1 } },
     [FreeActionType.PV_MOVEMENT]: { needs: 'probe', gain: '1 PV et 1 Déplacement', bonus: { pv: 1, movements: 1 } },
     [FreeActionType.PV_DATA]: { needs: 'data', gain: '1 PV et 1 Donnée', bonus: { pv: 1, data: 1 } },
     [FreeActionType.TWO_MEDIA]: { needs: 'media', gain: '2 Médias', bonus: { media: 2 } },
+    // Glyphides : la ressource du symbole s'il est déchiffré (rien sinon : la défausse demande confirmation)
+    // Arkhos : cartes Sécurité, une exploration mineure
+    [FreeActionType.EXPLORATION_MINOR]: { needs: 'none', gain: '1 Exploration mineure', bonus: { explorationMinor: 1 } },
+    ...Object.fromEntries(GLYPH_SYMBOLS.map(symbol => [`1 ${symbol}`, { needs: 'none', gain: `1 ${symbol}`, bonus: { glyph: [{ symbol, amount: 1 }] } }])),
 };
 
 /**
@@ -147,7 +158,7 @@ export class CardSystem {
      * Gain ou achat (3 Médias) d'une carte de la rangée ou de la pioche (cardId absent).
      * Avec triggerFreeAction (Subventions, carte 11), la carte est révélée et son action gratuite appliquée.
      */
-    static acquireCard(game: Game, playerId: string, cardId: string | undefined, options: { isFree?: boolean; triggerFreeAction?: boolean } = {}, sequenceId?: string): {
+    static acquireCard(game: Game, playerId: string, cardId: string | undefined, options: { isFree?: boolean; triggerFreeAction?: boolean; gainRevenueCorner?: boolean } = {}, sequenceId?: string): {
         updatedGame: Game; historyEntries: HistoryEntry[]; newPendingInteractions: InteractionState[]; error?: string;
     } {
         const handBefore = game.players.find(p => p.id === playerId)?.cards.map(c => c.id) || [];
@@ -155,7 +166,7 @@ export class CardSystem {
         if (bought.error) return { updatedGame: game, historyEntries: [], newPendingInteractions: [], error: bought.error };
 
         // Partie déjà copiée par buyCard (sans erreur) : modifiée sans nouvelle copie
-        const updatedGame = bought.updatedGame;
+        let updatedGame = bought.updatedGame;
         const player = updatedGame.players.find(p => p.id === playerId)!;
         // Carte reçue, révélée par son action gratuite (cartes figées et partagées : remplacée, pas modifiée)
         const index = player.cards.findIndex(c => !handBefore.includes(c.id));
@@ -169,6 +180,12 @@ export class CardSystem {
             : `paye 3 médias pour acheter ${cardId ? `"${cardName}" depuis la rangée` : `${privateText(playerId, `"${cardName}"`, 'une carte')} depuis la pioche`}`;
 
         if (options.triggerFreeAction && card) {
+            // Déplacement gratuit : perdu sans sonde (ni capsule) à déplacer, sans choix à faire
+            const freeMove = () => {
+                if (!ProbeSystem.hasMovablePiece(player)) return ', inutilisé (aucune sonde dans le système solaire)';
+                newPendingInteractions.push({ type: 'MOVING_PROBE', count: 1, sequenceId });
+                return '';
+            };
             switch (card.freeAction) {
                 case FreeActionType.MEDIA:
                     player.mediaCoverage = Math.min(player.mediaCoverage + 1, GAME_CONSTANTS.MAX_MEDIA_COVERAGE);
@@ -179,13 +196,11 @@ export class CardSystem {
                     message += ' et gagne 1 Donnée';
                     break;
                 case FreeActionType.MOVEMENT:
-                    newPendingInteractions.push({ type: 'MOVING_PROBE', count: 1, sequenceId });
-                    message += ' et gagne 1 Déplacement';
+                    message += ' et gagne 1 Déplacement' + freeMove();
                     break;
                 case FreeActionType.PV_MOVEMENT:
                     player.score += 1;
-                    newPendingInteractions.push({ type: 'MOVING_PROBE', count: 1, sequenceId });
-                    message += ' et gagne 1 PV et 1 Déplacement';
+                    message += ' et gagne 1 PV et 1 Déplacement' + freeMove();
                     break;
                 case FreeActionType.PV_DATA:
                     player.score += 1;
@@ -198,7 +213,16 @@ export class CardSystem {
                     break;
             }
         }
-        return { updatedGame, historyEntries: [{ message, playerId, sequenceId }], newPendingInteractions };
+        // Mission Relay : la ressource du coin Revenus de la carte gagnée
+        const extraEntries: HistoryEntry[] = [];
+        if (options.gainRevenueCorner && card) {
+            const res = ResourceSystem.processBonuses(REVENUE_GAINS[card.revenue] ?? {}, updatedGame, playerId, 'agency', sequenceId ?? '');
+            updatedGame = res.updatedGame;
+            if (res.logs.length) message += ` et ${res.logs.join(', ')} (coin Revenus)`;
+            extraEntries.push(...res.historyEntries);
+            newPendingInteractions.push(...res.newPendingInteractions);
+        }
+        return { updatedGame, historyEntries: [{ message, playerId, sequenceId }, ...extraEntries], newPendingInteractions };
     }
 
     /**
@@ -228,7 +252,9 @@ export class CardSystem {
                 if (effect.target === 'PROBE') bonus.probe = (bonus.probe || 0) + effectNumber(effect);
                 if (effect.target === 'DATA') bonus.data = (bonus.data || 0) + effectNumber(effect);
                 if (effect.target === 'MEDIA') bonus.media = (bonus.media || 0) + effectNumber(effect);
+                if (effect.target === 'RESERVATION') bonus.revenue = (bonus.revenue || 0) + effectNumber(effect);
             } else if (effect.type === 'ACTION') {
+                if (effect.target === 'ORBIT') bonus.orbit = (bonus.orbit || 0) + effectNumber(effect);
                 if (effect.target === 'MOVEMENT') bonus.movements = (bonus.movements || 0) + effectNumber(effect);
                 if (effect.target === 'LAND') bonus.landing = (bonus.landing || 0) + effectNumber(effect);
                 if (effect.target === 'TECH') {
@@ -335,7 +361,7 @@ export class CardSystem {
     /**
      * Joue une carte de la main du joueur
      */
-    static playCard(game: Game, playerId: string, cardId: string): { updatedGame: Game, historyEntries: HistoryEntry[], newPendingInteractions: InteractionState[] } {
+    static playCard(game: Game, playerId: string, cardId: string, free: boolean = false): { updatedGame: Game, historyEntries: HistoryEntry[], newPendingInteractions: InteractionState[] } {
         const updatedGame = cloneGame(game);
         const player = requirePlayer(updatedGame, playerId);
 
@@ -344,8 +370,10 @@ export class CardSystem {
 
         const card = player.cards[cardIndex];
 
-        // Vérification du coût
-        if (card.costType === CostType.ENERGY) {
+        // Vérification du coût (carte préparée par Futurespan : jouée gratuitement)
+        if (free) {
+            // rien à payer
+        } else if (card.costType === CostType.ENERGY) {
             if (player.energy < card.cost) {
                 return { updatedGame: game, historyEntries: [], newPendingInteractions: [] };
             }
@@ -413,8 +441,13 @@ export class CardSystem {
         // Effets immédiats (gains) et passifs (buffs, gains conditionnels) : systems/PlayCardEffects
         addImmediateEffects(card.immediateEffects, bonuses);
         const sequenceId = `seq-${uniqueId()}`;
-        const effectContext: PlayCardContext = { game: updatedGame, player, card, bonuses, extraInteractions, takenRowCards, sequenceId };
+        const effectContext: PlayCardContext = { game: updatedGame, player, card, bonuses, extraInteractions, takenRowCards, sequenceId, notes: [] };
         card.passiveEffects.forEach(effect => applyPassiveEffect(effectContext, effect));
+        // Jeton Signal gagné avec un scan (EXT.13 : « Puis gagnez 1 Jeton Signal ») : reçu après le scan, qui ne peut pas s'en servir
+        if (bonuses.scan && bonuses.signalToken) {
+            extraInteractions.push({ type: 'TRIGGER_CARD_EFFECT', effectType: 'SIGNAL_TOKEN_AFTER_SCAN', value: bonuses.signalToken, cardId: card.id, afterGains: true });
+            delete bonuses.signalToken;
+        }
 
         // Traitement des effets permanents (Missions déclenchables)
         card.permanentEffects.forEach((effect, idx) => {
@@ -467,6 +500,7 @@ export class CardSystem {
             if (drawn) gain += ` ${privateText(playerId, `"${drawn.name}"`)}`;
             historyEntries.push({ message: `réserve "${card.name}" et gagne ${gain}`, playerId, sequenceId });
         }
+        effectContext.notes.forEach(note => historyEntries.push({ message: note, playerId, sequenceId }));
         if (takenRowCards.length > 0) {
             historyEntries.push({ message: `prend en main les cartes de la rangée : ${takenRowCards.map(n => `"${n}"`).join(', ')}`, playerId, sequenceId });
         }
@@ -749,9 +783,17 @@ export class CardSystem {
      */
     static unclaimedMissionWarning(game: Game, playerId: string, ending: 'END_TURN' | 'PASS'): string | null {
         const claimable = this.claimableRequirements(game, playerId);
-        if (claimable.length === 0) return null;
-        const names = [...new Set(claimable.map(c => requirePlayer(game, playerId).missions.find(m => m.id === c.missionId)!.name))];
-        const what = claimable.length > 1 ? `${claimable.length} objectifs de mission peuvent être validés` : 'Un objectif de mission peut être validé';
+        // Missions de l'agence (extension) : un emplacement Récompense déclenché compte comme un cercle de mission
+        const agencySlots = AgencySystem.claimableSlots(game, playerId);
+        const agencyTriggers = new Set(agencySlots.map(slot => requirePlayer(game, playerId).agency!.triggeredSlots!.find(t => t.key === slot.key)!.trigger)).size;
+        const count = claimable.length + agencyTriggers;
+        if (count === 0) return null;
+        const player = requirePlayer(game, playerId);
+        const names = [...new Set([
+            ...claimable.map(c => player.missions.find(m => m.id === c.missionId)!.name),
+            ...(agencyTriggers > 0 ? [AgencySystem.agencyOf(game, player)!.name] : []),
+        ])];
+        const what = count > 1 ? `${count} objectifs de mission peuvent être validés` : 'Un objectif de mission peut être validé';
         return `${what} (${names.map(n => `"${n}"`).join(', ')}) : cliquez sur le cercle qui clignote pour en recevoir la récompense. ${ending === 'PASS' ? 'Passer' : 'Terminer le tour'} sans le faire ?`;
     }
 
@@ -807,8 +849,13 @@ export class CardSystem {
             'GAIN_ON_TECH',
             'GAIN_ON_SIGNAL',
             'GAIN_ON_LIFETRACE',
+            'GAIN_ON_SPECIES_LIFETRACE',
             'GAIN_ON_DISCARD',
-            'GAIN_ON_PLAY'
+            'GAIN_ON_PLAY',
+            // Extension : nombre de planètes, ressources à zéro, données au total
+            'GAIN_IF_PROBES_ON_PLANETS',
+            'GAIN_IF_ZERO',
+            'GAIN_IF_DATA_TOTAL'
         ];
 
         let target: string | undefined;
@@ -843,6 +890,12 @@ export class CardSystem {
                     else if (bonusType === 'move' || bonusType === 'moves' || bonusType === 'movements') rewards.movements = (rewards.movements || 0) + bonusValue;
                     else if (bonusType === 'reservation') rewards.revenue = (rewards.revenue || 0) + bonusValue;
                     else if (bonusType === 'token' || bonusType === 'tokens') rewards.token = (rewards.token || 0) + bonusValue;
+                    else if (bonusType === 'signaltoken') rewards.signalToken = (rewards.signalToken || 0) + bonusValue;
+                    else if (parseGlyphSymbol(bonusType)) (rewards.glyph ??= []).push({ symbol: parseGlyphSymbol(bonusType)!, amount: bonusValue });
+                    else if (parseAmoebaColor(bonusType)) (rewards.amoeba ??= []).push({ color: parseAmoebaColor(bonusType)!, amount: bonusValue });
+                    else if (bonusType === 'exploration_mineure') rewards.explorationMinor = (rewards.explorationMinor || 0) + bonusValue;
+                    else if (bonusType === 'exploration_majeure') rewards.explorationMajor = (rewards.explorationMajor || 0) + bonusValue;
+                    else if (bonusType === 'pv_par_case_vide') rewards.emptySlotPv = (rewards.emptySlotPv || 0) + bonusValue;
                     else if (bonusType === 'yellowlifetrace') {
                         if (!rewards.lifetraces) rewards.lifetraces = [];
                         rewards.lifetraces.push({ amount: bonusValue, scope: LifeTraceType.YELLOW });
@@ -874,6 +927,23 @@ export class CardSystem {
         return rewards;
     }
 
+    /** Cases du système solaire où sont les sondes du joueur (dans l'espace, pas en orbite ni posées) */
+    static probeCells(game: Game, player: Player): { disk: string; sector: number; planetId?: string; hasAsteroid?: boolean; hasComet?: boolean }[] {
+        const solar = game.board.solarSystem;
+        const rotationState = createRotationState(solar.rotationAngleLevel1, solar.rotationAngleLevel2, solar.rotationAngleLevel3);
+        return player.probes.flatMap(p => {
+            if (p.state !== ProbeState.IN_SOLAR_SYSTEM || !p.solarPosition) return [];
+            const absSector = getAbsoluteSectorForProbe(p.solarPosition, rotationState);
+            const cell = getCell(p.solarPosition.disk, absSector, rotationState, solar.extraCelestialObjects);
+            return [{ disk: p.solarPosition.disk, sector: absSector, planetId: cell?.planetId, hasAsteroid: cell?.hasAsteroid, hasComet: cell?.hasComet }];
+        });
+    }
+
+    /** Données posées dans l'ordinateur du joueur */
+    static computerData(player: Player): number {
+        return Object.values(player.dataComputer.slots).filter(slot => slot.filled).length;
+    }
+
     private static checkMissionCondition(game: Game, playerId: string, conditionType: string, target: string | undefined, rewards: Bonus, parts: string[], skipConditionCheck: boolean): Bonus | null {
 
         // Vérification des conditions
@@ -882,6 +952,12 @@ export class CardSystem {
 
             // Si on saute la vérification (car l'événement a déjà été validé par le système)
             if (skipConditionCheck) return rewards;
+
+            // « total » (carte 132) : 5 orbiteurs ou atterrisseurs en tout, lunes comprises
+            if (target === 'total') {
+                const placed = requirePlayer(game, playerId).probes.filter(p => p.state === ProbeState.IN_ORBIT || p.state === ProbeState.LANDED).length;
+                return placed >= ORBITERS_OR_LANDERS_TOTAL ? rewards : null;
+            }
 
             const hasPresence = targets.every(t => ProbeSystem.hasPresenceOnPlanet(game, playerId, t));
             if (hasPresence) return rewards;
@@ -915,6 +991,11 @@ export class CardSystem {
                 else if (target === 'blue') { color = SectorType.BLUE; required = 2; }
                 else if (target === 'yellow') { color = SectorType.YELLOW; required = 2; }
                 else if (target === 'black') { color = SectorType.BLACK; required = 1; }
+                else if (target === 'any3') {
+                    // EXT.9 : 3 couvertures du joueur, tous secteurs confondus
+                    const covers = game.board.sectors.reduce((n, s) => n + s.coveredBy.filter(id => id === playerId).length, 0);
+                    if (covers >= 3) return rewards;
+                }
 
                 if (color) {
                     let count = 0;
@@ -1035,6 +1116,43 @@ export class CardSystem {
             }
         }
 
+        // --- Conditions des cartes de l'extension ---
+
+        if (conditionType === 'GAIN_IF_PROBES_ON_PLANETS') {
+            // EXT.7 : des sondes dans l'espace sur <cible> planètes différentes, Terre exclue
+            const planets = new Set(this.probeCells(game, player).map(cell => cell.planetId).filter(id => id && id !== 'earth'));
+            if (planets.size >= Number(target)) return rewards;
+        }
+
+        if (conditionType === 'GAIN_IF_PROBE_ON_ANY_ASTEROID') {
+            // EXT.11 : une sonde sur un champ d'astéroïdes, où qu'il soit
+            if (this.probeCells(game, player).some(cell => cell.hasAsteroid)) return rewards;
+        }
+
+        if (conditionType === 'GAIN_IF_ZERO') {
+            // EXT.16 (media), EXT.28 (credits&energy&hand) : chaque ressource citée à zéro
+            const amounts: Record<string, number> = {
+                media: player.mediaCoverage, credits: player.credits, energy: player.energy, hand: this.getHandCards(player).length,
+            };
+            if ((target || '').split('&').every(key => amounts[key] === 0)) return rewards;
+        }
+
+        if (conditionType === 'GAIN_IF_DATA_TOTAL') {
+            // EXT.35 : données de la réserve et de l'ordinateur
+            if (player.data + this.computerData(player) >= Number(target)) return rewards;
+        }
+
+        if (conditionType === 'GAIN_IF_SIGNAL_COLORS') {
+            // EXT.41 : un signal du joueur dans un secteur jaune, un rouge, un bleu et un noir
+            const colors = new Set(game.board.sectors.filter(s => s.signals.some(sig => sig.markedBy === playerId)).map(s => s.color));
+            if ([SectorType.YELLOW, SectorType.RED, SectorType.BLUE, SectorType.BLACK].every(c => colors.has(c))) return rewards;
+        }
+
+        if (conditionType === 'GAIN_IF_EVERY_SECTOR') {
+            // EXT.42 : dans chaque secteur, un signal du joueur ou une couverture par le joueur
+            if (game.board.sectors.every(s => s.coveredBy.includes(playerId) || s.signals.some(sig => sig.markedBy === playerId))) return rewards;
+        }
+
         if (conditionType === 'GAIN_IF_EMPTY_HAND') {
             if (this.getHandCards(player).length === 0) return rewards;
         }
@@ -1089,7 +1207,15 @@ export class CardSystem {
             // ET.30 : une trace de chaque couleur pour cette espèce
             const board = game.board.alienBoards.find(b => b.speciesId.toLowerCase() === target);
             const colors = new Set(board?.lifeTraces.filter(t => t.playerId === playerId).map(t => t.type));
-            if ([LifeTraceType.RED, LifeTraceType.YELLOW, LifeTraceType.BLUE].every(c => colors.has(c))) return rewards;
+            if ([LifeTraceType.RED, LifeTraceType.YELLOW, LifeTraceType.BLUE].every(c => colors.has(c))) {
+                // ET.69 : PV par case vide des pistes de l'espèce (hors emplacements Découverte), comptés maintenant
+                if (!rewards.emptySlotPv || !board) return rewards;
+                const boardIndex = game.board.alienBoards.indexOf(board);
+                const empty = [LifeTraceType.RED, LifeTraceType.YELLOW, LifeTraceType.BLUE]
+                    .reduce((n, color) => n + SpeciesSystem.freeSpeciesSlotIndices(game, boardIndex, color).length, 0);
+                const { emptySlotPv, ...rest } = rewards;
+                return { ...rest, pv: (rest.pv ?? 0) + empty * emptySlotPv };
+            }
         }
 
         if (conditionType === 'GAIN_IF_SPECIMEN') {

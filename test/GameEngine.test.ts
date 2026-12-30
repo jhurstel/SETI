@@ -13,6 +13,8 @@ const createMockGame = (): Game => {
     id,
     name: `Player ${id}`,
     credits: 5,
+    signalTokens: 0,
+    glyphs: [],
     energy: 5,
     cards: [], // Pas de cartes pour simplifier le test de Pass
     hasPassed: false,

@@ -4,12 +4,15 @@ import * as path from 'path';
 import { DataLoader } from '../src/core/DataLoader';
 import { serializeGame } from '../src/core/GamePersistence';
 import { cloneGame } from '../src/core/cloneGame';
-import { AlienBoardType, Card, LifeTraceType, Game, GamePhase, HistoryEntry, InteractionState, Player, SectorType } from '../src/core/types';
+import { AlienBoardType, Card, LifeTraceLocation, LifeTraceType, Game, GamePhase, HistoryEntry, InteractionState, Player, SectorType } from '../src/core/types';
 import { GameFactory } from '../src/engine/GameFactory';
 import { TurnManager } from '../src/engine/TurnManager';
 import { GameSession } from '../src/session/GameSession';
+import { GameSetup } from '../src/session/GameSetup';
 import { InteractionQueue } from '../src/session/InteractionQueue';
 import { CardSystem } from '../src/systems/CardSystem';
+import { SpeciesSystem } from '../src/systems/SpeciesSystem';
+import { speciesOnFirstBoard } from '../src/tutorial/scenario';
 import { AITurn } from '../src/ai/AITurn';
 
 /**
@@ -194,14 +197,15 @@ test('capture : écran de jeu', async ({ page }) => {
 });
 
 /** Plateaux de l'écran de jeu, ouverts un par un (public/docs/images/ecrans/plateau-<nom>.png) */
-const BOARDS: Record<string, { panel: string; header: string }> = {
+const BOARDS: Record<string, { panel: string; header: string; hover?: string }> = {
   objectifs: { panel: '[data-tutorial="objectives"]', header: '[data-tutorial="objectives"] .seti-foldable-header' },
   technologies: { panel: '[data-tutorial="tech-board"]', header: '[data-tutorial="tech-board"] .seti-foldable-header' },
   rangee: { panel: '[data-tutorial="card-row"]', header: '[data-tutorial="card-row"] .seti-foldable-header' },
   planetes: { panel: '[data-tutorial="planets"]', header: '[data-tutorial="planets"] .seti-foldable-header' },
   especes: { panel: '.alien-board-container.left', header: '.alien-board-container.left .seti-foldable-header' },
   joueur: { panel: '[data-tutorial="player-board"]', header: '' },
-  historique: { panel: '[data-tutorial="history"]', header: '' },
+  // Historique replié en bouton : il se déplie au survol, la souris reste sur son titre
+  historique: { panel: '.seti-history-container', header: '', hover: '.seti-history-container' },
 };
 
 for (const [name, board] of Object.entries(BOARDS)) {
@@ -217,6 +221,7 @@ for (const [name, board] of Object.entries(BOARDS)) {
     if (board.header) await page.locator(board.header).first().click();
     // Souris hors du plateau (pas d'infobulle), animation d'ouverture terminée
     await page.mouse.move(5, 5);
+    if (board.hover) await page.locator(board.hover).first().hover();
     await page.waitForTimeout(1200);
     await page.locator(board.panel).first().screenshot({ path: path.join(SCREENS_DIR, `plateau-${name}.png`) });
   });
@@ -370,3 +375,69 @@ test('capture : écran de fin de partie', async ({ page }) => {
   const area = await endGame.locator('.seti-endgame-history-title').boundingBox();
   await page.screenshot({ path: path.join(SCREENS_DIR, 'fin-de-partie-resume.png'), clip: { x: area!.x - 8, y: area!.y - 60, width: area!.width + 16, height: area!.height + 68 } });
 });
+
+/**
+ * Plateau de chaque espèce, révélée sur le premier plateau Alien d'une partie avec l'extension
+ * (public/docs/images/aliens/<espèce>.png) : traces rouge et jaune d'Alice, bleue de HAL sur le triangle de découverte
+ */
+const ALIENS_DIR = path.join(PUBLIC_DIR, 'docs', 'images', 'aliens');
+const SPECIES_FILES: Record<string, AlienBoardType> = {
+  mascamites: AlienBoardType.MASCAMITES, anomalies: AlienBoardType.ANOMALIES, oumuamua: AlienBoardType.OUMUAMUA,
+  centauriens: AlienBoardType.CENTAURIENS, exertiens: AlienBoardType.EXERTIENS, glyphides: AlienBoardType.GLYPHIDES,
+  amibe: AlienBoardType.AMIBE, arkhos: AlienBoardType.ARKHOS,
+};
+let expansionBase: { game: Game; entries: HistoryEntry[] } | undefined;
+
+/** Partie avec l'extension (8 espèces), jouée par des robots jusqu'au tour d'Alice en manche 2 */
+async function expansionMidGame() {
+  DataLoader.setReader(file => fs.promises.readFile(path.join(PUBLIC_DIR, file), 'utf-8'));
+  const log = console.log;
+  console.log = () => {};
+  try {
+    const seats = ['Alice', 'HAL'].map(name => ({ name, type: 'robot' as const, aiDifficulty: 'EASY' as const }));
+    let game = GameSession.start((await GameSetup.newGame(seats, { seed: 4242, expansion: true })).game).game;
+    const entries: HistoryEntry[] = [];
+    for (let i = 0; i < 6000; i++) {
+      if (game.phase === GamePhase.PLAYING && game.currentRound >= 2 && game.currentPlayerIndex === 0 && !game.interaction
+        && !game.players[0].hasPerformedMainAction && !game.players[0].hasPassed) break;
+      const step = AITurn.playStep(game);
+      if (step.kind === 'WAIT') throw new Error('Robot bloqué');
+      const result = step.kind === 'END_TURN'
+        ? GameSession.applyRobotStep(game, { kind: 'END_TURN_DONE', end: AITurn.endTurn(game) })
+        : GameSession.applyRobotStep(game, step);
+      if (result.error) throw new Error(result.error);
+      game = result.game;
+      entries.push(...result.entries);
+    }
+    game.players[0].type = 'human';
+    delete game.players[0].aiDifficulty;
+    return { game, entries };
+  } finally {
+    console.log = log;
+  }
+}
+
+for (const [file, species] of Object.entries(SPECIES_FILES)) {
+  test(`capture : espèce ${file}`, async ({ page }) => {
+    fs.mkdirSync(ALIENS_DIR, { recursive: true });
+    expansionBase ??= await expansionMidGame();
+    let game = speciesOnFirstBoard(cloneGame(expansionBase.game), species);
+    const [alicePlayer, hal] = game.players;
+    for (const [color, player] of [[LifeTraceType.RED, alicePlayer], [LifeTraceType.YELLOW, alicePlayer], [LifeTraceType.BLUE, hal]] as const) {
+      game = SpeciesSystem.placeLifeTrace(game, 0, color, player.id, '', LifeTraceLocation.TRIANGLE).updatedGame;
+    }
+    game = SpeciesSystem.resolvePendingDiscoveries(game, hal.id).updatedGame;
+    // Choix ouverts par la découverte (cartes Exertiens, Sécurité) : sans objet pour la capture
+    game = { ...game, interaction: undefined, pendingInteractions: [] } as Game;
+    const save = JSON.stringify(serializeGame(game, expansionBase.entries));
+    await page.addInitScript(json => { localStorage.setItem('seti_autosave', json); }, save);
+    await page.goto('/', { timeout: 300_000 });
+    await page.getByText('Continuer', { exact: true }).click();
+    await page.waitForTimeout(3000);
+    await page.mouse.click(5, 5);
+    await page.locator('.alien-board-container.left .seti-foldable-header').first().click();
+    await page.mouse.move(5, 5);
+    await page.waitForTimeout(1200);
+    await page.locator('.alien-board-container.left').first().screenshot({ path: path.join(ALIENS_DIR, `${file}.png`) });
+  });
+}

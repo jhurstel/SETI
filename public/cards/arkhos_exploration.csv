@@ -1,0 +1,10 @@
+﻿Type;Mineure;Majeure
+Exploration;1 PV + 1 Pioche;1 Média + 1 Donnée + 1 Crédit + 1 Energie + 1 Carte;
+Exploration;4 PVs;1 Donnée + 1 Rotation + 1 Techno quelconque;
+Exploration;1 PV + 1 Pioche; 2 Pioche + 1 Scan;
+Exploration;2 PVs + 1 Média; 1 Sonde + 3 Déplacement
+Exploration;1 PV + 1 Energie;1 Jeton Signal + 4 Energies;
+Exploration;2 Média;3 Média + 1 Trace Bleu;
+Exploration;1 PV + 1 Energie;2 Energie + 1 Trace Jaune;
+Exploration;1 PV + 1 Crédit; 1 Sonde + 1 Trace Rouge
+Exploration;1 PV + 1 Jeton Signal;1 Signal Jaune + 1 Signal Rouge + 1 Signal Bleu + 1 Signal quelconque

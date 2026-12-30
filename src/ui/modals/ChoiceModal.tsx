@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { RefuseIcon } from '../components/GameIcons';
 import { HoverTooltip } from '../components/HoverTooltip';
 import { setActiveTooltip } from '../tooltipStore';
 
@@ -24,7 +25,8 @@ export const ChoiceModal = ({ title, subtitle, status, children, footer, wide = 
   }, [minimized]);
   return (
     <>
-      <button className={`seti-minimize-modal-btn ${minimized ? 'minimized' : ''}`} onClick={() => setMinimized(!minimized)}>
+      {/* Fenêtre masquée : le bouton de retour clignote (le choix attend toujours) */}
+      <button className={`seti-minimize-modal-btn ${minimized ? 'minimized seti-flash-green' : ''}`} onClick={() => setMinimized(!minimized)}>
         {minimized ? 'Revenir au choix' : 'Voir le plateau'}
       </button>
       {!minimized && (
@@ -74,6 +76,22 @@ export const ChoiceOption = ({ icon, label, detail, onClick, disabled = false, d
     </button>
   </HoverTooltip>
 );
+
+/**
+ * Pied d'une fenêtre où choisir est facultatif : un seul bouton, qui renonce (cercle barré) tant que rien n'est choisi,
+ * puis valide le choix (documentation, 1.3 : « Une seule carte à choisir »)
+ */
+export const RefuseOrConfirmButton = ({ chosen, refuseLabel, onRefuse, confirmLabel, confirmIcon, onConfirm, confirmDisabled = false }: {
+  chosen: boolean;
+  refuseLabel: string;
+  onRefuse: () => void;
+  confirmLabel: string;
+  confirmIcon?: React.ReactNode;
+  onConfirm: () => void;
+  confirmDisabled?: boolean;
+}) => (chosen
+  ? <ChoiceFooterButton onClick={onConfirm} disabled={confirmDisabled} icon={confirmIcon}>{confirmLabel}</ChoiceFooterButton>
+  : <ChoiceFooterButton secondary onClick={onRefuse} icon={<RefuseIcon size={20} />}>{refuseLabel}</ChoiceFooterButton>);
 
 /** Bouton d'action en pied de fenêtre (confirmer, passer, terminer…) */
 export const ChoiceFooterButton = ({ children, onClick, disabled = false, secondary = false, icon }: {

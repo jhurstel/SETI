@@ -139,7 +139,7 @@ describe('Effets passifs appliqués directement (PlayCardEffects)', () => {
 
   /** Applique l'effet passif d'une carte et renvoie les gains cumulés */
   const play = (type: string, value: number, target?: string): Bonus => {
-    const ctx: PlayCardContext = { game, player: getPlayer(game, P1), card: makeCard('carte'), bonuses: {}, extraInteractions: [], takenRowCards: [], sequenceId: 'seq' };
+    const ctx: PlayCardContext = { game, player: getPlayer(game, P1), card: makeCard('carte'), bonuses: {}, extraInteractions: [], takenRowCards: [], notes: [], sequenceId: 'seq' };
     applyPassiveEffect(ctx, { type, value, target });
     return ctx.bonuses;
   };
@@ -167,7 +167,7 @@ describe('Effets passifs appliqués directement (PlayCardEffects)', () => {
 
     // Le gain de la réservation de la carte est à part (sous-action « réserve "…" et gagne … »)
     const reserveAndGain = (type: string) => {
-      const ctx: PlayCardContext = { game, player: getPlayer(game, P1), card: makeCard('carte'), bonuses: {}, extraInteractions: [], takenRowCards: [], sequenceId: 'seq' };
+      const ctx: PlayCardContext = { game, player: getPlayer(game, P1), card: makeCard('carte'), bonuses: {}, extraInteractions: [], takenRowCards: [], notes: [], sequenceId: 'seq' };
       applyPassiveEffect(ctx, { type, value: 1 });
       return { bonuses: ctx.bonuses, reservation: ctx.reservation };
     };

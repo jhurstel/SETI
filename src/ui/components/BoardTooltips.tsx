@@ -1,8 +1,8 @@
 import React from 'react';
-import { Bonus, LifeTraceType } from '../../core/types';
+import { Bonus, LifeTraceType, TechnologyCategory } from '../../core/types';
 import { BonusIcons } from './BonusIcons';
 import { ActionHexIcon, DiscardCardIcon, ResourceIcon } from './GameIcons';
-import { AnyTechIcon, OrbiterIcon, LanderIcon } from './ObjectiveSymbol';
+import { AnyTechIcon, OrbiterIcon, LanderIcon, MissionCardIcon, TechCategoryIcon } from './ObjectiveSymbol';
 import { HoverTooltip } from './HoverTooltip';
 import './BoardTooltips.css';
 
@@ -66,6 +66,26 @@ export const TechSymbol: React.FC<{ note?: string }> = ({ note }) => (
   <Symbols note={note}><Sym label="Une technologie au choix, et le bonus de sa tuile"><AnyTechIcon size={18} /></Sym></Symbols>
 );
 
+/** Turing Systems : « et si [technologie Informatique] : [1 Média] », à la suite du bonus de la recherche */
+export const ComputingMediaSymbol: React.FC = () => (
+  <Symbols>
+    <span className="seti-board-tooltip-word">et si</span>
+    <Sym label="Technologie Informatique recherchée"><TechCategoryIcon category={TechnologyCategory.COMPUTING} size={18} /></Sym>
+    <span className="seti-board-tooltip-word tight">:</span>
+    <Sym label="1 Média"><ResourceIcon kind="media" amount={1} size={16} /></Sym>
+  </Symbols>
+);
+
+/** Mission Relay : « si [carte Mission]:[1 Média] » après le bonus de Jouer une carte (symbole de sa face) */
+export const MissionMediaSymbol: React.FC = () => (
+  <Symbols>
+    <span className="seti-board-tooltip-word">si</span>
+    <Sym label="Carte Mission jouée"><MissionCardIcon size={18} /></Sym>
+    <span className="seti-board-tooltip-word tight">:</span>
+    <Sym label="1 Média"><ResourceIcon kind="media" amount={1} size={16} /></Sym>
+  </Symbols>
+);
+
 /**
  * Infobulle d'une action (principale, fin de tour, étape du scan) : nom, coût, bonus obtenu,
  * puis ce que fait un clic, ou pourquoi l'action n'est pas possible maintenant.
@@ -79,7 +99,9 @@ export const ActionTooltip: React.FC<{
   /** Action possible maintenant : `hint` en vert, sinon en rouge (raison) */
   available?: boolean;
   hint?: string | null;
-}> = ({ title, cost, bonus, bonusLabel = 'Bonus', available = true, hint }) => (
+  /** Sous la ligne coût / bonus (carte préparée de Futurespan) */
+  below?: React.ReactNode;
+}> = ({ title, cost, bonus, bonusLabel = 'Bonus', available = true, hint, below }) => (
   <div className="seti-board-tooltip">
     <div className="seti-board-tooltip-title">{title}</div>
     {/* Coût et bonus sur la même ligne, comme dans l'infobulle d'un emplacement (passe à la ligne si besoin) */}
@@ -89,6 +111,7 @@ export const ActionTooltip: React.FC<{
         {bonus !== undefined && <span className="seti-board-tooltip-pair"><span className="label">{bonusLabel} :</span><span className="value">{bonus}</span></span>}
       </div>
     )}
+    {below && <div className="seti-board-tooltip-below">{below}</div>}
     {hint && <div className={`seti-board-tooltip-hint ${available ? 'ok' : 'blocked'}`}>{hint}</div>}
   </div>
 );
@@ -97,20 +120,23 @@ export const ActionTooltip: React.FC<{
 export const TechTooltip: React.FC<{
   name: string;
   acquired: boolean;
+  /** Empruntée ce tour (Turing Systems) ou convertie (Helion Assembly : acquise, sans sa capacité) plutôt qu'acquise */
+  mark?: 'borrowed' | 'converted';
   /** Pouvoir sans la technologie (texte et symboles) */
   base: React.ReactNode;
   /** Ce que la technologie apporte (texte et symboles) */
   benefit: React.ReactNode;
-}> = ({ name, acquired, base, benefit }) => (
+}> = ({ name, acquired, mark, base, benefit }) => (
   <div className="seti-board-tooltip tech">
     <div className="seti-board-tooltip-title">
       {name}
-      <span className={`seti-board-tooltip-badge ${acquired ? 'acquired' : ''}`}>{acquired ? 'Acquise' : 'À rechercher'}</span>
+      <span className={`seti-board-tooltip-badge ${acquired || mark === 'converted' ? 'acquired' : ''}`}>{mark === 'borrowed' ? 'Empruntée' : mark === 'converted' ? 'Convertie' : acquired ? 'Acquise' : 'À rechercher'}</span>
     </div>
     <dl className="seti-board-tooltip-rows">
       {/* Acquise : seul le pouvoir actuel (qui est le bénéfice) ; sinon le pouvoir actuel puis ce que la technologie apporterait */}
-      <dt>Pouvoir actuel</dt><dd className="inline">{acquired ? benefit : base}</dd>
-      {!acquired && <><dt>Bénéfice</dt><dd className="benefit inline">{benefit}</dd></>}
+      {/* Convertie : sa capacité ne s'applique plus, le pouvoir actuel est celui sans la technologie */}
+      <dt>Pouvoir actuel</dt><dd className="inline">{acquired && mark !== 'converted' ? benefit : base}</dd>
+      {!acquired && mark !== 'converted' && <><dt>Bénéfice</dt><dd className="benefit inline">{benefit}</dd></>}
     </dl>
   </div>
 );

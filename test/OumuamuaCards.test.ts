@@ -91,7 +91,7 @@ describe('Cartes Oumuamua : défausse de tokens', () => {
   });
 
   test('ET.25 : 2 déplacements par token, autant de fois que voulu, puis 1 atterrissage', async () => {
-    const game = await gameWithCard('ET.25', 2);
+    const game = ProbeSystem.launchProbe(await gameWithCard('ET.25', 2), P1, true).updatedGame; // sonde à déplacer
     const played = CardSystem.playCard(game, P1, 'ET.25');
     const interaction = tokenDiscard(played.newPendingInteractions)!;
     expect(interaction).toEqual(expect.objectContaining({ reward: { movements: 2 }, repeat: true, then: { landing: 1 } }));
@@ -122,7 +122,7 @@ describe('Cartes Oumuamua : défausse de tokens', () => {
   });
 
   test('session : le joueur humain défausse ses tokens, puis renonce', async () => {
-    const game = await gameWithCard('ET.25', 2);
+    const game = ProbeSystem.launchProbe(await gameWithCard('ET.25', 2), P1, true).updatedGame; // sonde à déplacer
     game.players.forEach(p => (p.type = 'human'));
     const played = GameSession.dispatch(game, P1, { type: 'PLAY_CARD', cardId: 'ET.25' });
     expect(played.error).toBeUndefined();

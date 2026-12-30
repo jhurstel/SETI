@@ -30,7 +30,11 @@ context: |
   tutorial (chapitres, guidage, mode annulation), card-display (faces des cartes),
   board-display (actions grisées, panneaux repliables, gains des secteurs),
   error-reporting (écran d'erreur, rapport de problème),
-  undo (annulation locale et en ligne, barrière d'information, annulation stricte).
+  undo (annulation locale et en ligne, barrière d'information, annulation stricte),
+  arkhos (espèce de l'extension : vaisseau, cadenas, explorations, cartes Sécurité),
+  space-agencies (extension Agences spatiales : mise en place, agences, éléments neutres),
+  expansion-cards (cartes du paquet principal de l'extension),
+  glyphides et amibe (espèces de l'extension).
 
 rules:
   proposal:

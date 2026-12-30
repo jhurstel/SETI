@@ -1,4 +1,5 @@
 import { Bonus, GAME_CONSTANTS, Game, InteractionState, Signal } from '../../core/types';
+import { markerOwner } from '../markerOwner';
 import { SLOT_COLORS } from '../styles/slotColors';
 
 /** État affiché d'une case de signal (secteurs et secteur d'Oumuamua) : même message partout */
@@ -21,7 +22,7 @@ export interface SignalSlotState {
 export function signalSlotState(game: Game, interactionState: InteractionState, signal: Signal, isDisabled: boolean, isSectorClickable: boolean, scannable: boolean): SignalSlotState {
   const currentPlayer = game.players[game.currentPlayerIndex];
   if (signal.marked) {
-    const markerPlayer = game.players.find(p => p.id === signal.markedBy);
+    const markerPlayer = markerOwner(game, signal.markedBy);
     return { status: `Marqué par ${markerPlayer?.name || 'Inconnu'}`, color: markerPlayer?.color || '#ccc', note: null };
   }
   if (isDisabled) return { status: 'Indisponible', color: SLOT_COLORS.unavailable, note: 'Nécessite le signal précédent' };

@@ -5,7 +5,7 @@ import { CardType } from '../src/core/types';
 import { mockFetchFromPublic } from './helpers/gameFixture';
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
-const FILES = ['cards/main.csv', 'cards/mascamites.csv', 'cards/anomalies.csv', 'cards/oumuamua.csv', 'cards/centauriens.csv', 'cards/exertiens.csv'];
+const FILES = ['cards/main.csv', 'cards/mascamites.csv', 'cards/anomalies.csv', 'cards/oumuamua.csv', 'cards/centauriens.csv', 'cards/exertiens.csv', 'cards/main_ext1.csv'];
 
 describe('DataLoader : lecture des CSV sur disque (serveur du jeu en ligne)', () => {
   test('régression : le BOM des CSV ne fait plus lire l\'en-tête comme une carte « Nom »', async () => {

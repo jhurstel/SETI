@@ -1,6 +1,10 @@
 import { effectNumber } from '../core/cardEffects';
+import { GLYPH_COPIES, GLYPH_SYMBOLS, TRANSLATION_BOTTOM, TRANSLATION_TOP, decipherRefusal, glyphState, glyphidesOf } from '../core/glyphs';
+import { EXPLORATION_DECK_SIZE, arkhosState, explorationName, isSecurityCard, levelRefusal, securityCardColor, securityCardOfColor } from '../core/arkhos';
+import { AMOEBA_SLOT_COUNT, AMOEBA_START_SLOTS, ORGANELLE_BONUSES, amoebaOf, amoebaSectionName, mutateOrganelles, sectionOrganelles } from '../core/amoeba';
+import { AgencySystem } from './AgencySystem';
 import { cloneGame } from '../core/cloneGame';
-import { Game, LifeTraceType, HistoryEntry, InteractionState, AlienBoardType, Bonus, Card, SectorNumber, SpeciesDiscoveryCode, LifeTraceLocation, Player, CentaurienMarker, Species, MascamitesToken } from '../core/types';
+import { Game, LifeTraceType, HistoryEntry, InteractionState, AlienBoardType, Bonus, Card, SectorNumber, SpeciesDiscoveryCode, LifeTraceLocation, Player, CentaurienMarker, Species, MascamitesToken, GlyphSymbol, Organelle } from '../core/types';
 import { ResourceSystem } from './ResourceSystem';
 import { getObjectPosition } from '../core/SolarSystemPosition';
 import { CardSystem } from './CardSystem';
@@ -192,7 +196,7 @@ export class SpeciesSystem {
      */
     static placeLifeTraceAuto(game: Game, requestedColor: LifeTraceType, playerId: string, sequenceId: string = '', boardIndices?: number[]) {
         // Premier emplacement accepté par le moteur, dans l'ordre de préférence de lifeTraceOptions
-        for (const option of this.lifeTraceOptions(game, requestedColor)) {
+        for (const option of this.lifeTraceOptions(game, requestedColor, playerId)) {
             if (boardIndices && !boardIndices.includes(option.boardIndex)) continue;
             const res = this.placeLifeTrace(game, option.boardIndex, option.color, playerId, sequenceId, option.location, option.slotIndex);
             if (res.updatedGame !== game) return res;
@@ -210,11 +214,11 @@ export class SpeciesSystem {
         const allowed = (index: number) => !interaction.boardIndices || interaction.boardIndices.includes(index);
         const discovered = game.board.alienBoards.map((board, index) => ({ board, index })).filter(d => d.board.isDiscovered && allowed(d.index));
         if (discovered.length === 0) return undefined;
-        const trackAccepts = this.lifeTraceOptions(game, interaction.color).some(option =>
+        const trackAccepts = this.lifeTraceOptions(game, interaction.color, playerId).some(option =>
             option.location === LifeTraceLocation.SPECIES && allowed(option.boardIndex)
             && this.placeLifeTrace(game, option.boardIndex, option.color, playerId, '', option.location, option.slotIndex).updatedGame !== game);
         if (trackAccepts) return undefined;
-        const trace = interaction.color === LifeTraceType.ANY ? 'cette trace de vie' : `cette trace de vie ${interaction.color.toLowerCase()}`;
+        const trace = interaction.color === LifeTraceType.ANY ? 'cette trace de vie' : `cette trace de vie ${amoebaSectionName(interaction.color)}`;
         const tracks = discovered.length > 1
             ? `Les pistes des espèces ${discovered.map(d => d.board.speciesId).join(' et ')} ne peuvent pas recevoir`
             : `La piste de l'espèce ${discovered[0].board.speciesId} ne peut pas recevoir`;
@@ -227,9 +231,10 @@ export class SpeciesSystem {
      * et la 1re trace d'une couleur rapporte une carte Alien à la découverte), puis tous les emplacements libres
      * de la piste d'une espèce découverte (dans n'importe quel ordre : un emplacement trop cher en tokens
      * n'empêche pas d'en prendre un autre), puis les emplacements excédentaires (autres triangles).
-     * Une trace « de n'importe quelle couleur » envisage les trois couleurs.
+     * Une trace « de n'importe quelle couleur » envisage les trois couleurs. Avec `playerId`, les cases du vaisseau
+     * d'Arkhos d'un niveau supérieur à ses cadenas sont écartées.
      */
-    static lifeTraceOptions(game: Game, requestedColor: LifeTraceType): { boardIndex: number; color: LifeTraceType; location: LifeTraceLocation; slotIndex?: number }[] {
+    static lifeTraceOptions(game: Game, requestedColor: LifeTraceType, playerId?: string): { boardIndex: number; color: LifeTraceType; location: LifeTraceLocation; slotIndex?: number }[] {
         const colors = requestedColor === LifeTraceType.ANY ? [LifeTraceType.RED, LifeTraceType.YELLOW, LifeTraceType.BLUE] : [requestedColor];
         const speciesSlots: ReturnType<typeof this.lifeTraceOptions> = [];
         const missingColorTriangles: ReturnType<typeof this.lifeTraceOptions> = [];
@@ -238,7 +243,9 @@ export class SpeciesSystem {
         game.board.alienBoards.forEach((board, boardIndex) => {
             for (const color of colors) {
                 if (board.isDiscovered) {
+                    const player = playerId && board.speciesId === AlienBoardType.ARKHOS ? requirePlayer(game, playerId) : undefined;
                     this.freeSpeciesSlotIndices(game, boardIndex, color)
+                        .filter(slotIndex => !player || !levelRefusal(player, slotIndex))
                         .forEach(slotIndex => speciesSlots.push({ boardIndex, color, location: LifeTraceLocation.SPECIES, slotIndex }));
                 }
                 const hasColor = board.lifeTraces.some(t => t.type === color);
@@ -414,6 +421,11 @@ export class SpeciesSystem {
             if (!this.isSpeciesSlotAvailable(species, color, trackIndex)) {
                 return { updatedGame: game, historyEntries: [{ message: "Emplacement indisponible : il attend un spécimen Mascamite.", playerId, sequenceId }], newPendingInteractions: [] };
             }
+            // Arkhos : une case de niveau N demande N cadenas (cartes Sécurité désactivées)
+            const locked = species.name === AlienBoardType.ARKHOS ? levelRefusal(player, trackIndex) : undefined;
+            if (locked) {
+                return { updatedGame: game, historyEntries: [{ message: `Case verrouillée : ${locked}.`, playerId, sequenceId }], newPendingInteractions: [] };
+            }
 
             // Bonus selon l'index sur la piste
             bonusToApply = this.lifeTraceSlotBonus(updatedGame, boardIndex, color, slotType, trackIndex)!;
@@ -477,15 +489,31 @@ export class SpeciesSystem {
         const hasFulfillable = CardSystem.processMissionBuffs(player, buff => {
             // ET.29 : trace de vie de n'importe quelle couleur
             // Une trace « quelconque » prend la couleur de l'emplacement choisi : elle n'arrive jamais ici en ANY
-            return buff.type === 'GAIN_ON_ANY_LIFETRACE' || buff.type === LIFE_TRACE_TRIGGERS[color];
+            return buff.type === 'GAIN_ON_ANY_LIFETRACE' || buff.type === LIFE_TRACE_TRIGGERS[color]
+                // ET.73 : trace marquée pour une espèce donnée (plateau de cette espèce, triangle compris)
+                || (buff.type === 'GAIN_ON_SPECIES_LIFETRACE' && !!buff.target && buff.target === board.speciesId.toLowerCase());
         });
+
+        // Glyphides (extension) : jeton Glyphe de l'emplacement de la piste (bas, ou infini réapprovisionné)
+        const glyphLog = bonusToApply.glyphToken && species
+            ? this.takeBoardGlyph(updatedGame, playerId, color, (speciesSlotIndex ?? 0) >= this.trackSlots(species, color).length)
+            : undefined;
+
+        // Amibe (extension) : symbole de la case, les bonus de tous les organites de la section de sa couleur, qui mutent ensuite
+        let amoebaLog: string | undefined;
+        if (bonusToApply.amoebaSection) {
+            const taken = this.takeSectionOrganelles(updatedGame, bonusToApply.amoebaSection);
+            const { amoebaSection: _section, ...rest } = bonusToApply;
+            bonusToApply = ResourceSystem.mergeBonuses(rest, ...taken.bonuses);
+            amoebaLog = taken.log;
+        }
 
         // Process bonuses
         const res = ResourceSystem.processBonuses(bonusToApply, updatedGame, playerId, 'lifetrace', sequenceId, species?.id);
         updatedGame = res.updatedGame;
 
         const boardSideText = (boardIndex === 0) ? "gauche" : "droit";
-        let mainLog = `place une trace de vie ${color} sur le plateau Alien ${boardSideText}${costText}`;
+        let mainLog = `place une trace de vie ${color} sur le plateau Alien ${boardSideText}${costText}${glyphLog ? `, ${glyphLog}` : ''}`;
         if (res.logs.length > 0) {
             mainLog += ` et ${res.logs.join(' et ')}`;
         }
@@ -494,12 +522,24 @@ export class SpeciesSystem {
             ? [{ message: DISCOVERY_MESSAGE, playerId, sequenceId }, { message: DISCOVERY_PENDING_LOG, playerId, sequenceId }]
             : [];
         res.historyEntries.unshift({ message: mainLog, playerId, sequenceId }, ...discoveryEntries);
+        if (amoebaLog) res.historyEntries.push({ message: amoebaLog, playerId, sequenceId });
 
         if (hasFulfillable) {
             res.historyEntries.push({ message: 'déclenche une mission à recouvrir', playerId, sequenceId });
         }
 
+        // Arkhos découverte : un emplacement excédentaire marqué permet de désactiver la carte Sécurité de sa couleur
+        if (slotType === LifeTraceLocation.TRIANGLE && board.isDiscovered && board.speciesId === AlienBoardType.ARKHOS
+            && securityCardOfColor(requirePlayer(updatedGame, playerId), color)) {
+            res.newPendingInteractions.push({ type: 'DEACTIVATING_SECURITY', color, playerId, sequenceId });
+        }
+
         const scoringPlayer = updatedGame.players.find(p => p.id === playerId)!;
+
+        // Xenolab (extension) : la tuile de la couleur de la trace repasse sur sa face active
+        if (AgencySystem.onLifeTrace(scoringPlayer, color)) {
+            res.historyEntries.push({ message: `réactive sa tuile Xenolab (trace ${color})`, playerId, sequenceId });
+        }
 
         // Piste Exertiens : le danger de l'emplacement s'ajoute à celui du joueur (affichage ; le décompte final le recalcule).
         // Valeur absolue : les anciennes sauvegardes stockaient ces dangers en négatif
@@ -557,7 +597,7 @@ export class SpeciesSystem {
         const revealed: string[] = [];
         for (const boardIndex of pending) {
             const sequenceId = `discovery-${uniqueId()}`;
-            const discovery = this.discoverSpecies(updatedGame, boardIndex);
+            const discovery = this.discoverSpecies(updatedGame, boardIndex, playerId);
             const speciesId = updatedGame.board.alienBoards[boardIndex].speciesId;
             revealed.push(speciesId);
             historyEntries.push({ message: `révèle l'espèce découverte : ${speciesId} !`, playerId, sequenceId }, ...discovery.logs.map(message => ({ message, playerId, sequenceId })));
@@ -566,10 +606,16 @@ export class SpeciesSystem {
         return { updatedGame, historyEntries, interactions, revealed };
     }
 
-    private static discoverSpecies(updatedGame: Game, boardIndex: number): { logs: string[]; interactions: InteractionState[] } {
+    private static discoverSpecies(updatedGame: Game, boardIndex: number, discovererId = ''): { logs: string[]; interactions: InteractionState[] } {
         const board = updatedGame.board.alienBoards[boardIndex];
         board.isDiscovered = true;
         updatedGame.isSpeciesDiscovered = true;
+        // Arkhos : ni carte Alien de découverte ni rangée (ses cartes Sécurité sont distribuées devant les joueurs)
+        if (board.speciesId === AlienBoardType.ARKHOS) {
+            const species = updatedGame.species.find(s => s.name === board.speciesId)!;
+            species.discovered = true;
+            return this.setupArkhos(updatedGame, boardIndex, discovererId);
+        }
         // Cartes distribuées d'abord (les choix des Exertiens en dépendent), annoncées après la mise en jeu de l'espèce
         const { logs: cardLogs } = this.distributeDiscoveryCards(updatedGame, boardIndex);
         const logs: string[] = [];
@@ -600,6 +646,14 @@ export class SpeciesSystem {
 
         if (board.speciesId === AlienBoardType.ANOMALIES) {
             logs.push(...this.spawnAnomalies(updatedGame));
+        }
+
+        if (board.speciesId === AlienBoardType.GLYPHIDES) {
+            logs.push(...this.setupGlyphides(updatedGame));
+        }
+
+        if (board.speciesId === AlienBoardType.AMIBE) {
+            logs.push(this.setupAmoeba(updatedGame));
         }
 
         if (board.speciesId === AlienBoardType.CENTAURIENS) {
@@ -710,6 +764,229 @@ export class SpeciesSystem {
         }
 
         return { updatedGame, logs };
+    }
+
+    /**
+     * Découverte des Glyphides : 35 jetons Glyphe mélangés, un face visible sur chaque secteur, chaque planète autre que
+     * la Terre, chaque pile de technologies qui a encore sa tuile 2 PV, et les 6 emplacements du plateau de l'espèce ;
+     * le reste forme la pile face cachée. Plateau Traduction : une disposition tirée pour chaque rangée.
+     * Modifie la partie reçue (copie de discoverSpecies).
+     */
+    /** Emplacements fixes de la piste d'une couleur */
+    private static trackSlots(species: Species, color: LifeTraceType): Bonus[] {
+        return color === LifeTraceType.RED ? species.fixedSlots.redlifetrace : color === LifeTraceType.YELLOW ? species.fixedSlots.yellowlifetrace : species.fixedSlots.bluelifetrace;
+    }
+
+    /**
+     * Arkhos découverte (partie déjà copiée, modifiée sur place) : paquet Exploration de 5 cartes mélangées, les 4 autres
+     * de côté ; une carte Sécurité de chaque couleur, tirée au hasard, devant chaque joueur (hors de sa main) ; puis, dans
+     * l'ordre du tour à partir du découvreur, 1 exploration mineure par marqueur sur les 3 emplacements Découverte (le
+     * premier marqueur de chaque couleur ; excédentaires et neutres exclus). Les récompenses mineures sont toutes automatiques.
+     */
+    static setupArkhos(game: Game, boardIndex: number, discovererId: string): { logs: string[]; interactions: InteractionState[] } {
+        const state = arkhosState(game)!;
+        const all = ResourceSystem.shuffle([...state.deck, ...state.discard, ...state.aside]);
+        state.deck = all.slice(0, EXPLORATION_DECK_SIZE);
+        state.aside = all.slice(EXPLORATION_DECK_SIZE);
+        state.discard = [];
+        const logs = [`Arkhos : le paquet Exploration compte ${state.deck.length} cartes, ${state.aside.length} sont mises de côté.`];
+
+        // Cartes Sécurité : chaque couleur mélangée, une carte par joueur dans l'ordre du tour
+        const species = game.species.find(s => s.name === AlienBoardType.ARKHOS)!;
+        const security = species.cards.filter(isSecurityCard);
+        game.players.forEach(p => { p.arkhosSecurity = []; });
+        [LifeTraceType.RED, LifeTraceType.YELLOW, LifeTraceType.BLUE].forEach(color => {
+            const pile = ResourceSystem.shuffle(security.filter(card => securityCardColor(card) === color));
+            game.players.forEach(p => { const card = pile.shift(); if (card) p.arkhosSecurity!.push(card); });
+        });
+        species.cards = species.cards.filter(card => !game.players.some(p => p.arkhosSecurity!.some(c => c.id === card.id)));
+        logs.push('Chaque joueur reçoit une carte Sécurité de chaque couleur, posée devant lui.');
+
+        // Explorations mineures des marqueurs Découverte, dans l'ordre du tour à partir du découvreur
+        const board = game.board.alienBoards[boardIndex];
+        const discoveryMarkers = [LifeTraceType.RED, LifeTraceType.YELLOW, LifeTraceType.BLUE].map(color => board.lifeTraces.find(t => t.type === color && t.location !== LifeTraceLocation.SPECIES));
+        const interactions: InteractionState[] = [];
+        const start = Math.max(0, game.players.findIndex(p => p.id === discovererId));
+        for (let i = 0; i < game.players.length; i++) {
+            const player = game.players[(start + i) % game.players.length];
+            const markers = discoveryMarkers.filter(t => t?.playerId === player.id).length;
+            if (markers === 0) continue;
+            const res = ResourceSystem.processBonuses({ explorationMinor: markers }, game, player.id, 'arkhos', `discovery-${uniqueId()}`);
+            // Récompenses mineures : ressources, PV, cartes et jetons seulement (aucune entrée d'historique en plus)
+            logs.push(`${playerText(player.id, player.name)} explore Arkhos (${markers} marqueur${markers > 1 ? 's' : ''} Découverte) : ${res.logs.join(' et ')}`);
+            interactions.push(...res.newPendingInteractions);
+        }
+        return { logs, interactions };
+    }
+
+    /**
+     * Arkhos : exploration mineure ou majeure (partie déjà copiée, modifiée sur place). Révèle la carte du dessus du
+     * paquet Exploration (remélange des 9 cartes en un paquet de 5 s'il est vide) et la pose sur la défausse ; rend sa
+     * récompense (sonde d'une majeure : hors limite) et le message de l'historique.
+     */
+    static explore(game: Game, kind: 'minor' | 'major'): { bonus: Bonus; log: string } {
+        const state = arkhosState(game);
+        if (!state) return { bonus: {}, log: "aucune carte Exploration : aucun gain" };
+        let reshuffled = '';
+        if (state.deck.length === 0) {
+            const all = ResourceSystem.shuffle([...state.discard, ...state.aside]);
+            state.deck = all.slice(0, EXPLORATION_DECK_SIZE);
+            state.aside = all.slice(EXPLORATION_DECK_SIZE);
+            state.discard = [];
+            reshuffled = 'remélange les cartes Exploration (nouveau paquet de 5) et ';
+        }
+        const card = state.deck.shift()!;
+        state.discard.push(card);
+        const reward = kind === 'minor' ? card.minor : { ...card.major, ...(card.major.probe ? { ignoreProbeLimit: true } : {}) };
+        // Nom entre guillemets droits : l'historique le dessine comme une carte, avec sa face en infobulle (gains déjà dans le résumé)
+        return { bonus: reward, log: `${reshuffled}révèle "${explorationName(card)}" (exploration ${kind === 'minor' ? 'mineure' : 'majeure'})` };
+    }
+
+    /**
+     * Désactivation d'une carte Sécurité (Arkhos) : la carte de cette couleur quitte le devant du joueur et entre dans sa
+     * main ; elle vaut 1 cadenas. Renvoie undefined si le joueur n'a plus cette carte devant lui. Partie reçue intacte.
+     */
+    static deactivateSecurity(game: Game, playerId: string, color: LifeTraceType, sequenceId: string): { updatedGame: Game; historyEntries: HistoryEntry[] } | undefined {
+        const card = securityCardOfColor(requirePlayer(game, playerId), color);
+        if (!card) return undefined;
+        const updatedGame = cloneGame(game);
+        const player = requirePlayer(updatedGame, playerId);
+        player.arkhosSecurity = player.arkhosSecurity!.filter(c => c.id !== card.id);
+        player.cards.push(card);
+        // Nom entre guillemets droits : l'historique le dessine comme une carte, avec sa face en infobulle (carte visible de tous)
+        const padlocks = 3 - player.arkhosSecurity.length;
+        return {
+            updatedGame,
+            historyEntries: [{ message: `désactive sa carte Sécurité ${color} "${card.name}" (${padlocks} cadenas) et la prend en main`, playerId, sequenceId }],
+        };
+    }
+
+    /**
+     * Amibe : les 5 organites, mélangés, posés face visible sur les emplacements de départ du plateau des organites
+     * (extérieurs rouges et jaunes, intérieur bleu). Modifie la partie reçue (copie de l'opération appelante).
+     */
+    static setupAmoeba(game: Game): string {
+        const species = amoebaOf(game)!;
+        const organelles = ResourceSystem.shuffle(ORGANELLE_BONUSES.map((bonus, i) => ({ id: `organite-${i}`, bonus: { ...bonus } })));
+        const slots: (Organelle | null)[] = Array(AMOEBA_SLOT_COUNT).fill(null);
+        AMOEBA_START_SLOTS.forEach((slot, i) => { slots[slot] = organelles[i]; });
+        species.amoeba = { slots };
+        return "L'Amibe dépose ses 5 organites sur son plateau.";
+    }
+
+    static setupGlyphides(game: Game): string[] {
+        const species = glyphidesOf(game)!;
+        const pile = ResourceSystem.shuffle(GLYPH_SYMBOLS.flatMap(symbol => Array<GlyphSymbol>(GLYPH_COPIES).fill(symbol)));
+        const draw = () => pile.shift()!;
+        const onSectors = Object.fromEntries(game.board.sectors.map(sector => [sector.id, draw()]));
+        const onPlanets = Object.fromEntries(game.board.planets.filter(planet => planet.id !== 'earth').map(planet => [planet.id, draw()]));
+        // Piles dont la technologie du dessus porte encore sa tuile 2 PV
+        const stacks = new Set<string>();
+        game.board.technologyBoard.categorySlots?.forEach(slot => slot.technologies.forEach(tech => {
+            const stack = tech.id.substring(0, tech.id.lastIndexOf('-'));
+            if (!stacks.has(stack) && slot.technologies.find(t => t.id.startsWith(`${stack}-`)) === tech && (tech.bonus.pv ?? 0) >= 2) stacks.add(stack);
+        }));
+        const onTechStacks = Object.fromEntries([...stacks].map(stack => [stack, draw()]));
+        const colors = [LifeTraceType.RED, LifeTraceType.YELLOW, LifeTraceType.BLUE];
+        const bottom = Object.fromEntries(colors.map(color => [color, draw()]));
+        const infinite = Object.fromEntries(colors.map(color => [color, draw()]));
+        const bottomRow = TRANSLATION_BOTTOM[Math.floor(random() * TRANSLATION_BOTTOM.length)];
+        const topRow = TRANSLATION_TOP[Math.floor(random() * TRANSLATION_TOP.length)];
+        species.glyphs = {
+            pile, onSectors, onPlanets, onTechStacks,
+            onBoard: { bottom, infinite },
+            translation: [...bottomRow, ...topRow].map(reward => ({ reward })),
+        };
+        return [`Les Glyphides laissent des jetons Glyphe dans le système solaire (${Object.keys(onSectors).length + Object.keys(onPlanets).length + stacks.size + 6} posés, ${pile.length} en pile).`];
+    }
+
+    /**
+     * Le joueur prend un jeton Glyphe posé (secteur couvert, planète, pile de technologies) : il quitte son emplacement.
+     * Modifie la partie reçue (copie de l'opération appelante) ; rend le message de l'historique, ou undefined sans jeton.
+     */
+    static takeGlyph(game: Game, playerId: string, where: 'onSectors' | 'onPlanets' | 'onTechStacks', key: string): string | undefined {
+        const state = glyphState(game);
+        const symbol = state?.[where][key];
+        if (!state || !symbol) return undefined;
+        const { [key]: _taken, ...rest } = state[where];
+        state[where] = rest;
+        requirePlayer(game, playerId).glyphs.push(symbol);
+        return `gagne le jeton Glyphe ${symbol}`;
+    }
+
+    /**
+     * Jeton Glyphe d'un emplacement de la piste des Glyphides (bas ou infini, selon la couleur) ; celui de l'emplacement
+     * infini est aussitôt remplacé par le jeton du dessus de la pile (vide si la pile l'est). Modifie la partie reçue.
+     */
+    /**
+     * Amibe : organites gagnés (bonus) puis mutation de ceux-ci. Modifie la partie reçue (copie de l'opération appelante) ;
+     * rend les bonus et le message de l'historique (« les organites de la section rouge mutent »), ou aucun bonus si la
+     * section est vide. `ids` : seulement ces organites (symbole d'une carte), sinon toute la section.
+     */
+    static takeSectionOrganelles(game: Game, color: LifeTraceType, ids?: string[]): { bonuses: Bonus[]; log: string } {
+        const state = amoebaOf(game)?.amoeba;
+        const taken = state ? sectionOrganelles(state, color).filter(o => !ids || ids.includes(o.organelle.id)) : [];
+        if (!state || taken.length === 0) return { bonuses: [], log: `aucun organite dans la section ${amoebaSectionName(color)} de l'Amibe` };
+        state.slots = mutateOrganelles(state.slots, taken.map(o => o.organelle.id));
+        const what = taken.length > 1 ? `les organites de la section ${amoebaSectionName(color)} mutent` : `l'organite de la section ${amoebaSectionName(color)} mute`;
+        return { bonuses: taken.map(o => o.organelle.bonus), log: `${what} (Amibe)` };
+    }
+
+    /**
+     * Amibe (ET.74) : le joueur retire un de ses marqueurs des pistes de l'Amibe ; la case redevient libre et la trace ne
+     * compte plus pour lui ; il gagne les bonus des organites de la section de la couleur du marqueur, qui mutent.
+     * Modifie la partie reçue (copie de l'opération appelante) ; rend les bonus et le message, ou undefined si ce n'est pas
+     * un de ses marqueurs des pistes de l'Amibe.
+     */
+    static removeAmoebaMarker(game: Game, playerId: string, traceId: string): { bonuses: Bonus[]; log: string } | undefined {
+        const board = game.board.alienBoards.find(b => b.speciesId === AlienBoardType.AMIBE);
+        const trace = board?.lifeTraces.find(t => t.id === traceId && t.playerId === playerId && t.location === LifeTraceLocation.SPECIES);
+        if (!board || !trace) return undefined;
+        board.lifeTraces = board.lifeTraces.filter(t => t.id !== traceId);
+        const player = requirePlayer(game, playerId);
+        const own = player.lifeTraces.findIndex(t => t.type === trace.type && t.location === LifeTraceLocation.SPECIES && t.slotIndex === trace.slotIndex);
+        if (own !== -1) player.lifeTraces.splice(own, 1);
+        const taken = this.takeSectionOrganelles(game, trace.type);
+        return { bonuses: taken.bonuses, log: `retire son marqueur ${amoebaSectionName(trace.type)} de la piste de l'Amibe ; ${taken.log}` };
+    }
+
+    /** Marqueurs du joueur sur les pistes de l'Amibe (ET.74), dans l'ordre du plateau */
+    static amoebaMarkers(game: Game, playerId: string) {
+        const board = game.board.alienBoards.find(b => b.speciesId === AlienBoardType.AMIBE);
+        return board ? board.lifeTraces.filter(t => t.playerId === playerId && t.location === LifeTraceLocation.SPECIES) : [];
+    }
+
+    static takeBoardGlyph(game: Game, playerId: string, color: LifeTraceType, infinite: boolean): string | undefined {
+        // Piste des Glyphides : l'espèce est découverte, ses jetons sont posés
+        const state = glyphState(game)!;
+        const row = infinite ? state.onBoard.infinite : state.onBoard.bottom;
+        const symbol = row[color];
+        if (!symbol) return undefined;
+        const next = infinite ? state.pile[0] : undefined;
+        if (infinite) state.pile = state.pile.slice(1);
+        const updatedRow = { ...row, [color]: next };
+        state.onBoard = infinite ? { ...state.onBoard, infinite: updatedRow } : { ...state.onBoard, bottom: updatedRow };
+        requirePlayer(game, playerId).glyphs.push(symbol);
+        return `gagne le jeton Glyphe ${symbol}`;
+    }
+
+    /** Action gratuite : déchiffrer un jeton Glyphe sur un emplacement libre du plateau Traduction, et gagner sa ressource */
+    static decipherGlyph(game: Game, playerId: string, symbol: GlyphSymbol, slotIndex: number): { updatedGame: Game; historyEntries: HistoryEntry[]; newPendingInteractions: InteractionState[]; error?: string } {
+        const refusal = decipherRefusal(game, requirePlayer(game, playerId), symbol, slotIndex);
+        if (refusal) return { updatedGame: game, historyEntries: [], newPendingInteractions: [], error: refusal };
+        const updatedGame = cloneGame(game);
+        const player = requirePlayer(updatedGame, playerId);
+        player.glyphs.splice(player.glyphs.indexOf(symbol), 1);
+        const state = glyphState(updatedGame)!;
+        const reward = state.translation[slotIndex].reward;
+        state.translation = state.translation.map((slot, i) => (i === slotIndex ? { ...slot, glyph: symbol } : slot));
+        const sequenceId = `decipher-${uniqueId()}`;
+        const res = ResourceSystem.processBonuses(reward, updatedGame, playerId, 'glyph', sequenceId);
+        return {
+            updatedGame: res.updatedGame,
+            historyEntries: [{ message: `<strong>déchiffre</strong> le glyphe ${symbol}${res.logs.length ? ` et ${res.logs.join(', ')}` : ''}`, playerId, sequenceId }, ...res.historyEntries],
+            newPendingInteractions: res.newPendingInteractions,
+        };
     }
 
     private static spawnMascamites(game: Game): string[] {

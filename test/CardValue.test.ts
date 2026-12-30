@@ -47,6 +47,7 @@ describe('CardValue', () => {
     expect(gain('ENERGY', 2)).toBeCloseTo(2 * w.energy);
     expect(gain('DATA', 2)).toBeCloseTo(2 * w.data);
     expect(gain('TOKEN', 1)).toBeCloseTo(w.media);
+    expect(gain('SIGNAL_TOKEN', 2)).toBeCloseTo(2 * w.signalToken);
     expect(gain('PROBE', 1)).toBeCloseTo(probe);
     expect(gain('CARD', 2)).toBeCloseTo(2 * w.card);
     expect(gain('ANYCARD', 1)).toBeCloseTo(w.card);
