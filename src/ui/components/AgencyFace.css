@@ -263,6 +263,16 @@
 .seti-quickstart-compact:hover { translate: 0 -3px; }
 .seti-quickstart-compact:hover > .card-face.large.seti-quickstart-face:not(.selected) { border-color: #ffd700; box-shadow: 0 0 0 2px #ffd700, 0 0 12px rgba(255, 215, 0, 0.75); }
 .seti-setup-agency.seti-setup-agency.selected { border-color: #ffd700; box-shadow: 0 0 10px rgba(255, 215, 0, 0.6); }
+/* Fenêtre de mise en place : seul le contenu défile, le bouton Valider reste toujours visible ; marges resserrées pour
+   que tout tienne sans défiler sur un écran de 900 px de haut */
+.seti-choice-modal.wide:has(.seti-setup-layout) { overflow: hidden; gap: 8px; padding-top: 14px; padding-bottom: 14px; }
+.seti-choice-modal:has(.seti-setup-layout) > * { flex-shrink: 0; }
+.seti-choice-modal > .seti-choice-modal-options:has(.seti-setup-layout) { flex-shrink: 1; min-height: 0; overflow-y: auto; }
+/* Téléphone : agences (410 px avec leur contour) réduites à la largeur de la fenêtre, revenus compris */
+@media (max-width: 479px) { .seti-setup-agency.seti-setup-agency { zoom: 0.86; } }
+@media (max-width: 400px) { .seti-setup-agency.seti-setup-agency { zoom: 0.8; } }
+@media (max-width: 384px) { .seti-setup-agency.seti-setup-agency { zoom: 0.74; } }
+@media (max-width: 356px) { .seti-setup-agency.seti-setup-agency { zoom: 0.64; } }
 
 /* Agence sur le plateau du joueur */
 .seti-agency-section .seti-agency-face { width: 100%; }
