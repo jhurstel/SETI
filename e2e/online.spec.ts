@@ -1,5 +1,5 @@
 import { test, expect, Page } from '@playwright/test';
-import { anyAvailableAction, availableAction, dismissFirstPlayerDraw, history, probesOnBoard, reserveIfAsked, undoLastButton } from './helpers';
+import { anyAvailableAction, availableAction, dismissFirstPlayerDraw, history, probesOnBoard, reserveIfAsked, undoLast, undoLastButton } from './helpers';
 
 /** Accueil → Partie en ligne, avec son nom */
 async function openOnline(page: Page, name: string) {
@@ -47,7 +47,7 @@ test('partie en ligne à deux : salle, liste des salles, commande vue des deux c
 
   // Annulation en ligne : seul l'auteur peut annuler son action, et les deux plateaux reviennent en arrière
   await expect(undoLastButton(other)).toHaveCount(0);
-  await undoLastButton(active).click();
+  await undoLast(active);
   await expect(probesOnBoard(active)).toHaveCount(probesBefore);
   await expect(probesOnBoard(other)).toHaveCount(probesBefore);
   await expect(availableAction(active, 'Lancer une sonde')).toBeVisible();

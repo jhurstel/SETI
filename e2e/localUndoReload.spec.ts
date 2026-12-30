@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { availableAction, history, probesOnBoard, startLocalGame, undoLastButton } from './helpers';
+import { availableAction, history, probesOnBoard, startLocalGame, undoLast, undoLastButton } from './helpers';
 
 test('partie solo : annuler une action, puis retrouver la partie après un rechargement de la page', async ({ page }) => {
   await startLocalGame(page);
@@ -11,7 +11,7 @@ test('partie solo : annuler une action, puis retrouver la partie après un recha
   await availableAction(page, 'Lancer une sonde').click();
   await expect(probesOnBoard(page)).toHaveCount(probesBefore + 1);
   await expect(launches()).toHaveCount(launchesBefore + 1);
-  await undoLastButton(page).click();
+  await undoLast(page);
   await expect(probesOnBoard(page)).toHaveCount(probesBefore);
   await expect(launches()).toHaveCount(launchesBefore);
   await expect(availableAction(page, 'Lancer une sonde')).toBeVisible();
@@ -28,5 +28,6 @@ test('partie solo : annuler une action, puis retrouver la partie après un recha
   await expect(page.getByRole('dialog', { name: 'Tirage du premier joueur' })).toHaveCount(0);
   await expect(availableAction(page, 'Lancer une sonde')).toHaveCount(0);
   // L'annulation reste possible après le rechargement
+  await page.locator('.seti-history-container').hover();
   await expect(undoLastButton(page)).toBeVisible();
 });

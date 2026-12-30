@@ -1,5 +1,5 @@
 import { ScanSystem } from '../src/systems/ScanSystem';
-import { Game, InteractionState, Sector, SectorType, SignalType } from '../src/core/types';
+import { Game, Mission, InteractionState, Sector, SectorType, SignalType } from '../src/core/types';
 
 type ScanSectorSelection = Extract<InteractionState, { type: 'SELECTING_SCAN_SECTOR' }>;
 import { createTestGame, getPlayer, giveCard } from './helpers/gameFixture';
@@ -262,6 +262,24 @@ describe('ScanSystem', () => {
       expect(getPlayer(game, P1).energy).toBe(3);
     });
   });
+  test('Observation IV : la mission déclenchée par le lancement reste dans l\'historique, sous la même séquence', () => {
+    const player = getPlayer(game, P1);
+    player.energy = 1;
+    player.missions.push({ id: 'm', cardId: 'c', name: 'Mission test', description: '', ownerId: P1, requirements: [{ id: 'r', type: 'GAIN_ON_LAUNCH', value: 'GAIN_ON_LAUNCH:pv:1' }], completedRequirementIds: [], fulfillableRequirementIds: [], completed: false } as Mission);
+    player.permanentBuffs.push({ type: 'GAIN_ON_LAUNCH', value: 'GAIN_ON_LAUNCH:pv:1', id: 'r', source: 'Mission test' });
+    const before = JSON.stringify(game);
+
+    const res = ScanSystem.applyObservation4(game, P1, 'PROBE', 'seq');
+    expect(res.historyEntries.map(e => e.message)).toEqual([
+      'paye 1 Énergie pour utiliser Observation IV (Lancement de sonde)',
+      'lance 1 sonde depuis la Terre (Observation IV)',
+      'déclenche une mission à recouvrir',
+    ]);
+    expect(res.historyEntries.every(e => e.sequenceId === 'seq')).toBe(true);
+    expect(getPlayer(res.updatedGame, P1).missions[0].fulfillableRequirementIds).toEqual(['r']);
+    expect(JSON.stringify(game)).toBe(before);
+  });
+
   describe('missions « après avoir effectué l’action Scanner un secteur »', () => {
     test('Temps de Télescope : un scan ne déclenche qu’un objectif, et le signal gagné ne relance pas la mission', () => {
       const playerId = game.players[game.currentPlayerIndex].id;

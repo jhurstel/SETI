@@ -87,6 +87,10 @@ describe('Orbite / atterrissage : fonctions moteur utilisées par l\'interface',
       expect(ProbeSystem.getSlotBonus(game, moon.id, 'land', 0)).toEqual(moon.landBonus);
       expect(ProbeSystem.getSlotBonus(game, moon.id, 'orbit', 0)).toBeUndefined();
     });
+
+    test('astre inconnu : aucun bonus', () => {
+      expect(ProbeSystem.getSlotBonus(game, 'inconnu', 'land')).toBeUndefined();
+    });
   });
 
   describe('spécimens Mascamites', () => {

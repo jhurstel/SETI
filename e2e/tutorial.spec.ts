@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { TUTORIAL_CHAPTERS } from '../src/tutorial/chapters';
 import { parseTutorialText } from '../src/tutorial/tutorialText';
-import { availableAction, dismissFirstPlayerDraw, reserveIfAsked, startLocalGame, undoLastButton } from './helpers';
+import { availableAction, dismissFirstPlayerDraw, reserveIfAsked, startLocalGame, undoLast } from './helpers';
 
 const text = parseTutorialText(fs.readFileSync(path.resolve(__dirname, '../public/docs/tutoriel.md'), 'utf-8'));
 const bubble = (page: Page) => page.locator('.seti-tutorial-bubble');
@@ -93,7 +93,7 @@ test("impasse : crédits échangés, mode annulation ; l'annulation rend l'étap
   await expect(availableAction(page, 'Lancer une sonde')).toHaveCount(0);
 
   // Annulation du dernier échange : l'étape « Lancez une sonde » revient
-  await undoLastButton(page).click();
+  await undoLast(page);
   await expect(bubble(page)).toContainText(text.ecran.steps.lancer.title);
 
   // De nouveau dans l'impasse, puis « Recommencer le chapitre » : retour à la première étape
