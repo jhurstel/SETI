@@ -138,7 +138,7 @@ const SPECIES_SYMBOLS: Record<AlienBoardType, Entry[]> = {
     { icon: <ExplorationSymbol kind="major" size={26} />, name: 'Exploration majeure', text: "Révélez la carte du dessus du paquet Exploration et gagnez sa récompense du bas (sonde hors limite)." },
     {
       icon: <span className="seti-glossary-icons"><PadlockIcon size={22} /><PadlockIcon size={22} open /></span>, name: 'Cadenas et cartes Sécurité',
-      text: "Une case de niveau N demande N cadenas. Chaque carte Sécurité désactivée (posez une trace de sa couleur dans l'emplacement Découverte) ouvre un cadenas et entre dans votre main.",
+      text: "Une case de niveau N demande N cadenas. Chaque carte Sécurité désactivée (posez une trace de sa couleur dans l'emplacement excédentaire d'Arkhos) ouvre un cadenas et entre dans votre main.",
     },
   ],
 };

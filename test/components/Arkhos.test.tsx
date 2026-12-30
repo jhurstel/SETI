@@ -18,6 +18,9 @@ describe('Arkhos : affichage', () => {
     expect(all).toHaveLength(2);
     // Tuile : cadenas après désactivation ; le nom de la carte est dans son infobulle
     expect(all[0].textContent).toBe('2');
+    // Cadenas ouvert : anse décrochée
+    expect(all[0].querySelector('.seti-padlock path')?.getAttribute('d')).toContain('V4');
+    expect(all[0].querySelector('.seti-padlock path')?.getAttribute('d')).not.toContain('V7');
     expect(container.ownerDocument.body.textContent).toContain('excédentaire rouge');
     fireEvent.click(all[0]);
     fireEvent.click(all[1]);

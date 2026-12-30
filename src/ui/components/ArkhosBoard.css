@@ -128,4 +128,5 @@
   border: none;
   border-radius: 5px;
 }
-.seti-arkhos-discard .seti-deck-pile-count { z-index: 2; }
+/* Sur le vaisseau, à droite : les deux bandes de récompenses restent lisibles */
+.seti-arkhos-discard .seti-deck-pile-count { z-index: 2; top: 50%; bottom: auto; transform: translateY(-50%); }

@@ -175,10 +175,10 @@ describe('Arkhos : espèce et découverte', () => {
     expect(a.players.map(p => p.arkhosSecurity)).toEqual(b.players.map(p => p.arkhosSecurity));
   });
 
-  test('marqueurs Découverte : 1 exploration mineure chacun (neutres exclus), dans l\'ordre du tour depuis le découvreur', async () => {
+  test('marqueurs Découverte : 1 exploration mineure chacun, dans l\'ordre du tour depuis le découvreur', async () => {
     const before = await arkhosGame(false);
     const trace = (type: LifeTraceType, playerId: string) => ({ id: `t-${type}-${playerId}`, type, playerId, location: LifeTraceLocation.TRIANGLE });
-    before.board.alienBoards[0].lifeTraces = [trace(RED, P2), trace(YELLOW, P2), trace(BLUE, 'neutral'), trace(RED, P1)];
+    before.board.alienBoards[0].lifeTraces = [trace(RED, P2), trace(YELLOW, P2), trace(BLUE, P1)];
     before.pendingDiscoveries = [0];
     const { updatedGame: game, historyEntries } = SpeciesSystem.resolvePendingDiscoveries(before, P2);
     const state = arkhosOf(game)!.arkhos!;
@@ -188,6 +188,21 @@ describe('Arkhos : espèce et découverte', () => {
     const explored = historyEntries.map(e => e.message).filter(m => m.includes('explore Arkhos'));
     expect(explored).toHaveLength(2);
     expect(explored[0]).toContain('B');
+    expect(explored[0]).toContain('2 marqueurs');
+  });
+
+  test('marqueurs neutres et marqueurs excédentaires posés avant la découverte : aucune exploration', async () => {
+    const before = await arkhosGame(false);
+    const trace = (id: string, type: LifeTraceType, playerId: string) => ({ id, type, playerId, location: LifeTraceLocation.TRIANGLE });
+    // P1 : deux excédentaires (rouge, bleu) ; P2 : jaune et bleu sur les emplacements Découverte ; rouge neutre
+    before.board.alienBoards[0].lifeTraces = [trace('a', RED, 'neutral'), trace('b', YELLOW, P2), trace('c', RED, P1), trace('d', BLUE, P2), trace('e', BLUE, P1)];
+    before.pendingDiscoveries = [0];
+    const snapshot = JSON.stringify(before);
+    const { updatedGame: game, historyEntries } = SpeciesSystem.resolvePendingDiscoveries(before, P1);
+    expect(JSON.stringify(before)).toBe(snapshot);
+    expect(arkhosOf(game)!.arkhos!.discard).toHaveLength(2);
+    const explored = historyEntries.map(e => e.message).filter(m => m.includes('explore Arkhos'));
+    expect(explored).toHaveLength(1);
     expect(explored[0]).toContain('2 marqueurs');
   });
 });
@@ -212,7 +227,7 @@ describe('Arkhos : explorations', () => {
     expect(after.cards.length - before.hand).toBe(1);
     expect(arkhosOf(res.updatedGame)!.arkhos!.deck.map(c => c.id)).toEqual(['EXP.2']);
     expect(arkhosOf(res.updatedGame)!.arkhos!.discard.map(c => c.id)).toEqual(['EXP.1']);
-    expect(res.logs.join(' | ')).toContain('révèle "Exploration 1"');
+    expect(res.logs.join(' | ')).toContain('révèle "Exploration 1" (exploration mineure)');
   });
 
   test('deux explorations : deux cartes révélées, leurs deux récompenses', async () => {
@@ -246,6 +261,34 @@ describe('Arkhos : explorations', () => {
     setDeck(current, ['EXP.4']);
     current = ResourceSystem.processBonuses({ explorationMajor: 1 }, cloneGame(current), P1, 'test', 'seq').updatedGame;
     expect(probes(current)).toBe(atLimit + 1);
+  });
+
+  test('exploration majeure en jouant une carte Sécurité : type et trace gagnée dans l\'historique', async () => {
+    const game = await arkhosGame();
+    const trace = explorationCards().find(c => c.major.energy === 2 && c.major.lifetraces)!;
+    setDeck(game, [trace.id]);
+    const player = getPlayer(game, P1);
+    const card = player.arkhosSecurity!.shift()!;
+    player.cards.push(card);
+    player.credits = 5;
+    const messages = CardSystem.playCard(game, P1, card.id).historyEntries.map(e => e.message);
+    expect(messages[0]).toMatch(/ et gagne 2 Énergies?, 1 trace de vie \(Jaune\)$/i);
+    expect(messages).toContain(`révèle "Exploration ${trace.id.replace('EXP.', '')}" (exploration majeure)`);
+  });
+
+  test('exploration majeure en jouant une carte Sécurité : carte, technologie et signaux à choisir annoncés', async () => {
+    const firstMessage = async (find: (major: Record<string, unknown>) => unknown) => {
+      const game = await arkhosGame();
+      setDeck(game, [explorationCards().find(c => find(c.major as Record<string, unknown>))!.id]);
+      const player = getPlayer(game, P1);
+      const card = player.arkhosSecurity!.shift()!;
+      player.cards.push(card);
+      player.credits = 5;
+      return CardSystem.playCard(game, P1, card.id).historyEntries[0].message;
+    };
+    expect(await firstMessage(m => m.anycard)).toMatch(/1 Donnée, 1 Carte$/);
+    expect(await firstMessage(m => m.technologies)).toMatch(/ et gagne 1 Donnée, 1 Technologie quelconque$/);
+    expect(await firstMessage(m => m.signals)).toMatch(/ et gagne 1 Signal Jaune, 1 Signal Rouge, 1 Signal Bleu, 1 Signal quelconque$/);
   });
 
   test('récompense majeure à choix : par la file habituelle (technologie)', async () => {

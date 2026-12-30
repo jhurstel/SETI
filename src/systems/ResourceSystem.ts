@@ -664,6 +664,14 @@ export class ResourceSystem {
       newPendingInteractions.push({ type: 'CONSULTING_SPECIMEN', sequenceId });
     }
 
+    // Gains à choisir d'une exploration (Arkhos) : inconnus avant de révéler la carte, donc annoncés aussi dans le message
+    // de la carte jouée (comme les traces de vie, ci-dessous)
+    if (explorationNotes.length > 0) {
+      if (bonuses.anycard) passiveGains.push(ResourceSystem.formatResource(bonuses.anycard, 'CARD'));
+      bonuses.signals?.forEach(s => passiveGains.push(`${s.amount} Signal ${s.scope}`)); // « Signal Jaune » : dessiné par l'historique
+      bonuses.technologies?.forEach(t => passiveGains.push(`${t.amount} Technologie${t.amount > 1 ? 's' : ''} ${t.scope}`));
+    }
+
     if (bonuses.lifetraces) {
       const tracesText = [];
       for (const lifetraceBonus of bonuses.lifetraces) {
@@ -678,6 +686,7 @@ export class ResourceSystem {
         const gainsIndex = gainsText ? logs.indexOf(`gagne ${gainsText}`) : -1;
         if (gainsIndex !== -1) logs[gainsIndex] += `, ${tracesText.join(', ')}`;
         else logs.push(`gagne ${tracesText.join(', ')}`);
+        if (explorationNotes.length > 0) passiveGains.push(...tracesText);
       }
     }
     // Effets interactifs (File d'attente)

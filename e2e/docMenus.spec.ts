@@ -197,14 +197,15 @@ test('capture : écran de jeu', async ({ page }) => {
 });
 
 /** Plateaux de l'écran de jeu, ouverts un par un (public/docs/images/ecrans/plateau-<nom>.png) */
-const BOARDS: Record<string, { panel: string; header: string }> = {
+const BOARDS: Record<string, { panel: string; header: string; hover?: string }> = {
   objectifs: { panel: '[data-tutorial="objectives"]', header: '[data-tutorial="objectives"] .seti-foldable-header' },
   technologies: { panel: '[data-tutorial="tech-board"]', header: '[data-tutorial="tech-board"] .seti-foldable-header' },
   rangee: { panel: '[data-tutorial="card-row"]', header: '[data-tutorial="card-row"] .seti-foldable-header' },
   planetes: { panel: '[data-tutorial="planets"]', header: '[data-tutorial="planets"] .seti-foldable-header' },
   especes: { panel: '.alien-board-container.left', header: '.alien-board-container.left .seti-foldable-header' },
   joueur: { panel: '[data-tutorial="player-board"]', header: '' },
-  historique: { panel: '[data-tutorial="history"]', header: '' },
+  // Historique replié en bouton : il se déplie au survol, la souris reste sur son titre
+  historique: { panel: '.seti-history-container', header: '', hover: '.seti-history-container' },
 };
 
 for (const [name, board] of Object.entries(BOARDS)) {
@@ -220,6 +221,7 @@ for (const [name, board] of Object.entries(BOARDS)) {
     if (board.header) await page.locator(board.header).first().click();
     // Souris hors du plateau (pas d'infobulle), animation d'ouverture terminée
     await page.mouse.move(5, 5);
+    if (board.hover) await page.locator(board.hover).first().hover();
     await page.waitForTimeout(1200);
     await page.locator(board.panel).first().screenshot({ path: path.join(SCREENS_DIR, `plateau-${name}.png`) });
   });

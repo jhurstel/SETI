@@ -124,7 +124,7 @@ const dangerZones = (fixedSlots: Bonus[]): { danger?: number, indices: number[] 
 const TRACE_ICON_COLORS: Record<string, LifeTraceColor> = { [LifeTraceType.RED]: 'red', [LifeTraceType.YELLOW]: 'yellow', [LifeTraceType.BLUE]: 'blue' };
 
 /**
- * Arkhos : infobulle d'un cadenas (carte Sécurité, rangée du vaisseau) : les traces à poser dans l'emplacement Découverte
+ * Arkhos : infobulle d'un cadenas (carte Sécurité, rangée du vaisseau) : les traces à poser dans l'emplacement excédentaire
  * pour désactiver les cartes Sécurité encore actives, en bleu italique
  */
 const PadlockTooltip: React.FC<{ colors: LifeTraceType[] }> = ({ colors }) => (
@@ -135,7 +135,7 @@ const PadlockTooltip: React.FC<{ colors: LifeTraceType[] }> = ({ colors }) => (
                     {i > 0 && (i === colors.length - 1 ? ' ou ' : ', ')}
                     <LifeTraceIcon color={TRACE_ICON_COLORS[color]} size={14} />
                 </React.Fragment>
-            ))} dans l'emplacement Découverte pour désactiver la sécurité
+            ))} dans l'emplacement excédentaire pour désactiver la sécurité
         </>}
     </div>
 );

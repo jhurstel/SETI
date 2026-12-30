@@ -780,8 +780,8 @@ export class SpeciesSystem {
     /**
      * Arkhos découverte (partie déjà copiée, modifiée sur place) : paquet Exploration de 5 cartes mélangées, les 4 autres
      * de côté ; une carte Sécurité de chaque couleur, tirée au hasard, devant chaque joueur (hors de sa main) ; puis, dans
-     * l'ordre du tour à partir du découvreur, 1 exploration mineure par marqueur sur les emplacements Découverte (neutres
-     * exclus). Les récompenses mineures sont toutes automatiques.
+     * l'ordre du tour à partir du découvreur, 1 exploration mineure par marqueur sur les 3 emplacements Découverte (le
+     * premier marqueur de chaque couleur ; excédentaires et neutres exclus). Les récompenses mineures sont toutes automatiques.
      */
     static setupArkhos(game: Game, boardIndex: number, discovererId: string): { logs: string[]; interactions: InteractionState[] } {
         const state = arkhosState(game)!;
@@ -804,11 +804,12 @@ export class SpeciesSystem {
 
         // Explorations mineures des marqueurs Découverte, dans l'ordre du tour à partir du découvreur
         const board = game.board.alienBoards[boardIndex];
+        const discoveryMarkers = [LifeTraceType.RED, LifeTraceType.YELLOW, LifeTraceType.BLUE].map(color => board.lifeTraces.find(t => t.type === color && t.location !== LifeTraceLocation.SPECIES));
         const interactions: InteractionState[] = [];
         const start = Math.max(0, game.players.findIndex(p => p.id === discovererId));
         for (let i = 0; i < game.players.length; i++) {
             const player = game.players[(start + i) % game.players.length];
-            const markers = board.lifeTraces.filter(t => t.playerId === player.id && t.location !== LifeTraceLocation.SPECIES).length;
+            const markers = discoveryMarkers.filter(t => t?.playerId === player.id).length;
             if (markers === 0) continue;
             const res = ResourceSystem.processBonuses({ explorationMinor: markers }, game, player.id, 'arkhos', `discovery-${uniqueId()}`);
             // Récompenses mineures : ressources, PV, cartes et jetons seulement (aucune entrée d'historique en plus)
@@ -838,7 +839,7 @@ export class SpeciesSystem {
         state.discard.push(card);
         const reward = kind === 'minor' ? card.minor : { ...card.major, ...(card.major.probe ? { ignoreProbeLimit: true } : {}) };
         // Nom entre guillemets droits : l'historique le dessine comme une carte, avec sa face en infobulle (gains déjà dans le résumé)
-        return { bonus: reward, log: `${reshuffled}révèle "${explorationName(card)}"` };
+        return { bonus: reward, log: `${reshuffled}révèle "${explorationName(card)}" (exploration ${kind === 'minor' ? 'mineure' : 'majeure'})` };
     }
 
     /**

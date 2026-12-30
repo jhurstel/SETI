@@ -37,6 +37,19 @@ describe('HistoryList', () => {
   });
 });
 
+describe('HistoryList : signaux', () => {
+  test('un signal quelconque est dessiné comme les autres, avec sa propre couleur', () => {
+    const game = { players: [{ id: 'p', name: 'Alice', color: '#4a90e2', cards: [], reservedCards: [], playedCards: [] }], decks: { cards: [], cardRow: [], discardPile: [], roundDecks: {} }, board: { technologyBoard: { available: [], categorySlots: [] } }, species: [] } as unknown as Game;
+    const { container } = render(<HistoryList game={game} setActiveTooltip={() => {}}
+      historyLog={[{ id: '1', playerId: 'p', sequenceId: 's', message: 'gagne 1 Signal Jaune, 1 Signal quelconque' }]} />);
+    const icons = [...container.querySelectorAll('.seti-history-resource-icon')];
+    expect(icons).toHaveLength(2);
+    expect(icons.every(icon => icon.querySelector('svg'))).toBe(true);
+    expect(icons[1].innerHTML).not.toBe(icons[0].innerHTML);
+    expect(container.textContent).not.toContain('quelconque');
+  });
+});
+
 describe('HistoryList : technologies citées', () => {
   // Deux technologies de même niveau dans deux catégories : la catégorie fait la différence
   const tech = (id: string, type: TechnologyCategory, description: string) =>

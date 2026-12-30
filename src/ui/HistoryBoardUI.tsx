@@ -28,8 +28,8 @@ import { findHistoryCard } from './historyCards';
 const RESOURCE_ICON_KINDS: Record<string, ResourceIconKind> = { CREDIT: 'credit', ENERGY: 'energy', MEDIA: 'media', CARD: 'anyCard', DRAW: 'card', DATA: 'data', SIGNAL_TOKEN: 'signalToken' };
 // Traces de vie (« 2 Traces Jaunes », « 1 trace de vie rouge », « 1 trace de vie (Rouge) », « 1 trace de vie (quelconque) »)
 const LIFE_TRACE_PATTERN = /[Tt]races? (?:de vie )?(?:\((?:[Rr]ouges?|[Jj]aunes?|[Bb]leu(?:es?|s)?|[Qq]uelconques?)\)|[Rr]ouges?|[Jj]aunes?|[Bb]leu(?:es?|s)?)/;
-// Signal d'une couleur de secteur (« marque un signal Jaune dans le secteur … ») et anneau qui tourne (« Système Solaire (Rouge) »)
-const SIGNAL_PATTERN = /(?:[Ss]ignaux|[Ss]ignal) (?:Rouge|Jaune|Bleu|Noir|Oumuamua)/;
+// Signal d'une couleur de secteur (« marque un signal Jaune dans le secteur … ») ou quelconque (gris) et anneau qui tourne (« Système Solaire (Rouge) »)
+const SIGNAL_PATTERN = /(?:[Ss]ignaux|[Ss]ignal) (?:Rouge|Jaune|Bleu|Noir|Oumuamua|quelconque)/;
 const ROTATION_PATTERN = /\((?:Bleu|Rouge|Jaune)\)/;
 // Glyphides : jeton ou symbole Glyphe nommé (« gagne le jeton Glyphe Nuage », « déchiffre le glyphe Rond », « Lune non déchiffré »,
 // « 1 Nuage ») dessiné en écusson ; « jetons Glyphe » sans symbole : le dos du jeton

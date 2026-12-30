@@ -87,11 +87,15 @@ Une **exploration mineure** (ou **majeure**) SHALL révéler la carte du dessus 
 - **THEN** le paquet Exploration et les cartes mises de côté sont les mêmes
 
 ### Requirement: Gains de la découverte
-À la découverte d'Arkhos, chaque joueur SHALL recevoir 1 exploration mineure par marqueur qu'il a posé sur les 3 emplacements Découverte d'Arkhos (marqueurs neutres exclus), dans l'ordre du tour à partir du joueur qui a découvert l'espèce.
+À la découverte d'Arkhos, chaque joueur SHALL recevoir 1 exploration mineure par marqueur qu'il a posé sur les 3 emplacements Découverte d'Arkhos (marqueurs excédentaires et neutres exclus), dans l'ordre du tour à partir du joueur qui a découvert l'espèce.
 
 #### Scenario: Deux marqueurs
 - **WHEN** Arkhos est découverte et qu'un joueur a 2 marqueurs sur ses emplacements Découverte
 - **THEN** il reçoit 2 explorations mineures
+
+#### Scenario: Marqueurs excédentaires
+- **WHEN** Arkhos est découverte et qu'un joueur n'a que des marqueurs excédentaires, posés avant la découverte
+- **THEN** il ne reçoit aucune exploration
 
 ### Requirement: Cartes Sécurité
 Le jeu SHALL compter 12 cartes Sécurité (ET.76 à ET.87), 4 par couleur : rouge (Scan Extérieur), bleue (Manœuvre de Proximité), jaune (Entrée en Force). À la découverte d'Arkhos, chaque joueur SHALL recevoir une carte de chaque couleur, tirée au hasard parmi les 4 de cette couleur, posée devant lui face trace de vie visible. Les cartes Sécurité devant un joueur SHALL être visibles de tous et ne SHALL pas compter dans sa main.

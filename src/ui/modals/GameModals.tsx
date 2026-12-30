@@ -232,7 +232,7 @@ export const SecurityDeactivationModal = ({ game, interaction, onChoice }: { gam
   const padlocks = padlocksOf(player);
   return (
     <ChoiceModal title="Arkhos : carte Sécurité" subtitle={`Vous avez marqué un emplacement excédentaire ${interaction.color.toLowerCase()} d'Arkhos : vous pouvez désactiver votre carte Sécurité de cette couleur. Elle vaut 1 cadenas et entre dans votre main.`}>
-      <ChoiceOption icon={<PadlockIcon size={28} amount={padlocks + 1} />} label={`Désactiver « ${card?.name ?? 'carte Sécurité'} »`}
+      <ChoiceOption icon={<PadlockIcon size={28} amount={padlocks + 1} open />} label={`Désactiver « ${card?.name ?? 'carte Sécurité'} »`}
         detail={`${padlocks + 1} cadenas ; la carte entre en main (action gratuite : 1 exploration mineure)`} onClick={() => onChoice(true)} />
       <ChoiceOption icon={<RefuseIcon size={26} />} label="Laisser la carte active" detail={`${padlocks} cadenas`} onClick={() => onChoice(false)} />
     </ChoiceModal>
