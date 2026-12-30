@@ -29,9 +29,9 @@ export class TurnManager {
     return {
       updatedGame,
       historyEntries: [
-        { message: '--- DÉBUT DE LA PARTIE ---', playerId: '' },
-        { message: `--- Manche ${updatedGame.currentRound} / ${updatedGame.maxRounds} ---`, playerId: '' },
-        { message: `--- Tour de ${firstPlayer.name} ---`, playerId: firstPlayer.id },
+        { message: '--- DÉBUT DE LA PARTIE ---', kind: 'note', playerId: '' },
+        { message: `--- Manche ${updatedGame.currentRound} / ${updatedGame.maxRounds} ---`, kind: 'round', round: updatedGame.currentRound, playerId: '' },
+        { message: `--- Tour de ${firstPlayer.name} ---`, kind: 'turn', playerId: firstPlayer.id },
       ],
       started: true,
     };
@@ -95,11 +95,11 @@ export class TurnManager {
     const updatedGame = this.nextPlayer(game);
     if (!updatedGame.isRoundEnd) {
       const nextPlayer = updatedGame.players[updatedGame.currentPlayerIndex];
-      historyEntries.push({ message: `--- Tour de ${nextPlayer.name} ---`, playerId: nextPlayer.id });
+      historyEntries.push({ message: `--- Tour de ${nextPlayer.name} ---`, kind: 'turn', playerId: nextPlayer.id });
       return { updatedGame, historyEntries };
     }
 
-    historyEntries.push({ message: `--- FIN DE LA MANCHE ${game.currentRound} ---`, playerId: '', sequenceId: '' });
+    historyEntries.push({ message: `--- FIN DE LA MANCHE ${game.currentRound} ---`, kind: 'roundEnd', playerId: '', sequenceId: '' });
     // Revenus de chaque joueur
     updatedGame.players.forEach(player => {
       const gains: string[] = [];
@@ -127,8 +127,8 @@ export class TurnManager {
 
     const firstPlayer = updatedGame.players[updatedGame.firstPlayerIndex];
     historyEntries.push({ message: `devient le Premier Joueur`, playerId: firstPlayer.id, sequenceId: '' });
-    historyEntries.push({ message: `--- Manche ${updatedGame.currentRound} / ${updatedGame.maxRounds} ---`, playerId: '', sequenceId: '' });
-    historyEntries.push({ message: `--- Tour de ${firstPlayer.name} ---`, playerId: firstPlayer.id, sequenceId: '' });
+    historyEntries.push({ message: `--- Manche ${updatedGame.currentRound} / ${updatedGame.maxRounds} ---`, kind: 'round', round: updatedGame.currentRound, playerId: '', sequenceId: '' });
+    historyEntries.push({ message: `--- Tour de ${firstPlayer.name} ---`, kind: 'turn', playerId: firstPlayer.id, sequenceId: '' });
     return { updatedGame, historyEntries };
   }
 

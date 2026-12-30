@@ -29,8 +29,9 @@ import { getRandomState, setRandomState } from '../core/random';
 import { uniqueId } from '../core/ids';
 import { Choice, Command } from './commands';
 import { InteractionQueue } from './InteractionQueue';
-import { DISCOVERY_MESSAGE, DISCOVERY_NOTICE, discoveryNotice } from '../systems/SpeciesSystem';
+import { DISCOVERY_NOTICE, discoveryNotice } from '../systems/SpeciesSystem';
 import { trace } from '../core/trace';
+import { isSeparator } from '../core/historyKind';
 
 /** Étape d'un robot à appliquer : calculée par AITurn.playStep, ou fin de tour calculée par AITurn.endTurn */
 export type RobotStepInput = AIStep | { kind: 'END_TURN_DONE'; end: ReturnType<typeof AITurn.endTurn> };
@@ -44,9 +45,6 @@ export interface DispatchResult {
   notifications: string[];
   error?: string;
 }
-
-/** Cartes dont les gains se résolvent dans l'ordre de la carte, sans menu de choix */
-const FORCE_STACKING_CARDS = ['27', '28', '29', '30'];
 
 /** Marque l'entrée de l'action principale : celle dont le moteur a noté le type (GameEngine.executeAction) */
 const markMainAction = (entries: HistoryEntry[]): HistoryEntry[] => {
@@ -66,8 +64,8 @@ class Outcome {
    */
   add(entries: HistoryEntry[] | undefined, sequenceId?: string): void {
     (entries || []).forEach(e => {
-      this.entries.push(sequenceId && !e.message.startsWith('---') ? { ...e, sequenceId } : e);
-      if (e.message === DISCOVERY_MESSAGE) this.notify(DISCOVERY_NOTICE);
+      this.entries.push(sequenceId && !isSeparator(e) ? { ...e, sequenceId } : e);
+      if (e.kind === 'discovery') this.notify(DISCOVERY_NOTICE);
     });
   }
 
@@ -89,6 +87,9 @@ const namedNotifications = (before: Game, after: Game, notifications: string[]):
 };
 
 class Refusal extends Error {}
+/** Texte montré au joueur : la raison d'un refus ou d'une erreur du moteur, jamais celle d'une erreur de programmation (TypeError…) */
+const errorText = (error: unknown): string =>
+  (error instanceof Error && (error instanceof Refusal || error.constructor === Error) ? error.message : 'Action impossible (erreur interne du jeu)');
 const refuse = (message: string): never => { throw new Refusal(message); };
 
 // --- Choix sur l'interaction en cours ---
@@ -200,7 +201,7 @@ export class GameSession {
       return { game: { ...settled, rngState: getRandomState() }, entries: outcome.entries, notifications: namedNotifications(game, settled, outcome.notifications) };
     } catch (error) {
       if (!(error instanceof Refusal)) trace.error('[Session]', error);
-      return { game, entries: [], notifications: [], error: error instanceof Error ? error.message : String(error) };
+      return { game, entries: [], notifications: [], error: errorText(error) };
     }
   }
 
@@ -244,7 +245,7 @@ export class GameSession {
         const settled = this.offerTriggeredMissions(game, this.settle(run(outcome), outcome), outcome);
         return { game: { ...settled, rngState: getRandomState() }, entries: outcome.entries, notifications: namedNotifications(game, settled, outcome.notifications) };
       } catch (error) {
-        return { game, entries: [], notifications: [], error: error instanceof Error ? error.message : String(error) };
+        return { game, entries: [], notifications: [], error: errorText(error) };
       }
     };
     const robot = game.players[game.currentPlayerIndex];
@@ -318,7 +319,7 @@ export class GameSession {
       const settled = this.offerTriggeredMissions(game, this.settle(updated, outcome), outcome);
       return { game: { ...settled, rngState: getRandomState() }, entries: outcome.entries, notifications: namedNotifications(game, settled, outcome.notifications) };
     } catch (error) {
-      return { game, entries: [], notifications: [], error: error instanceof Error ? error.message : String(error) };
+      return { game, entries: [], notifications: [], error: errorText(error) };
     }
   }
 
@@ -369,14 +370,14 @@ export class GameSession {
         return this.mainAction(game, new LandAction(playerId, found.probe.id, command.planetId, command.slotIndex), outcome);
       }
       case 'PLAY_CARD':
-        return this.mainAction(game, new PlayCardAction(playerId, command.cardId), outcome, FORCE_STACKING_CARDS.includes(command.cardId));
+        return this.mainAction(game, new PlayCardAction(playerId, command.cardId), outcome, CardSystem.gainsInCardOrder(command.cardId));
       case 'PASS':
         return this.mainAction(game, new PassAction(playerId, command.cardsToKeep), outcome, true);
       case 'PLAY_PREPARED_CARD': {
         const check = AgencySystem.canPlayPreparedCard(game, playerId);
         if (!check.canPlay) refuse(check.reason);
         const taken = AgencySystem.takePreparedCard(game, playerId);
-        return this.mainAction(taken.updatedGame, new PlayCardAction(playerId, taken.cardId, true), outcome);
+        return this.mainAction(taken.updatedGame, new PlayCardAction(playerId, taken.cardId, true), outcome, CardSystem.gainsInCardOrder(taken.cardId));
       }
       case 'AGENCY_ACTION': {
         const res = AgencySystem.applyAction(game, playerId, command.params);
@@ -407,7 +408,8 @@ export class GameSession {
       case 'TRADE':
         return this.trade(game, playerId, command, outcome);
       case 'BUY_CARD': {
-        if (current.mediaCoverage < 3) refuse('Couverture médiatique insuffisante');
+        const check = CardSystem.canBuyCard(current);
+        if (!check.canBuy) refuse(check.reason);
         return InteractionQueue.set(game, { type: 'ACQUIRING_CARD', count: 1, sequenceId: `buy-${uniqueId()}` });
       }
       case 'DISCARD_FOR_FREE_ACTION': {

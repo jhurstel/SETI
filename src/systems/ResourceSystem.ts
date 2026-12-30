@@ -372,7 +372,12 @@ export class ResourceSystem {
   }
 
 
-  // Helper pour traiter les bonus
+  /**
+   * Applique un gain (carte, planète, secteur, technologie…) et rend la partie, les choix ouverts et les messages.
+   * **Exception à la règle d'immutabilité** : `currentGame` est modifiée sur place (une copie par gain doublerait le
+   * temps des robots). L'appelant passe donc une partie qui lui appartient (`cloneGame`, ou rendue par une opération qui
+   * vient de la copier), jamais celle qu'il a reçue, et continue avec `updatedGame`.
+   */
   static processBonuses(bonuses: Bonus, currentGame: Game, playerId: string, sourceId: string, sequenceId: string, speciesId?: string): { updatedGame: Game, newPendingInteractions: InteractionState[], passiveGains: string[], logs: string[], historyEntries: HistoryEntry[] } {
     let updatedGame = currentGame;
     const newPendingInteractions: InteractionState[] = [];

@@ -7,6 +7,7 @@ import { ReservationIcon } from '../components/ObjectiveSymbol';
 import { HoverTooltip } from '../components/HoverTooltip';
 import { CardTooltip } from '../components/CardTooltip';
 import { useResourceFlash } from './useResourceFlash';
+import { CardSystem } from '../../systems/CardSystem';
 
 /**
  * Section Ressources du plateau joueur : une tuile par ressource (symbole, valeur, flash au changement), ses actions
@@ -69,9 +70,9 @@ export const PlayerResources: React.FC<{
     lacking: 'Nécessite 2 cartes en main', onClick: () => onTradeCardAction && onTradeCardAction(gain),
   });
   const buyCard: FreeAction = {
-    key: 'buy-card', title: 'Acheter une carte', spend: 'media', spendAmount: 3, gain: 'card', gainAmount: 1, note: 'rangée ou pioche',
-    available: isCurrentTurn && !isInteractiveMode && currentPlayer.mediaCoverage >= 3,
-    lacking: 'Nécessite 3 médias', onClick: () => onBuyCardAction && onBuyCardAction(),
+    key: 'buy-card', title: 'Acheter une carte', spend: 'media', spendAmount: GAME_CONSTANTS.BUY_CARD_COST_MEDIA, gain: 'card', gainAmount: 1, note: 'rangée ou pioche',
+    available: isCurrentTurn && !isInteractiveMode && CardSystem.canBuyCard(currentPlayer).canBuy,
+    lacking: `Nécessite ${GAME_CONSTANTS.BUY_CARD_COST_MEDIA} médias`, onClick: () => onBuyCardAction && onBuyCardAction(),
   };
   // Infobulle d'une ressource : seulement ses actions gratuites, boutons à icônes seules, chacun avec une infobulle
   // d'action (coût, bonus, clic ou raison) ; pas d'infobulle sans action (robot, score, données)

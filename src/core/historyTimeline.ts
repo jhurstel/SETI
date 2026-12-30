@@ -1,4 +1,5 @@
 import { ActionType, HistoryEntry } from './types';
+import { historyKind, roundNumber } from './historyKind';
 
 /** Tour d'un joueur dans l'historique : entrée « --- Tour de … --- » et première entrée de son action principale */
 export interface TimelineTurn {
@@ -23,7 +24,7 @@ export interface TimelineRound {
   complete: boolean;
 }
 
-type TimelineEntry = Pick<HistoryEntry, 'message' | 'playerId' | 'mainAction' | 'mainActionType' | 'sequenceId'>;
+type TimelineEntry = Pick<HistoryEntry, 'message' | 'kind' | 'round' | 'playerId' | 'mainAction' | 'mainActionType' | 'sequenceId'>;
 
 /**
  * Cible d'une action principale lue dans les messages du moteur : dans le message de l'action (planète, carte),
@@ -48,22 +49,22 @@ export function historyTimeline(entries: TimelineEntry[]): TimelineRound[] {
   let targetSequence: string | undefined;
 
   entries.forEach((entry, index) => {
+    const kind = historyKind(entry);
     // Historique sans en-tête de la première manche (partie commencée sans mise en place) : le premier tour l'ouvre
-    if (rounds.length === 0 && entry.message.startsWith('--- Tour de')) rounds.push({ round: 1, entryIndex: index, turns: [], complete: false });
+    if (rounds.length === 0 && kind === 'turn') rounds.push({ round: 1, entryIndex: index, turns: [], complete: false });
     const round = rounds[rounds.length - 1];
-    const roundStart = entry.message.match(/^--- Manche (\d+)/);
-    if (roundStart) {
-      rounds.push({ round: Number(roundStart[1]), entryIndex: index, turns: [], complete: false });
+    if (kind === 'round') {
+      rounds.push({ round: roundNumber(entry), entryIndex: index, turns: [], complete: false });
       turn = undefined;
       return;
     }
     if (!round) return;
-    if (entry.message.startsWith('--- FIN DE LA MANCHE') || entry.message.startsWith('--- DÉCOMPTE FINAL')) {
+    if (kind === 'roundEnd' || kind === 'finalScoring') {
       round.complete = true;
       turn = undefined;
       return;
     }
-    if (entry.message.startsWith('--- Tour de')) {
+    if (kind === 'turn') {
       targetSequence = undefined;
       turn = { playerId: entry.playerId, entryIndex: index };
       round.turns.push(turn);

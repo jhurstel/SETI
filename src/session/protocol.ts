@@ -97,8 +97,8 @@ const isString = (value: unknown, max = 200): value is string => typeof value ==
 const DIFFICULTIES: AIDifficulty[] = ['EASY', 'MEDIUM', 'EXPERT'];
 
 /**
- * Lit un message reçu d'un client : null s'il est mal formé. Le contenu d'une commande n'est vérifié que
- * dans sa forme générale : la session (GameSession.dispatch) refuse ce qui n'est pas permis.
+ * Lit un message reçu d'un client : null s'il est mal formé. Le contenu d'une commande est vérifié
+ * par la salle (GameRoom.command, commandCheck), qui répond par un accusé de réception ; ses règles par la session.
  */
 export function parseClientMessage(raw: string): ClientMessage | null {
   let data: unknown;

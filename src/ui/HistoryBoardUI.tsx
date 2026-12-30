@@ -22,6 +22,7 @@ import { PLAYER_NAME, PLAYER_NAME_PART, textFor } from '../core/historyText';
 import { maskText } from '../tutorial/unlock';
 import { useSpeciesMask } from './speciesMask';
 import { findHistoryCard } from './historyCards';
+import { historyKind, isSeparator } from '../core/historyKind';
 
 // Ressources dessinées avec les pastilles du livret (les autres gardent leur symbole texte)
 // « Pioche » : carte piochée (« ? ») ; « Carte » : carte au choix, de la rangée ou de la pioche
@@ -288,9 +289,9 @@ export const HistoryList: React.FC<Pick<HistoryBoardUIProps, 'historyLog' | 'gam
             childParents.push(undefined);
             return;
         }
-        if (entry.message.startsWith('---')) {
+        if (isSeparator(entry)) {
             headSequence = undefined;
-            inRoundEnd = entry.message.includes('FIN DE LA MANCHE');
+            inRoundEnd = historyKind(entry) === 'roundEnd';
             childFlags.push(false);
             childParents.push(undefined);
             return;
@@ -309,7 +310,7 @@ export const HistoryList: React.FC<Pick<HistoryBoardUIProps, 'historyLog' | 'gam
             {!historyLog.some(entry => !entry.silent) && <div className="seti-history-empty">Aucune action</div>}
             {historyLog.map((entry, index) => {
                 if (entry.silent) return null;
-                if (entry.message.startsWith('---')) {
+                if (isSeparator(entry)) {
                     return (
                         <div key={entry.id} className="seti-history-separator" data-history-index={index}>
                             <div className="seti-history-separator-line"></div>

@@ -519,7 +519,7 @@ export class SpeciesSystem {
         }
         // Trace placée, puis découverte annoncée (l'espèce sera révélée à la fin du tour)
         const discoveryEntries = discoveredNow
-            ? [{ message: DISCOVERY_MESSAGE, playerId, sequenceId }, { message: DISCOVERY_PENDING_LOG, playerId, sequenceId }]
+            ? [{ message: DISCOVERY_MESSAGE, kind: 'discovery' as const, playerId, sequenceId }, { message: DISCOVERY_PENDING_LOG, playerId, sequenceId }]
             : [];
         res.historyEntries.unshift({ message: mainLog, playerId, sequenceId }, ...discoveryEntries);
         if (amoebaLog) res.historyEntries.push({ message: amoebaLog, playerId, sequenceId });

@@ -13,6 +13,9 @@ export interface GameLogEntry {
   timestamp: number;
   playerId?: string;
   sequenceId?: string;
+  /** Nature et manche d'un séparateur (voir HistoryEntry) */
+  kind?: HistoryKind;
+  round?: number;
   /** Première entrée de l'action principale du tour (barre de progression de l'historique) */
   mainAction?: boolean;
   /** Action principale dont l'entrée est la première (posé par le moteur ; résumé de la partie de l'écran de fin) */
@@ -88,9 +91,18 @@ export interface GameOptions {
   expansion?: boolean;
 }
 
+/**
+ * Nature d'une ligne d'historique qui n'est pas une action (lue par core/historyKind) : début de tour, de manche, fin de
+ * manche, décompte final, autre séparateur (`note`), découverte d'une espèce
+ */
+export type HistoryKind = 'turn' | 'round' | 'roundEnd' | 'finalScoring' | 'note' | 'discovery';
+
 export interface HistoryEntry {
   id?: string;
   message: string;
+  kind?: HistoryKind;
+  /** Manche ouverte par un séparateur `round` */
+  round?: number;
   playerId: string;
   previousState?: Game;
   previousInteractionState?: InteractionState;

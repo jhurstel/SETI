@@ -2,6 +2,7 @@ import { Game, MAIN_ACTION_TYPES } from '../core/types';
 import { BaseAction } from '../actions/Action';
 import { ActionValidator } from './ActionValidator';
 import { trace } from '../core/trace';
+import { isSeparator } from '../core/historyKind';
 
 export class GameEngine {
   private state: Game;
@@ -56,7 +57,7 @@ export class GameEngine {
       }
       // La première entrée de l'action principale porte son type (résumé de la partie de l'écran de fin)
       if (isMainAction) {
-        const first = action.historyEntries.findIndex(e => !e.message.startsWith('---'));
+        const first = action.historyEntries.findIndex(e => !isSeparator(e));
         if (first >= 0) action.historyEntries = action.historyEntries.map((e, i) => (i === first ? { ...e, mainActionType: action.type } : e));
       }
 

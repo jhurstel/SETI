@@ -96,6 +96,10 @@ L'adresse IP du client SHALL être celle ajoutée par le proxy de l'hébergeur (
 - **WHEN** une connexion envoie plus de messages que le débit permis
 - **THEN** elle est fermée
 
+#### Scenario: Commande mal formée
+- **WHEN** un client envoie une commande inconnue ou dont un champ n'a pas le type attendu
+- **THEN** elle est refusée avec un message en français et la partie ne change pas
+
 #### Scenario: Message trop gros
 - **WHEN** une connexion envoie un message de plus de 64 Ko ou une trame invalide
 - **THEN** cette connexion est fermée et les autres joueurs continuent leur partie

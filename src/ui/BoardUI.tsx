@@ -204,7 +204,7 @@ export const BoardUI: React.FC = () => {
   // Ellipse d'un chapitre : la partie avancée remplace la partie affichée, historique gardé et annoté
   const { load: loadSession, historyLog: sessionLog } = session;
   const tutorialEllipsis = useCallback((advanced: Game) => {
-    loadSession(advanced, [...sessionLog, { id: uniqueId(), message: '--- Quelques tours plus tard… ---', playerId: '' }]);
+    loadSession(advanced, [...sessionLog, { id: uniqueId(), message: '--- Quelques tours plus tard… ---', kind: 'note', playerId: '' }]);
   }, [loadSession, sessionLog]);
   const tutorial = useTutorial(isOnline ? null : session.game, tutorialEllipsis);
   const [tutorialMenuVisible, setTutorialMenuVisible] = useState(false);

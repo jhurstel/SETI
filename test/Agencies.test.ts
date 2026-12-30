@@ -378,6 +378,12 @@ describe('Agences (extension)', () => {
     const played = GameSession.dispatch(reached, P1, { type: 'PLAY_PREPARED_CARD' });
     expect(played.error).toBeUndefined();
     expect(getPlayer(played.game, P1).agency!.futurespan).toEqual({});
+    // Télescope spatial préparé : déplacement puis signal dans l'ordre de la carte, comme joué depuis la main (pas de menu)
+    const telescope = cloneGame(reached);
+    getPlayer(telescope, P1).agency!.futurespan!.card = [...telescope.decks.cards, ...telescope.decks.cardRow, ...telescope.players.flatMap(p => p.cards)].find(c => c.id === '27')!;
+    const launched = ProbeSystem.launchProbe(telescope, P1, true).updatedGame;
+    const ordered = GameSession.dispatch(launched, P1, { type: 'PLAY_PREPARED_CARD' });
+    expect([ordered.error, ordered.game.interaction?.type]).toEqual([undefined, 'MOVING_PROBE']);
     expect(AgencySystem.futurespanPosition(10, 0)).toBe(25);
     expect(AgencySystem.futurespanPosition(10, 9)).toBe(55);
   });

@@ -16,6 +16,9 @@ import { privateText } from '../core/historyText';
 import { requirePlayer } from '../core/players';
 import { REVENUE_GAINS } from '../core/agencyRules';
 
+/** Télescopes spatiaux (un déplacement, puis un signal depuis une sonde) et Grands Observatoires (un signal par sonde) */
+const CARDS_WITH_ORDERED_GAINS = ['27', '28', '29', '30'];
+
 /** Missions déclenchées en jouant une carte, selon son coût */
 /** Orbiteurs ou atterrisseurs demandés par la mission « total » (carte 132, Navette Spatiale) */
 const ORBITERS_OR_LANDERS_TOTAL = 5;
@@ -695,6 +698,16 @@ export class CardSystem {
         return updatedGame;
     }
 
+    /** Le joueur a-t-il assez de Médias pour acheter une carte (action gratuite) ? */
+    static canBuyCard(player: Player): RuleCheck<'canBuy'> {
+        return player.mediaCoverage >= GAME_CONSTANTS.BUY_CARD_COST_MEDIA ? { canBuy: true } : { canBuy: false, reason: 'Couverture médiatique insuffisante' };
+    }
+
+    /** Les gains de cette carte se résolvent dans l'ordre de son texte (« puis »), sans menu pour choisir l'ordre */
+    static gainsInCardOrder(cardId: string): boolean {
+        return CARDS_WITH_ORDERED_GAINS.includes(cardId);
+    }
+
     /**
      * Achète une carte (depuis la rangée ou la pioche)
      */
@@ -703,11 +716,9 @@ export class CardSystem {
         const player = requirePlayer(updatedGame, playerId);
 
         if (!isFree) {
-            if (player.mediaCoverage < 3) {
-                return { updatedGame: game, error: "Couverture médiatique insuffisante" };
-            }
-
-            player.mediaCoverage -= 3;
+            const check = this.canBuyCard(player);
+            if (!check.canBuy) return { updatedGame: game, error: check.reason };
+            player.mediaCoverage -= GAME_CONSTANTS.BUY_CARD_COST_MEDIA;
         }
 
         if (cardIdFromRow) {

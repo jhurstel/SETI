@@ -9,6 +9,7 @@ import { FileRoomStore, RedisRoomStore, RoomStore, roomStoreFromEnv } from '../s
 import { GameRoom, SavedRoom } from '../src/session/GameRoom';
 import { RemoteClient, SocketLike } from '../src/session/RemoteClient';
 import { GamePhase } from '../src/core/types';
+import { GAME_VERSION } from '../src/core/version';
 import { TEST_SEED } from './helpers/gameFixture';
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
@@ -96,6 +97,28 @@ describe('serveur : une connexion fautive n\'arrête pas les parties', () => {
     await until(() => warnSpy.mock.calls.length > 0);
     expect(server.rooms.has(seat.code)).toBe(true);
     await expect(makeClient(port).join(seat.code, 'Bob')).resolves.toMatchObject({ code: seat.code });
+  });
+
+  test('état compressé pour les clients qui l\'acceptent, message décompressé trop gros refusé', async () => {
+    const { server, port } = await start();
+    const client = makeClient(port);
+    const { code } = await client.create('Alice', SOLO, 0);
+    await until(() => !!server.rooms.get(code)!.game);
+    const raw = new WebSocket(`ws://localhost:${port}`);
+    raw.on('error', () => {});
+    let state = 0;
+    raw.on('message', data => { if (data.toString().includes('"type":"state"')) state = data.toString().length; });
+    await new Promise(resolve => raw.on('open', resolve));
+    expect(raw.extensions).toContain('permessage-deflate');
+    raw.send(JSON.stringify({ type: 'resume', version: GAME_VERSION, code, token: server.rooms.get(code)!.toSaved().seats[0].token }));
+    await until(() => state > 0);
+    const received = (raw as unknown as { _socket: { bytesRead: number } })._socket.bytesRead;
+    expect(state).toBeGreaterThan(50_000);
+    expect(received).toBeLessThan(state / 5);
+    // La limite de taille vaut après décompression : pas de contournement par un message très compressible
+    const closed = new Promise<number>(resolve => raw.on('close', resolve));
+    raw.send('x'.repeat(1_000_000), { compress: true });
+    expect(await closed).toBe(1009);
   });
 
   test('calcul des robots en panne : leur tour est terminé de force, la main revient au joueur', async () => {

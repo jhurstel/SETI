@@ -30,6 +30,7 @@ import { determinize } from './Determinize';
 import { uniqueId } from '../core/ids';
 import { getRandomState, random, setRandomState, withRandomState } from '../core/random';
 import { trace } from '../core/trace';
+import { isSeparator } from '../core/historyKind';
 
 /**
  * Résultat d'une étape de jeu d'un robot.
@@ -156,7 +157,7 @@ export class AITurn {
     trace.warn(`[AI] ${player.name} : palier non résolu, passage forcé au joueur suivant`);
     const updatedGame = TurnManager.nextPlayer(current);
     const next = updatedGame.players[updatedGame.currentPlayerIndex];
-    historyEntries.push({ message: `--- Tour de ${next.name} ---`, playerId: next.id });
+    historyEntries.push({ message: `--- Tour de ${next.name} ---`, kind: 'turn', playerId: next.id });
     return { updatedGame, historyEntries, discoveryNotification, humanInteractions };
   }
 
@@ -224,7 +225,7 @@ export class AITurn {
    */
   private static resolvePending(game: Game, player: Player, historyEntries: HistoryEntry[], pending: InteractionState[], sequenceId: string): StepResult {
     const stepSequence = historyEntries[0]?.sequenceId || sequenceId;
-    const inStep = (entries: HistoryEntry[]) => entries.map(e => (e.message.startsWith('---') ? e : { ...e, sequenceId: stepSequence }));
+    const inStep = (entries: HistoryEntry[]) => entries.map(e => (isSeparator(e) ? e : { ...e, sequenceId: stepSequence }));
     if (pending.length === 0) return { updatedGame: game, historyEntries: inStep(historyEntries) };
     const res = AIController.processInteractionQueue(game, pending.map(i => ({ ...i, sequenceId: i.sequenceId || stepSequence })), stepSequence, player);
     return { updatedGame: res.updatedGame, historyEntries: inStep([...historyEntries, ...res.historyEntries]), humanInteractions: res.newPendingInteractions };
@@ -566,7 +567,7 @@ export class AITurn {
 
   /** Achat d'une carte de la rangée ou de la pioche avec 3 Médias */
   private static buyCardOptions(game: Game, player: Player): StepResult[] {
-    if (player.mediaCoverage < GAME_CONSTANTS.BUY_CARD_COST_MEDIA) return [];
+    if (!CardSystem.canBuyCard(player).canBuy) return [];
     const choices: (Card | undefined)[] = [...game.decks.cardRow, undefined];
     return choices.flatMap(card => {
       const res = this.buyCard(game, player, card?.id);
@@ -687,7 +688,7 @@ export class AITurn {
   }
 
   private static tryBuyCard(game: Game, player: Player): StepResult | null {
-    if (player.mediaCoverage < 3 || random() >= 0.1) return null;
+    if (!CardSystem.canBuyCard(player).canBuy || random() >= 0.1) return null;
     const row = game.decks.cardRow;
     if (row.length === 0) return null;
 

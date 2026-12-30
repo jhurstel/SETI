@@ -114,6 +114,9 @@ export class GameServer {
     this.wss = new WebSocketServer({
       server: this.http,
       maxPayload: MAX_MESSAGE,
+      // L'état complet part après chaque commande : compressé (environ 15 fois plus petit) si le navigateur l'accepte,
+      // comme tous le font ; sans contexte gardé entre deux messages, pour la mémoire du serveur
+      perMessageDeflate: { threshold: 1024, serverNoContextTakeover: true, clientNoContextTakeover: true, concurrencyLimit: 4 },
       // Seules les pages du jeu (origines autorisées) peuvent se connecter ; sans liste, toutes
       verifyClient: ({ origin }: { origin: string }) => !options.allowedOrigins?.length || options.allowedOrigins.includes(origin),
     });

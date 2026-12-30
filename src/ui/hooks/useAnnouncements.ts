@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Game, GamePhase, HistoryEntry } from '../../core/types';
 import { noticedSpecies } from '../../systems/SpeciesSystem';
 import type { AnnouncementContent } from '../components/Announcement';
+import { historyKind } from '../../core/historyKind';
 
 /**
  * Annonces au centre de l'écran : début de tour d'un joueur, découverte d'une espèce (prioritaire), et tirage du
@@ -23,7 +24,7 @@ export function useAnnouncements({ game, historyLog, me, onMessage, chapterOffer
 
   // Début de tour d'un joueur : annonce au centre (grande pour vous, réduite pour les autres). Le nombre de tours
   // déjà commencés (lignes « --- Tour de … » de l'historique) distingue deux tours de suite d'un même joueur
-  const turnsStarted = historyLog.filter(e => e.message.startsWith('--- Tour de')).length;
+  const turnsStarted = historyLog.filter(e => historyKind(e) === 'turn').length;
   const turnPlayer = game && game.phase === GamePhase.PLAYING ? game.players[game.currentPlayerIndex] : undefined;
   const turnKey = turnPlayer ? `${game!.currentRound}-${turnsStarted}-${turnPlayer.id}` : null;
   useEffect(() => {

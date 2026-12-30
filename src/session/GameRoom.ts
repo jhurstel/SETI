@@ -5,6 +5,7 @@ import { localRobotComputer, RobotComputer } from '../ai/robotCompute';
 import { DispatchResult, GameSession } from './GameSession';
 import { GameSetup, SeatConfig } from './GameSetup';
 import { Command } from './commands';
+import { isCommand } from './commandCheck';
 import { viewEntries, viewFor } from './PlayerView';
 import { REVELATION_REASON, revealedTo } from './Revelation';
 import { FirstPlayerChoice, RoomInfo, RoomStatus, RoomSummary, SeatRequest, UndoAvailability } from './protocol';
@@ -183,6 +184,7 @@ export class GameRoom {
     const seat = this.seatOf(token);
     if (!seat) return { error: 'Place inconnue', notifications: [] };
     if (!this.game || this.status !== 'playing') return { error: 'La partie n\'a pas commencé', notifications: [] };
+    if (!isCommand(command)) return { error: 'Commande invalide', notifications: [] };
     let result;
     try {
       result = GameSession.dispatch(this.game, seat.playerId, command);

@@ -494,7 +494,7 @@ export class ScoreManager {
 
   /** Entrées d'historique du décompte final (révélation des cartes Exertiens, PV gagnés, pénalité). */
   static describeFinalScores(game: Game, finalScores: FinalScore[]): HistoryEntry[] {
-    const entries: HistoryEntry[] = [{ message: '--- DÉCOMPTE FINAL ---', playerId: '' }];
+    const entries: HistoryEntry[] = [{ message: '--- DÉCOMPTE FINAL ---', kind: 'finalScoring', playerId: '' }];
     finalScores.forEach(s => {
       const playerId = s.playerId;
       if (s.revealedExertienCards.length > 0) {

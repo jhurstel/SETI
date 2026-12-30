@@ -3,6 +3,7 @@ import { findTurnUndoPoint, lastBarrierIndex } from '../core/TurnUndo';
 import { uniqueId } from '../core/ids';
 import { GameSession } from './GameSession';
 import { REVELATION_REASON, revealedTo } from './Revelation';
+import { historyKind, isSeparator } from '../core/historyKind';
 
 /** Commande (ou étape de robot) dont on ajoute les entrées : partie obtenue et auteur */
 export interface JournalCommand {
@@ -57,7 +58,7 @@ export class SessionJournal {
     const turnStarts = humanIds.map(id => {
       const starts: number[] = [];
       for (let i = log.length - 1; i >= 0 && starts.length < 2; i--) {
-        if (log[i].playerId === id && log[i].message.startsWith('--- Tour de')) starts.push(i);
+        if (log[i].playerId === id && historyKind(log[i]) === 'turn') starts.push(i);
       }
       return starts.length === 2 ? starts[1] : 0;
     });
@@ -95,7 +96,7 @@ export class SessionJournal {
    */
   static canUndoLast(log: HistoryEntry[], game: Game): boolean {
     const last = log[log.length - 1];
-    return !!last && !last.message.startsWith('---') && !GameSession.robotCanPlay(game) && !!this.undoLast(log);
+    return !!last && !isSeparator(last) && !GameSession.robotCanPlay(game) && !!this.undoLast(log);
   }
 
   /** Raison affichée quand l'annulation stricte bloque la dernière action du tour en cours (sinon undefined) */
@@ -103,7 +104,7 @@ export class SessionJournal {
     if (!game.strictUndo || GameSession.robotCanPlay(game) || this.canUndoLast(log, game)) return undefined;
     const barrier = lastBarrierIndex(log);
     let turnStart = log.length - 1;
-    while (turnStart >= 0 && !log[turnStart].message.startsWith('--- Tour de')) turnStart--;
+    while (turnStart >= 0 && historyKind(log[turnStart]) !== 'turn') turnStart--;
     return barrier !== -1 && barrier > turnStart ? REVELATION_REASON : undefined;
   }
 }

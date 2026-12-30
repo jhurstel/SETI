@@ -133,7 +133,7 @@ describe('InteractionResolver', () => {
       markSignals(sector, [P2, P2, P1]);
       const res = InteractionResolver.resolve(game, P1, { type: 'RESOLVING_SECTOR', sectorId: sector.id, sequenceId: 'seq' });
 
-      expect(res.historyEntries).toContainEqual({ message: 'découvre une nouvelle espèce Alien !', playerId: P2, sequenceId: 'seq' });
+      expect(res.historyEntries).toContainEqual({ message: 'découvre une nouvelle espèce Alien !', kind: 'discovery', playerId: P2, sequenceId: 'seq' });
       expect(res.updatedGame.isSpeciesDiscovered).toBe(false);
     });
 
