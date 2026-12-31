@@ -8,6 +8,8 @@ import { findTurnUndoPoint, lastBarrierIndex } from './TurnUndo';
  * - 2 : paliers Centauriens enregistrés comme marqueurs { id, score, ... }
  * - 3 : effets des cartes Oumuamua à jetons et à signal (ET.21, ET.22, ET.24, ET.25, ET.28) lus comme effets de la carte
  * - 4 : bonus de carte des tuiles Technologie au choix (rangée ou pioche : `anycard`), et non plus une pioche (`card`)
+ * - 5 : signal d'ET.14 dans le secteur de la prochaine anomalie (`NEXT_ANOMALY`), et non plus d'une anomalie au choix
+ * - 6 : jetons Signal et Glyphe des joueurs (extension Agences spatiales)
  */
 export const SAVE_VERSION = 6;
 

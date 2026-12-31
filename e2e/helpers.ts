@@ -27,7 +27,8 @@ export async function undoLast(page: Page) {
 export async function dismissFirstPlayerDraw(page: Page) {
   const draw = page.getByRole('dialog', { name: 'Tirage du premier joueur' });
   await expect(draw).toBeVisible({ timeout: 30_000 });
-  await draw.click();
+  // L'animation se termine aussi d'elle-même : elle peut disparaître avant le clic sur une machine lente
+  await draw.click({ timeout: 5_000 }).catch(() => {});
   await expect(draw).toHaveCount(0);
 }
 

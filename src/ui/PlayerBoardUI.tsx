@@ -356,15 +356,6 @@ const PlayerBoardUIView: React.FC<PlayerBoardUIProps> = ({ game, playerId, inter
   );
   const missionsSection = (
     <div className="seti-player-section" data-tutorial="missions">
-      {/*isSelectingMission && !isRobot && (
-        <div className="seti-cards-warning">
-          Veuillez sélectionner une mission à accomplir.
-          <br />
-          Sélectionnées : {selectedMissionId ? 1 : 0} / 1
-          <button className="seti-confirm-btn" onClick={onConfirmMissionClaim}>Confirmer</button>
-          <button className="seti-cancel-btn" onClick={onCancelMissionClaim}>Annuler</button>
-        </div>
-      )*/}
       <div className="seti-player-list seti-cards-list seti-thin-scroll">
         {((currentPlayer.missions && currentPlayer.missions.length > 0) || (currentPlayer.playedCards && currentPlayer.playedCards.length > 0)) ? (
           <>

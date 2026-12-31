@@ -1,9 +1,9 @@
 .seti-settings-modal, .seti-newgame-modal {
     min-width: 350px;
     background: rgba(30, 30, 40, 0.95);
-    border: 1px solid #78a0ff;
-    box-shadow: 0 0 20px rgba(0, 0, 0, 0.8);
-    color: #fff;
+    border: 1px solid var(--c-accent-soft);
+    box-shadow: 0 0 20px var(--c-shade-80);
+    color: var(--c-white);
     padding: 20px;
     border-radius: 8px;
     text-align: center;
@@ -12,8 +12,8 @@
 .seti-modal-title {
     margin-top: 0;
     margin-bottom: 20px;
-    color: #78a0ff;
-    border-bottom: 1px solid #444;
+    color: var(--c-accent-soft);
+    border-bottom: 1px solid var(--c-gray-9);
     padding-bottom: 10px;
 }
 
@@ -21,36 +21,6 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
-}
-
-.seti-modal-btn {
-    padding: 12px 20px;
-    border: 1px solid #555;
-    background: #333;
-    color: #fff;
-    cursor: pointer;
-    border-radius: 4px;
-    font-size: 1rem;
-    transition: all 0.2s;
-}
-
-.seti-modal-btn:hover {
-    background: #444;
-    border-color: #777;
-}
-
-.seti-modal-btn.primary {
-    background: #2c5282;
-    border-color: #4a90e2;
-}
-
-.seti-modal-btn.primary:hover {
-    background: #3182ce;
-}
-
-.seti-modal-btn.secondary {
-    background: transparent;
-    border-color: #555;
 }
 
 .seti-form-group {
@@ -61,8 +31,8 @@
 .seti-form-label {
     display: block;
     margin-bottom: 8px;
-    color: #aaa;
-    font-size: 0.9rem;
+    color: var(--c-gray-4);
+    font-size: var(--text-xl);
 }
 
 .seti-radio-group {
@@ -78,7 +48,7 @@
     cursor: pointer;
     padding: 8px 12px;
     border-radius: 4px;
-    border: 1px solid #444;
+    border: 1px solid var(--c-gray-9);
     background: rgba(0,0,0,0.2);
 }
 
@@ -102,7 +72,7 @@
     justify-content: flex-end;
     gap: 10px;
     margin-top: 20px;
-    border-top: 1px solid #444;
+    border-top: 1px solid var(--c-gray-9);
     padding-top: 15px;
 }
 
@@ -112,15 +82,15 @@
   justify-content: center;
   gap: 8px;
   margin-top: 16px;
-  color: #bbb;
-  font-size: 0.85rem;
+  color: var(--c-gray-3);
+  font-size: var(--text-lg);
   cursor: pointer;
 }
 
 .seti-settings-version {
   margin-top: 12px;
-  font-size: 0.75rem;
-  color: #888;
+  font-size: var(--text-md);
+  color: var(--c-gray-5);
 }
 
 /* Partie en ligne : bandeau de connexion perdue (la fenêtre est dans OnlineModal.css) */
@@ -129,7 +99,7 @@
   top: 8px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 9000;
+  z-index: var(--z-online-banner);
   display: flex;
   align-items: center;
   gap: 12px;
@@ -137,10 +107,10 @@
   background: rgba(120, 30, 30, 0.95);
   border: 1px solid #ff7b7b;
   border-radius: 6px;
-  color: #fff;
+  color: var(--c-white);
 }
 
-.seti-online-banner .seti-modal-btn {
+.seti-online-banner .seti-btn {
   padding: 4px 12px;
 }
 
@@ -157,6 +127,6 @@
   border-radius: 16px;
   border: 1px solid rgba(130, 170, 255, 0.35);
   background: linear-gradient(160deg, rgba(36, 46, 92, 0.92), rgba(12, 15, 34, 0.94));
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 30px rgba(70, 150, 255, 0.18);
+  box-shadow: 0 20px 50px var(--c-shade-60), 0 0 30px rgba(70, 150, 255, 0.18);
 }
 

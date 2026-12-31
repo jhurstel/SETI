@@ -87,7 +87,7 @@ describe("PlayerAgency (agence sur le plateau du joueur)", () => {
     fireEvent.click(document.querySelectorAll('.seti-choice-card-tile')[0]);
     expect(onCommand).not.toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: /Annuler/ })).toBeNull();
-    const footer = document.querySelector('.seti-choice-footer-btn')!;
+    const footer = document.querySelector('.seti-btn')!;
     expect(footer.textContent).toContain('Préparer');
     fireEvent.click(footer);
     expect(onCommand).toHaveBeenCalledWith({ type: 'PREPARE_CARD', cardId: player.cards[0].id });

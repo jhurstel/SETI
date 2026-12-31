@@ -39,9 +39,9 @@ const CrashScreen: React.FC<{ error: Error; onHome: () => void }> = ({ error, on
         <p className="seti-crash-message">{error.message || error.name}</p>
         <p>Rechargez la page pour reprendre (« Continuer » sur l'écran d'accueil). Si le problème revient, signalez-le : cela aide beaucoup !</p>
         <div className="seti-report-actions">
-          <button type="button" className="seti-report-btn" onClick={() => setReporting(true)}>Signaler le problème</button>
-          <button type="button" className="seti-report-btn" onClick={onHome}>Accueil</button>
-          <button type="button" className="seti-report-btn primary" onClick={() => window.location.reload()}>Recharger</button>
+          <button type="button" className="seti-btn" onClick={() => setReporting(true)}>Signaler le problème</button>
+          <button type="button" className="seti-btn" onClick={onHome}>Accueil</button>
+          <button type="button" className="seti-btn primary" onClick={() => window.location.reload()}>Recharger</button>
         </div>
       </div>
       {reporting && <BugReportModal buildReport={buildReport} onClose={() => setReporting(false)} />}

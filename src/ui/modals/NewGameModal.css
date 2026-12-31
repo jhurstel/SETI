@@ -17,15 +17,15 @@
 
 .seti-newgame-header h2 {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: var(--text-title-4);
   letter-spacing: 0.04em;
-  color: #e8f1ff;
+  color: var(--c-blue-text-1);
 }
 
 .seti-newgame-header p {
   margin: 4px 0 0;
-  font-size: 0.85rem;
-  color: #9fb2da;
+  font-size: var(--text-lg);
+  color: var(--c-blue-text-4);
 }
 
 .seti-newgame-section {
@@ -34,11 +34,11 @@
 
 .seti-newgame-section h3 {
   margin: 0 0 8px;
-  font-size: 0.72rem;
+  font-size: var(--text-md);
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #8fa6d6;
+  color: var(--c-blue-text-5);
 }
 
 /* Case « Annulation stricte » et son explication */
@@ -46,15 +46,15 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.9rem;
-  color: #e8f1ff;
+  font-size: var(--text-xl);
+  color: var(--c-blue-text-1);
   cursor: pointer;
 }
 
 .seti-newgame-hint {
   margin: 4px 0 0 24px;
-  font-size: 0.78rem;
-  color: #9fb2da;
+  font-size: var(--text-base);
+  color: var(--c-blue-text-4);
 }
 
 /* Pastille de couleur d'une place (SetupFields : SeatColor), partagée avec la fenêtre Partie en ligne */
@@ -83,7 +83,7 @@
 }
 
 .seti-seat-kind.human {
-  color: #7fd4ff;
+  color: var(--c-accent-light);
 }
 
 /* Champs de saisie (nom, code de salle) */
@@ -96,7 +96,7 @@
   background: rgba(8, 12, 30, 0.6);
   color: #f2f6ff;
   font: inherit;
-  font-size: 1rem;
+  font-size: var(--text-3xl);
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 
@@ -113,7 +113,7 @@
 .seti-newgame-input.code {
   text-align: center;
   font-family: ui-monospace, 'Consolas', monospace;
-  font-size: 1.6rem;
+  font-size: var(--text-title-5);
   font-weight: 700;
   letter-spacing: 0.35em;
   text-transform: uppercase;
@@ -144,7 +144,7 @@
   flex-shrink: 0;
   min-width: 0;
   font-weight: 600;
-  font-size: 0.85rem;
+  font-size: var(--text-lg);
   color: #f2f6ff;
   white-space: nowrap;
 }
@@ -180,9 +180,9 @@
   border-radius: 999px;
   border: 1px solid rgba(140, 170, 240, 0.25);
   background: transparent;
-  color: #9fb2da;
+  color: var(--c-blue-text-4);
   font: inherit;
-  font-size: 0.72rem;
+  font-size: var(--text-md);
   white-space: nowrap;
   cursor: pointer;
   transition: background 0.15s, color 0.15s, border-color 0.15s;
@@ -194,12 +194,12 @@
 }
 
 .seti-modal-content .seti-seat-chips button:hover {
-  color: #e8f1ff;
+  color: var(--c-blue-text-1);
   border-color: rgba(140, 190, 255, 0.5);
 }
 
 .seti-modal-content .seti-seat-chips button.selected {
-  color: #fff;
+  color: var(--c-white);
   border-color: #6fc3ff;
   background: rgba(36, 120, 200, 0.45);
 }
@@ -230,7 +230,7 @@
   border-radius: 50%;
   border: 1px solid rgba(140, 170, 240, 0.25);
   background: transparent;
-  color: #9fb2da;
+  color: var(--c-blue-text-4);
   cursor: pointer;
 }
 
@@ -246,7 +246,7 @@
   background: transparent;
   color: #9fd2ff;
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--text-xl);
   cursor: pointer;
 }
 
@@ -256,18 +256,18 @@
 
 .seti-seat-you {
   margin-left: auto;
-  font-size: 0.75rem;
+  font-size: var(--text-md);
   font-weight: 600;
   padding: 3px 9px;
   border-radius: 999px;
-  color: #7fd4ff;
+  color: var(--c-accent-light);
   background: rgba(127, 212, 255, 0.14);
 }
 
 .seti-seat-chips button:focus-visible,
 .seti-seat-add:focus-visible,
 .seti-seat-remove:focus-visible {
-  outline: 2px solid #7fd4ff;
+  outline: 2px solid var(--c-accent-light);
   outline-offset: 2px;
 }
 
@@ -289,7 +289,7 @@
 .seti-newgame-summary {
   margin: 16px 0 0;
   text-align: center;
-  font-size: 0.85rem;
+  font-size: var(--text-lg);
   color: #c9d8f5;
 }
 
@@ -302,44 +302,7 @@
   border-top: 1px solid rgba(140, 170, 240, 0.18);
 }
 
-.seti-newgame-btn {
-  padding: 10px 22px;
-  border-radius: 10px;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  color: #fff;
-  transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
-}
-
-.seti-newgame-btn.secondary {
-  background: transparent;
-  border: 1px solid rgba(140, 170, 240, 0.35);
-  color: #c9d8f5;
-}
-
-.seti-newgame-btn.secondary:hover {
-  background: rgba(255, 255, 255, 0.06);
-}
-
-.seti-newgame-btn.primary {
-  border: 1px solid rgba(120, 210, 255, 0.6);
-  background: linear-gradient(150deg, #2478c8, #5836be);
-  box-shadow: 0 6px 18px rgba(40, 120, 255, 0.3);
-}
-
-.seti-newgame-btn.primary:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 8px 22px rgba(40, 120, 255, 0.45);
-}
-
-.seti-newgame-btn:focus-visible {
-  outline: 2px solid #7fd4ff;
-  outline-offset: 2px;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .seti-newgame-btn,
   .seti-newgame-input {
     transition: none;
   }

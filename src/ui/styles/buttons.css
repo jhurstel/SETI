@@ -1,0 +1,63 @@
+/*
+ * Boutons des fenêtres : une seule apparence. `.seti-btn.primary` : l'action qui fait avancer (une par fenêtre) ;
+ * `.seti-btn` ou `.secondary` : les autres ; `.danger` : continuer malgré un avertissement.
+ * Classe doublée : elle l'emporte sur la règle générique `.seti-root button`.
+ */
+.seti-btn.seti-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 22px;
+  border: 1px solid rgba(140, 170, 240, 0.35);
+  border-radius: 10px;
+  background: transparent;
+  color: #c9d8f5;
+  font: inherit;
+  font-size: var(--text-3xl);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+}
+
+.seti-btn.seti-btn:hover:not(:disabled) {
+  background: var(--c-veil-6);
+}
+
+.seti-btn.seti-btn.primary {
+  border-color: rgba(120, 210, 255, 0.6);
+  background: linear-gradient(150deg, #2478c8, #5836be);
+  color: var(--c-white);
+  box-shadow: 0 6px 18px rgba(40, 120, 255, 0.3);
+}
+
+.seti-btn.seti-btn.primary:hover:not(:disabled) {
+  background: linear-gradient(150deg, #2478c8, #5836be);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgba(40, 120, 255, 0.45);
+}
+
+.seti-btn.seti-btn.danger {
+  border-color: var(--c-danger);
+  background: #a83440;
+  color: var(--c-white);
+}
+
+.seti-btn.seti-btn.danger:hover:not(:disabled) {
+  background: #c0404d;
+}
+
+.seti-btn.seti-btn:focus-visible {
+  outline: 2px solid var(--c-accent-light);
+  outline-offset: 2px;
+}
+
+.seti-btn.seti-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seti-btn.seti-btn { transition: none; }
+}

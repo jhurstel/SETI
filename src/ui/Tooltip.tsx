@@ -13,7 +13,15 @@ declare global {
   }
 }
 
-export const Tooltip = ({ content, targetRect, pointerEvents = 'none', onMouseEnter, onMouseLeave, disableCollision = false, below = false }: { content: React.ReactNode, targetRect: DOMRect, pointerEvents?: 'none' | 'auto', onMouseEnter?: () => void, onMouseLeave?: () => void, disableCollision?: boolean, /** Sous l'élément plutôt qu'au-dessus (s'il y a la place) */ below?: boolean }) => {
+/** Bord gauche d'une infobulle posée à droite ou à gauche d'une zone (du côté le plus proche de l'élément d'abord) ; undefined sans place */
+function sideLeft(zone: DOMRect, target: DOMRect, width: number, viewportWidth: number): number | undefined {
+  const gap = 8;
+  const right = zone.right + gap + width <= viewportWidth - gap ? zone.right + gap : undefined;
+  const left = zone.left - gap - width >= gap ? zone.left - gap - width : undefined;
+  return target.left + target.right >= zone.left + zone.right ? right ?? left : left ?? right;
+}
+
+export const Tooltip = ({ content, targetRect, pointerEvents = 'none', onMouseEnter, onMouseLeave, disableCollision = false, below = false, avoid }: { content: React.ReactNode, targetRect: DOMRect, pointerEvents?: 'none' | 'auto', onMouseEnter?: () => void, onMouseLeave?: () => void, disableCollision?: boolean, /** Sous l'élément plutôt qu'au-dessus (s'il y a la place) */ below?: boolean, /** Zone à ne pas recouvrir (fenêtre de choix) : infobulle à côté d'elle, du côté de l'élément, s'il y a la place */ avoid?: DOMRect }) => {
   const tooltipRef = useRef<HTMLDivElement>(null);
   const [style, setStyle] = useState<React.CSSProperties>({ opacity: 0 });
   const tooltipId = useRef(Math.random().toString(36).substr(2, 9));
@@ -48,6 +56,13 @@ export const Tooltip = ({ content, targetRect, pointerEvents = 'none', onMouseEn
                 top = viewportHeight - rect.height - padding;
             }
         }
+      }
+
+      // À côté de la zone à ne pas recouvrir, sinon à côté de l'élément : sa consigne reste lisible
+      const side = avoid && (sideLeft(avoid, targetRect, rect.width, viewportWidth) ?? sideLeft(targetRect, targetRect, rect.width, viewportWidth));
+      if (side !== undefined) {
+        left = side;
+        top = targetRect.top;
       }
 
       // Gestion des superpositions (Collision Detection)
@@ -114,7 +129,7 @@ export const Tooltip = ({ content, targetRect, pointerEvents = 'none', onMouseEn
       };
     }
     return;
-  }, [targetRect, content, disableCollision, below]);
+  }, [targetRect, content, disableCollision, below, avoid]);
 
   return createPortal(
     <div

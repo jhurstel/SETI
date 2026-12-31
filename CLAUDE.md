@@ -10,7 +10,7 @@ Adaptation numérique du jeu de société **SETI** (Iello) en TypeScript + React
 
 Ce fichier ne garde que l'essentiel. Le reste se charge à la demande :
 
-- **Règles par chemin** (`.claude/rules/`, chargées quand un fichier correspondant est lu ou modifié) : `engine.md` (core, systems, actions, engine, session : état immuable, historique, interactions, cartes, hasard, persistance, version, traces), `game-rules.md` (espèces, missions, fin de manche, fin de partie), `robots.md` (ai/, banc), `ui.md` (ui/, e2e), `online.md` (serveur, client, hébergement), `tests.md`, `docs.md`.
+- **Règles par chemin** (`.claude/rules/`, chargées quand un fichier correspondant est lu ou modifié) : `engine.md` (core, systems, actions, engine, session : état immuable, cartes, hasard) et ses thèmes `engine-history.md`, `engine-interactions.md`, `engine-persistence.md`, `engine-expansion.md`, `game-rules.md` (espèces, missions, fin de manche, fin de partie), `robots.md` (ai/, banc), `ui.md` (ui/, e2e), `ui-layout.md` (mobile, panneaux, fenêtres), `ui-expansion.md`, `online.md` (serveur, client, hébergement), `tests.md`, `docs.md`.
 - **Skills** (`.claude/skills/`) : `ajouter-interaction`, `modifier-carte`, `ajouter-espece`, `ajouter-agence`, `mesurer-robots` (avec `resultats.md` : historique des mesures), `publier-version` (`/publier-version`, manuel) ; skills OpenSpec `openspec-*`.
 - **Agents** (`.claude/agents/`) : `verificateur` (Haiku : `npm run check` et tests, ne rend que les erreurs), `regles-seti` (Sonnet : question de règle dans les PDF).
 - **Specs** (`openspec/`, voir `openspec/README.md`) : ce que le jeu doit faire (`game-rules`, `robots`, `online-play`, `tutorial`, `card-display`, `board-display`, `error-reporting`, `undo`, et pour l'extension `space-agencies`, `expansion-cards`, `glyphides`, `amibe`, `arkhos`). Évolution notable (nouvelle règle, espèce, interaction, protocole en ligne, comportement des robots) : proposer (`/openspec-propose`), faire valider, appliquer (`/openspec-apply-change`), archiver (`/openspec-archive-change`). Correctif ou réglage : directement.
@@ -43,7 +43,7 @@ La CI (`.github/workflows/ci.yml`) exécute typecheck, lint, tests avec seuils d
 ## Arborescence
 
 ```
-public/cards/      # Cartes (CSV ';') : main.csv + une feuille par espèce (mascamites, anomalies, oumuamua, centauriens, exertiens, glyphides) ; extension : early_start_ext1.csv (Démarrage rapide), main_ext1.csv (à venir)
+public/cards/      # Cartes (CSV ';') : main.csv + une feuille par espèce (mascamites, anomalies, oumuamua, centauriens, exertiens, glyphides) ; extension : early_start_ext1.csv (Démarrage rapide), main_ext1.csv (EXT.1 à EXT.42), glyphides, amibe, arkhos_securite, arkhos_exploration
 public/agencies/   # Agences de l'extension Agences spatiales (agencies_ext1.csv, avec les codes de capacité et d'action)
 public/docs/       # Règles et FAQ (PDF), documentation.md du jeu, images
 src/core/          # Modèle (types dans core/model/, importés depuis core/types), géométrie, DataLoader, persistance, hasard
@@ -58,7 +58,8 @@ server/            # Serveur WebSocket du jeu en ligne (GameServer, RobotPool)
 test/, e2e/        # Jest (une vraie partie : createTestGame) ; Playwright
 tools/             # check-cycles, bench/ (performance des robots), spsa/ (réglage des poids), tutorial/ (graines des chapitres)
 openspec/          # Specs et changements (OpenSpec)
-docs/              # etat-des-lieux-cartes.md (audit des cartes) ; archive/ obsolète
+docs/              # etat-des-lieux-cartes.md (audit des cartes) ; archive/ obsolète (dont le rapport d'architecture 1.2.0)
+CHANGELOG.md       # Nouveautés de chaque version, section « Non publié » à compléter au fil des changements
 ```
 
 Détail fichier par fichier : en tête de `.claude/rules/engine.md`, `robots.md` et `ui.md`.

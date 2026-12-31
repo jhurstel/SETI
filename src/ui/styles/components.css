@@ -6,7 +6,7 @@
 
 .tooltip-caption {
   font-size: 0.8em;
-  color: #aaa;
+  color: var(--c-gray-4);
   margin-bottom: 2px;
 }
 
@@ -16,7 +16,7 @@
 
 .debug-state-json {
   font-size: 0.7em;
-  color: #ccc;
+  color: var(--c-gray-2);
   overflow-x: auto;
   white-space: pre-wrap;
   max-height: 100px;
@@ -25,19 +25,19 @@
 }
 
 .debug-state-type {
-  color: #4a9eff;
+  color: var(--c-accent);
   font-weight: bold;
   font-size: 0.9em;
 }
 
 .debug-state-label {
   font-size: 0.8em;
-  color: #aaa;
+  color: var(--c-gray-4);
 }
 
 .debug-state {
   margin-top: 10px;
-  border-top: 1px solid #555;
+  border-top: 1px solid var(--c-gray-8);
   padding-top: 5px;
 }
 
@@ -49,9 +49,9 @@
 .debug-input {
   width: 100%;
   box-sizing: border-box;
-  background: #222;
+  background: var(--c-gray-11);
   color: white;
-  border: 1px solid #555;
+  border: 1px solid var(--c-gray-8);
   border-radius: 4px;
   padding: 4px;
   margin-top: 4px;
@@ -65,9 +65,9 @@
 
 .debug-amount {
   width: 60px;
-  background: #222;
+  background: var(--c-gray-11);
   color: white;
-  border: 1px solid #555;
+  border: 1px solid var(--c-gray-8);
   border-radius: 4px;
   padding: 4px;
 }
@@ -80,7 +80,7 @@
 
 .debug-close {
   background: none;
-  border: 1px solid #777;
+  border: 1px solid var(--c-gray-6);
   border-radius: 4px;
   color: white;
   cursor: pointer;
@@ -90,7 +90,7 @@
 .debug-header {
   cursor: move;
   padding-bottom: 10px;
-  border-bottom: 1px solid #555;
+  border-bottom: 1px solid var(--c-gray-8);
   margin-bottom: 10px;
   display: flex;
   justify-content: space-between;
@@ -109,12 +109,12 @@
 .planet-window-title {
   font-weight: bold;
   font-size: 1.2em;
-  color: #78a0ff;
-  text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+  color: var(--c-accent-soft);
+  text-shadow: 0 2px 4px var(--c-shade-50);
 }
 
 .planet-window-header {
-  border-bottom: 1px solid #444;
+  border-bottom: 1px solid var(--c-gray-9);
   padding-bottom: 8px;
   margin-bottom: 12px;
   text-align: left;
@@ -170,10 +170,10 @@
   top: -16px;
   width: 120px;
   text-align: center;
-  color: #fff;
+  color: var(--c-white);
   font-size: 12px;
   font-weight: bold;
-  text-shadow: 0 0 3px #000;
+  text-shadow: 0 0 3px var(--c-black);
   pointer-events: none;
 }
 
@@ -202,12 +202,12 @@
 
 .slot-tooltip-empty {
   font-size: 0.9em;
-  color: #ccc;
+  color: var(--c-gray-2);
 }
 
 .slot-tooltip-line {
   font-size: 0.9em;
-  color: #ccc;
+  color: var(--c-gray-2);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -225,7 +225,7 @@
 
 /* Posée avec .seti-modal-overlay : sélecteur composé, pour l'emporter quel que soit l'ordre des feuilles */
 .seti-modal-overlay.seti-modal-overlay--docs {
-  z-index: 2100;
+  z-index: var(--z-docs);
 }
 
 .endgame-score-details {
@@ -240,25 +240,6 @@
   gap: 8px;
 }
 
-.confirm-modal-confirm {
-  padding: 8px 16px;
-  background-color: #ff6b6b;
-  color: #fff;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  font-weight: bold;
-}
-
-.confirm-modal-cancel {
-  padding: 8px 16px;
-  background-color: #555;
-  color: #fff;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
 .confirm-modal-actions {
   display: flex;
   justify-content: center;
@@ -266,30 +247,30 @@
 }
 
 .confirm-modal-message {
-  color: #ddd;
+  color: var(--c-gray-1);
   margin-bottom: 20px;
   /* Plusieurs avertissements : un paragraphe chacun */
   white-space: pre-line;
 }
 
 .confirm-modal-title {
-  color: #ff6b6b;
+  color: var(--c-danger);
   margin-top: 0;
 }
 
 /* Posée avec .seti-modal-content-small : sélecteur composé, pour l'emporter quel que soit l'ordre des feuilles */
 .seti-modal-content-small.confirm-modal {
-  border: 1px solid #ff6b6b;
+  border: 1px solid var(--c-danger);
 }
 
 /* Posée avec .seti-modal-overlay : sélecteur composé, pour l'emporter quel que soit l'ordre des feuilles */
 .seti-modal-overlay.seti-modal-overlay--newgame {
-  z-index: 2001;
+  z-index: var(--z-modal-top);
 }
 
 /* Posée avec .seti-modal-overlay : sélecteur composé, pour l'emporter quel que soit l'ordre des feuilles */
 .seti-modal-overlay.seti-modal-overlay--online {
-  z-index: 2000;
+  z-index: var(--z-modal);
 }
 
 /* Glossaire : symbole qui est un emoji de l'interface (danger Exertiens, premier joueur) */
@@ -301,7 +282,7 @@
 /* Emplacement à cliquer (orbite, atterrissage, signal) : même effet que les emplacements de trace de vie des
    plateaux Alien, un halo de la couleur de l'emplacement (--slot-glow) qui pulse doucement */
 .seti-slot-highlight {
-  filter: drop-shadow(0 0 1.5px var(--slot-glow, #ffffff)) drop-shadow(0 0 4px var(--slot-glow, #ffffff));
+  filter: drop-shadow(0 0 1.5px var(--slot-glow, var(--c-white))) drop-shadow(0 0 4px var(--slot-glow, var(--c-white)));
   animation: seti-slot-highlight 1.5s ease-in-out infinite;
 }
 
@@ -346,7 +327,7 @@
   stroke-width: 2.4px;
   stroke-linecap: round;
   fill: none;
-  filter: drop-shadow(0 0 1px #000);
+  filter: drop-shadow(0 0 1px var(--c-black));
 }
 
 /* Oumuamua dans la fenêtre de la planète et le panneau Planètes : astéroïde centré, en diagonale */
@@ -360,7 +341,7 @@
   left: 50%;
   transform: translate(-50%, -50%) rotate(-30deg);
   pointer-events: none;
-  filter: drop-shadow(2px 3px 3px rgba(0, 0, 0, 0.6));
+  filter: drop-shadow(2px 3px 3px var(--c-shade-60));
 }
 .oumuamua-body > svg {
   display: block;
@@ -371,21 +352,21 @@
 .seti-glyph-word { display: inline-flex; gap: 1px; }
 .seti-glyph-dimmed { opacity: 0.35; }
 /* Jeton Glyphide posé sur un plateau et son infobulle */
-.seti-glyph-token { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8)); }
+.seti-glyph-token { filter: drop-shadow(0 1px 2px var(--c-shade-80)); }
 .seti-glyph-token-tooltip { text-align: left; }
 .seti-glyph-token-title { font-weight: bold; }
-.seti-glyph-token-hint { font-style: italic; font-size: 0.85em; color: #bbb; margin-top: 2px; }
+.seti-glyph-token-hint { font-style: italic; font-size: 0.85em; color: var(--c-gray-3); margin-top: 2px; }
 /* Fenêtre d'une planète : jeton Glyphide sous l'en-tête (titre et sa ligne éventuelle), dans le coin haut droit du corps */
 .planet-window-body { position: relative; }
 .planet-window-glyph { position: absolute; top: -46px; right: 0; z-index: 5; }
-.seti-glyph-count { display: inline-flex; align-items: center; gap: 1px; font-size: 0.75rem; font-weight: 700; }
+.seti-glyph-count { display: inline-flex; align-items: center; gap: 1px; font-size: var(--text-md); font-weight: 700; }
 /* Symbole Glyphe d'une carte (ressource de l'emplacement déchiffré, pas un jeton) : ressource en petit dans le coin, « ? » tant qu'il n'est pas déchiffré */
 .seti-glyph-card-symbol { position: relative; display: inline-flex; flex-shrink: 0; vertical-align: middle; }
 .seti-glyph-card-symbol.undeciphered svg { opacity: 0.5; }
 /* Dans un cercle de mission : un peu plus petit, pour que la ressource ou le « ? » du coin reste dans le cercle */
 .card-face-circle .seti-glyph-card-symbol, .card-face-slot .seti-glyph-card-symbol { zoom: 0.75; }
-.seti-glyph-card-reward { position: absolute; right: -25%; bottom: -20%; display: inline-flex; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.8)); }
-.seti-glyph-card-unknown { position: absolute; right: -15%; bottom: -15%; min-width: 45%; height: 45%; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #1b1f26; color: #fff; font-size: 0.6em; font-weight: 700; line-height: 1; }
+.seti-glyph-card-reward { position: absolute; right: -25%; bottom: -20%; display: inline-flex; filter: drop-shadow(0 0 1px var(--c-shade-80)); }
+.seti-glyph-card-unknown { position: absolute; right: -15%; bottom: -15%; min-width: 45%; height: 45%; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #1b1f26; color: var(--c-white); font-size: 0.6em; font-weight: 700; line-height: 1; }
 
 /* ET.69 : PV par case vide (récompense de mission) */
 .bonus-per-slot { display: inline-flex; align-items: center; gap: 2px; }
@@ -401,7 +382,7 @@
   .seti-rotate-notice {
     position: fixed;
     inset: 0;
-    z-index: 100000;
+    z-index: var(--z-rotate-notice);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -417,12 +398,12 @@
 }
 
 .seti-rotate-notice-title {
-  font-size: 1.2rem;
+  font-size: var(--text-title-2);
   font-weight: bold;
-  color: #ffd76a;
+  color: var(--c-gold-soft);
 }
 
 .seti-rotate-notice-text {
-  font-size: 0.9rem;
-  color: #9fb2da;
+  font-size: var(--text-xl);
+  color: var(--c-blue-text-4);
 }

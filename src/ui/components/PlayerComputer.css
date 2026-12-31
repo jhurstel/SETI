@@ -3,7 +3,7 @@
     width: 32px;
     height: 32px;
     box-sizing: border-box;
-    border: 1px solid #777;
+    border: 1px solid var(--c-gray-6);
     background-color: transparent;
     border-radius: 50%;
     display: flex;
@@ -16,7 +16,7 @@
   }
   
   .computer-slot.filled {
-    background-color: #4a9eff;
+    background-color: var(--c-accent);
     box-shadow: 0 0 8px rgba(74, 158, 255, 0.6);
     opacity: 1;
   }
@@ -29,9 +29,9 @@
   .computer-slot-dot {
     width: 12px;
     height: 12px;
-    background: #fff;
+    background: var(--c-white);
     border-radius: 50%;
-    box-shadow: 0 0 4px #fff;
+    box-shadow: 0 0 4px var(--c-white);
   }
   
   .computer-slot-bonus {
@@ -46,17 +46,17 @@
   }
   
   .computer-slot-bonus.media { color: #ffeb3b; }
-  .computer-slot-bonus.reservation { color: #ff6b6b; }
+  .computer-slot-bonus.reservation { color: var(--c-danger); }
   .computer-slot-bonus.pv { color: #8affc0; font-size: 10px; }
-  .computer-slot-bonus.credit { color: #4a9eff; }
-  .computer-slot-bonus.energy { color: #ff6b6b; }
-  .computer-slot-bonus.card { color: #fff; }
+  .computer-slot-bonus.credit { color: var(--c-accent); }
+  .computer-slot-bonus.energy { color: var(--c-danger); }
+  .computer-slot-bonus.card { color: var(--c-white); }
   
   /* Player Computer Styles */
   .player-computer-container {
     display: flex;
     padding: 12px 24px;
-    background: rgba(0,0,0,0.3);
+    background: var(--c-shade-30);
     border-radius: 8px;
     overflow-x: auto;
     width: 100%;
@@ -88,14 +88,14 @@
     top: 36px;
     height: 8px;
     width: 2px;
-    background-color: #555;
+    background-color: var(--c-gray-8);
     z-index: 0;
   }
   
   .computer-separator {
     flex: 1;
     height: 2px;
-    background-color: #555;
+    background-color: var(--c-gray-8);
     margin-top: 20px;
     min-width: 10px;
     /* Les lignes passent par-dessus les cadres de technologie jusqu'aux emplacements */

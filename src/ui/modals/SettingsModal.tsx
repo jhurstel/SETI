@@ -242,8 +242,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             {proposeTutorial && onStartTutorial && (
               <div className="seti-tutorial-proposal" role="note">
                 <span className="seti-tutorial-proposal-text"><strong>Nouveau sur SETI ?</strong> Le tutoriel vous apprend les règles et l'écran, pas à pas.</span>
-                <button className="seti-modal-btn primary" onClick={() => { setProposeTutorial(false); onStartTutorial(); }}>Commencer le tutoriel</button>
-                <button className="seti-modal-btn secondary" onClick={dismissProposal}>Plus tard</button>
+                <button className="seti-btn primary" onClick={() => { setProposeTutorial(false); onStartTutorial(); }}>Commencer le tutoriel</button>
+                <button className="seti-btn secondary" onClick={dismissProposal}>Plus tard</button>
               </div>
             )}
             <div className="seti-home-actions">

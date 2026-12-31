@@ -6,6 +6,9 @@ import { Tooltip } from '../Tooltip';
 import { ChoiceModal, ChoiceFooterButton, RefuseOrConfirmButton } from './ChoiceModal';
 import { useCloseTooltipOnClick } from '../hooks/useCloseTooltipOnClick';
 
+/** Infobulle d'une carte d'une fenêtre de choix, avec la fenêtre à ne pas recouvrir */
+export interface ChoiceCardTooltip { content: React.ReactNode; rect: DOMRect; avoid?: DOMRect }
+
 type HighlightedAttribute = 'revenue' | 'scan' | 'freeAction';
 
 /**
@@ -18,7 +21,7 @@ export const ChoiceCardTile: React.FC<{
   selected: boolean;
   highlightedAttribute: HighlightedAttribute;
   onClick: () => void;
-  onHover: (tooltip: { content: React.ReactNode, rect: DOMRect } | null) => void;
+  onHover: (tooltip: ChoiceCardTooltip | null) => void;
   /** Carte qui ne peut pas être choisie : estompée, sans clic, la raison au-dessus de son infobulle */
   disabledReason?: string;
 }> = ({ card, selected, highlightedAttribute, onClick, onHover, disabledReason }) => (
@@ -29,6 +32,7 @@ export const ChoiceCardTile: React.FC<{
     onMouseEnter={(e) => onHover({
       content: disabledReason ? <><div className="seti-choice-card-reason">{disabledReason}</div><CardTooltip card={card} /></> : <CardTooltip card={card} />,
       rect: e.currentTarget.getBoundingClientRect(),
+      avoid: e.currentTarget.closest('.seti-choice-modal')?.getBoundingClientRect(),
     })}
     onMouseLeave={() => onHover(null)}
     className={`seti-common-card seti-card-wrapper seti-choice-card-tile${selected ? ' selected' : ''}${disabledReason ? ' disabled' : ''}`}
@@ -60,7 +64,7 @@ interface CardPickModalProps {
 
 /** Choix de plusieurs cartes de la main dans une fenêtre centrale (défausses, échange) */
 export const CardPickModal: React.FC<CardPickModalProps> = ({ title, subtitle, cards, selectedIds, onToggle, highlightedAttribute, status, confirmLabel, confirmIcon, canConfirm, onConfirm, onCancel, refuseLabel }) => {
-  const [activeTooltip, setActiveTooltip] = useState<{ content: React.ReactNode, rect: DOMRect } | null>(null);
+  const [activeTooltip, setActiveTooltip] = useState<ChoiceCardTooltip | null>(null);
   useCloseTooltipOnClick(() => setActiveTooltip(null));
   useEffect(() => {
     if (!onCancel) return;
@@ -92,7 +96,7 @@ export const CardPickModal: React.FC<CardPickModalProps> = ({ title, subtitle, c
           />
         ))}
       </ChoiceModal>
-      {activeTooltip && <Tooltip content={activeTooltip.content} targetRect={activeTooltip.rect} />}
+      {activeTooltip && <Tooltip content={activeTooltip.content} targetRect={activeTooltip.rect} avoid={activeTooltip.avoid} />}
     </>
   );
 };

@@ -14,7 +14,7 @@
   margin-bottom: 6px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
   font-weight: bold;
-  color: #78a0ff;
+  color: var(--c-accent-soft);
 }
 
 .seti-board-tooltip-badge {
@@ -23,12 +23,12 @@
   border-radius: 999px;
   font-size: 0.75em;
   font-weight: 600;
-  color: #9fb2da;
+  color: var(--c-blue-text-4);
   border: 1px solid rgba(160, 180, 230, 0.35);
 }
 
 .seti-board-tooltip-badge.acquired {
-  color: #ffd700;
+  color: var(--c-gold);
   border-color: rgba(255, 215, 0, 0.55);
   background: rgba(255, 215, 0, 0.1);
 }
@@ -42,12 +42,12 @@
 }
 
 .seti-board-tooltip-rows dt {
-  color: #8fa6d6;
+  color: var(--c-blue-text-5);
 }
 
 .seti-board-tooltip-rows dd {
   margin: 0;
-  color: #e8eefc;
+  color: var(--c-blue-text-2);
 }
 
 .seti-board-tooltip-rows dt {
@@ -79,15 +79,15 @@
 }
 
 .seti-board-tooltip-pair .label {
-  color: #8fa6d6;
+  color: var(--c-blue-text-5);
 }
 
 .seti-board-tooltip-pair .cost {
-  color: #ffd700;
+  color: var(--c-gold);
 }
 
 .seti-board-tooltip-pair .value {
-  color: #e8eefc;
+  color: var(--c-blue-text-2);
 }
 
 .seti-board-tooltip-symbols {
@@ -119,11 +119,11 @@
 
 .seti-board-tooltip-note {
   font-size: 0.85em;
-  color: #9fb2da;
+  color: var(--c-blue-text-4);
 }
 
 .seti-board-tooltip-rows dd.cost {
-  color: #ffd700;
+  color: var(--c-gold);
 }
 
 .seti-board-tooltip-rows dd.benefit {
@@ -137,7 +137,7 @@
 }
 
 .seti-board-tooltip-hint.ok {
-  color: #7fd4ff;
+  color: var(--c-accent-light);
 }
 
 .seti-board-tooltip-hint.blocked {

@@ -6,8 +6,8 @@ export const ConfirmModal = ({ message, onConfirm, onCancel }: { message: string
         <h3 className="confirm-modal-title">Attention</h3>
         <p className="confirm-modal-message">{message}</p>
         <div className="confirm-modal-actions">
-          <button onClick={onCancel} className="confirm-modal-cancel">Annuler</button>
-          <button onClick={onConfirm} className="confirm-modal-confirm">Continuer quand même</button>
+          <button onClick={onCancel} className="seti-btn secondary">Annuler</button>
+          <button onClick={onConfirm} className="seti-btn danger">Continuer quand même</button>
         </div>
       </div>
     </div>

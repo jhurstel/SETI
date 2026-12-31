@@ -78,7 +78,7 @@ const RoomRow: React.FC<{ room: RoomSummary; busy: boolean; onJoin?: () => void 
           {room.expansion && ' · Agences spatiales'}
         </span>
       </span>
-      {onJoin && <button type="button" className="seti-newgame-btn secondary seti-room-join" disabled={busy} onClick={onJoin}>Rejoindre</button>}
+      {onJoin && <button type="button" className="seti-btn secondary seti-room-join" disabled={busy} onClick={onJoin}>Rejoindre</button>}
     </li>
   );
 };
@@ -157,7 +157,7 @@ export const OnlineModal: React.FC<OnlineModalProps> = ({ visible, online, onBac
           {connectingSince !== null && <p className="seti-online-wait">{Math.max(0, Math.floor((now - connectingSince) / 1000))} s</p>}
         </div>
         <div className="seti-newgame-actions">
-          <button type="button" className="seti-newgame-btn secondary" onClick={leave}>Annuler</button>
+          <button type="button" className="seti-btn secondary" onClick={leave}>Annuler</button>
         </div>
       </Frame>
     );
@@ -179,7 +179,7 @@ export const OnlineModal: React.FC<OnlineModalProps> = ({ visible, online, onBac
       <Frame title="Salon" subtitle="Donnez ce code aux autres joueurs">
         <div className="seti-online-code-box">
           <span className="seti-online-code">{room.code}</span>
-          <button type="button" className="seti-newgame-btn secondary" onClick={copy}>{copied ? 'Copié !' : 'Copier'}</button>
+          <button type="button" className="seti-btn secondary" onClick={copy}>{copied ? 'Copié !' : 'Copier'}</button>
         </div>
 
         <section className="seti-newgame-section">
@@ -205,7 +205,7 @@ export const OnlineModal: React.FC<OnlineModalProps> = ({ visible, online, onBac
           {state.status === 'connecting' ? 'Reconnexion…' : 'La partie commence dès que toutes les places sont prises.'}
         </p>
         <div className="seti-newgame-actions">
-          <button type="button" className="seti-newgame-btn secondary" onClick={leave}>Quitter la salle</button>
+          <button type="button" className="seti-btn secondary" onClick={leave}>Quitter la salle</button>
         </div>
       </Frame>
     );
@@ -270,8 +270,8 @@ export const OnlineModal: React.FC<OnlineModalProps> = ({ visible, online, onBac
       {error && <p className="seti-online-error" role="alert">{error}</p>}
 
       <div className="seti-newgame-actions">
-        <button type="button" className="seti-newgame-btn secondary" onClick={onBack}>Annuler</button>
-        <button type="button" className="seti-newgame-btn primary" disabled={busy} onClick={() => submit()}>
+        <button type="button" className="seti-btn secondary" onClick={onBack}>Annuler</button>
+        <button type="button" className="seti-btn primary" disabled={busy} onClick={() => submit()}>
           {busy ? 'Connexion…' : tab === 'create' ? 'Créer la salle' : 'Rejoindre la salle'}
         </button>
       </div>

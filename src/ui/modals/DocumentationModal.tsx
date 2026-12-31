@@ -139,8 +139,8 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({ visible,
             Documentation <span className="seti-doc-version">{versionLabel()}</span>
           </h2>
           <div className="seti-doc-links">
-            <a href={`${BASE_URL}docs/seti-rules-fr.pdf`} target="_blank" rel="noopener noreferrer" className="seti-modal-btn">Règles du jeu (PDF)</a>
-            <a href={`${BASE_URL}docs/SETI-FAQ-FR.pdf`} target="_blank" rel="noopener noreferrer" className="seti-modal-btn">FAQ (PDF)</a>
+            <a href={`${BASE_URL}docs/seti-rules-fr.pdf`} target="_blank" rel="noopener noreferrer" className="seti-btn">Règles du jeu (PDF)</a>
+            <a href={`${BASE_URL}docs/SETI-FAQ-FR.pdf`} target="_blank" rel="noopener noreferrer" className="seti-btn">FAQ (PDF)</a>
             <button onClick={onClose} className="seti-doc-close" aria-label="Fermer">✕</button>
           </div>
         </div>

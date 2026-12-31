@@ -3,7 +3,7 @@
   position: fixed;
   inset: 0;
   /* Au-dessus des fenêtres de choix (réservation de mise en place) et des annonces */
-  z-index: 10500;
+  z-index: var(--z-first-player);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -28,11 +28,11 @@
 }
 
 .seti-draw-title {
-  font-size: 0.8rem;
+  font-size: var(--text-base);
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #8fa6d6;
+  color: var(--c-blue-text-5);
 }
 
 .seti-draw-radar {
@@ -49,10 +49,10 @@
 .seti-draw-name {
   position: absolute;
   transform: translate(-50%, -50%);
-  font-size: 0.85rem;
+  font-size: var(--text-lg);
   font-weight: 600;
   white-space: nowrap;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+  text-shadow: 0 1px 3px var(--c-shade-80);
   opacity: 0.85;
   transition: transform 0.3s, opacity 0.3s;
 }
@@ -83,7 +83,7 @@
   align-items: center;
   gap: 8px;
   min-height: 2rem;
-  font-size: 1.5rem;
+  font-size: var(--text-title-4);
   font-weight: 700;
   text-shadow: 0 0 14px currentColor;
   opacity: 0;
@@ -97,7 +97,7 @@
 }
 
 .seti-draw-hint {
-  font-size: 0.75rem;
+  font-size: var(--text-md);
   color: #6f80a8;
 }
 

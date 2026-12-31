@@ -3,6 +3,8 @@
  * dépendent (curseurs, bordures des cartes, disposition sur mobile). Importé en premier par main.tsx : sans lui, l'ordre
  * suivrait le découpage du code en morceaux (écran de jeu chargé à la demande). Une nouvelle feuille s'ajoute ici.
  */
+import './styles/tokens.css';
+import './styles/buttons.css';
 import './components/AmoebaBoard.css';
 import './components/CardFace.css';
 import './components/CardBack.css';

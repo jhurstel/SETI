@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Card } from '../../core/types';
 import { Tooltip } from '../Tooltip';
-import { ChoiceCardTile } from './CardPickModal';
+import { ChoiceCardTile, ChoiceCardTooltip } from './CardPickModal';
 import { ChoiceModal, ChoiceFooterButton, RefuseOrConfirmButton } from './ChoiceModal';
 import { useCloseTooltipOnClick } from '../hooks/useCloseTooltipOnClick';
 
@@ -32,7 +32,7 @@ interface PassModalProps {
  */
 export const PassModal: React.FC<PassModalProps> = ({ visible, cards, onConfirm, currentRound, title, subtitle, confirmLabel, confirmIcon, highlightedAttribute = 'freeAction', onRefuse, refuseLabel, disabledReason }) => {
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
-  const [activeTooltip, setActiveTooltip] = useState<{ content: React.ReactNode, rect: DOMRect } | null>(null);
+  const [activeTooltip, setActiveTooltip] = useState<ChoiceCardTooltip | null>(null);
   useCloseTooltipOnClick(() => setActiveTooltip(null));
 
   if (!visible) return null;
@@ -68,7 +68,7 @@ export const PassModal: React.FC<PassModalProps> = ({ visible, cards, onConfirm,
           ))}
       </ChoiceModal>
       {activeTooltip && (
-        <Tooltip content={activeTooltip.content} targetRect={activeTooltip.rect} />
+        <Tooltip content={activeTooltip.content} targetRect={activeTooltip.rect} avoid={activeTooltip.avoid} />
       )}
     </>
   );

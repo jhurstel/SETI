@@ -17,5 +17,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # Jamais en échec : Render attend que tous les contrôles du commit réussissent avant de déployer (render.yaml), et un
+      # serveur en panne empêcherait sinon de déployer sa correction
       - name: Ping /health
+        continue-on-error: true
         run: curl -fsS --max-time 90 --retry 2 --retry-delay 10 https://seti-server.onrender.com/health

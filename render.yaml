@@ -9,6 +9,8 @@ services:
     buildCommand: npm ci && npm run server:build
     startCommand: npm run server:start
     healthCheckPath: /health
+    # Un push sur main n'est déployé qu'une fois la CI GitHub réussie
+    autoDeployTrigger: checksPass
     envVars:
       - key: NODE_VERSION
         value: "22"

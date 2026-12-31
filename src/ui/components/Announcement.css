@@ -6,7 +6,7 @@
   align-items: center;
   justify-content: center;
   pointer-events: none;
-  z-index: 9500;
+  z-index: var(--z-announcement);
 }
 
 .seti-announcement {
@@ -15,7 +15,7 @@
   width: min(720px, 92vw);
   padding: 18px 24px;
   text-align: center;
-  color: #fff;
+  color: var(--c-white);
   background:
     linear-gradient(90deg, transparent, color-mix(in srgb, var(--announce-color) 28%, #070a18 72%) 18%, color-mix(in srgb, var(--announce-color) 28%, #070a18 72%) 82%, transparent);
   border-top: 2px solid var(--announce-color);
@@ -31,34 +31,34 @@
 }
 
 .seti-announcement-icon {
-  font-size: 3rem;
+  font-size: var(--text-title-7);
   line-height: 1;
   margin-bottom: 6px;
   animation: seti-announce-bounce 1s ease-in-out infinite alternate;
 }
 
 .seti-announcement-kicker {
-  font-size: 0.75rem;
+  font-size: var(--text-md);
   letter-spacing: 0.35em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--announce-color) 55%, #fff 45%);
+  color: color-mix(in srgb, var(--announce-color) 55%, var(--c-white) 45%);
 }
 
 .seti-announcement-title {
   margin-top: 4px;
-  font-size: 2rem;
+  font-size: var(--text-title-6);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-shadow: 0 0 18px var(--announce-color);
 }
 
 .seti-announcement-compact .seti-announcement-title {
-  font-size: 1.3rem;
+  font-size: var(--text-title-3);
 }
 
 .seti-announcement-subtitle {
   margin-top: 4px;
-  font-size: 0.9rem;
+  font-size: var(--text-xl);
   color: rgba(255, 255, 255, 0.8);
 }
 
@@ -75,7 +75,7 @@
 }
 
 @media (max-width: 600px) {
-  .seti-announcement-title { font-size: 1.5rem; }
+  .seti-announcement-title { font-size: var(--text-title-4); }
 }
 
 @media (prefers-reduced-motion: reduce) {

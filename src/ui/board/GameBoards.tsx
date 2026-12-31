@@ -21,6 +21,9 @@ import type { planetHandlers } from './planetHandlers';
 import type { turnHandlers } from './turnHandlers';
 import type { MobileSheetState } from './useMobileSheet';
 
+/** Longueur au-delà de laquelle un message ne tient plus sur une ligne d'un téléphone de 360 px */
+const LONG_MESSAGE = 34;
+
 /** Gestes du joueur (stables : useStableHandlers) */
 export type BoardHandlers = ReturnType<typeof turnHandlers> & ReturnType<typeof planetHandlers> & ReturnType<typeof choiceHandlers> & ReturnType<typeof handHandlers> & {
   onUndo?: () => void;
@@ -109,7 +112,7 @@ export const GameBoards: React.FC<GameBoardsProps> = ({ game, realGame, historyL
               <span className="seti-toast-spinner" /><span className="seti-toast-text">{waitingText} · plateau consultable</span>
             </div>
           ) : message && !homeVisible && (
-            <div className="seti-toast">{localChoice ?? message}</div>
+            <div className={`seti-toast${(localChoice ?? message).length > LONG_MESSAGE ? ' long' : ''}`}>{localChoice ?? message}</div>
           )}
           {/* Mobile : plein écran, documentation et paramètres à droite du toast (sur ordinateur : à droite des onglets) */}
           <HeaderIcons className="seti-header-icons-toast" onDocumentationClick={h.openDocumentation} onSettingsClick={h.openSettings}

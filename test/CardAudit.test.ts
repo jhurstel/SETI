@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { DataLoader } from '../src/core/DataLoader';
 import { Card } from '../src/core/types';
-import { buildCardAudit, currentAuditSection, FaqCards, replaceAuditSection } from '../tools/cards/cardAuditReport';
+import { AUDITED_CSVS, buildCardAudit, currentAuditSection, FaqCards, replaceAuditSection } from '../tools/cards/cardAuditReport';
 import { mockFetchFromPublic } from './helpers/gameFixture';
 
 /**
@@ -11,14 +11,13 @@ import { mockFetchFromPublic } from './helpers/gameFixture';
  */
 
 const ROOT = path.resolve(__dirname, '..');
-const CSVS = ['main', 'mascamites', 'anomalies', 'oumuamua', 'centauriens', 'exertiens'];
 let cards: Card[];
 let faq: FaqCards;
 
 beforeAll(async () => {
   const fetchSpy = mockFetchFromPublic();
   cards = [];
-  for (const name of CSVS) cards.push(...await DataLoader.loadCards(`cards/${name}.csv`));
+  for (const name of AUDITED_CSVS) cards.push(...await DataLoader.loadCards(`cards/${name}.csv`));
   fetchSpy.mockRestore();
   faq = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/cards/faq-cards.json'), 'utf-8'));
 });

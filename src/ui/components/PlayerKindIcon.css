@@ -29,5 +29,5 @@
 }
 
 .seti-human-icon {
-  color: #7fd4ff;
+  color: var(--c-accent-light);
 }

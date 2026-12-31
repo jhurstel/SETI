@@ -6,3 +6,13 @@
 [build.environment]
   # Vite 7 demande Node >= 20.19 (voir "engines" dans package.json)
   NODE_VERSION = "22"
+
+# En-têtes de sécurité. Le jeu ne charge que ses propres fichiers et ne parle qu'au serveur du jeu en ligne (Render)
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; connect-src 'self' https://*.onrender.com wss://*.onrender.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"

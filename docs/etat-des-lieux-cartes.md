@@ -1,11 +1,11 @@
 # État des lieux des cartes et des opérations des robots
 
-Dernière mise à jour : octobre 2026. Ce document résume l'audit de toutes les cartes (`public/cards/*.csv`) et des opérations des robots. Les vérifications sont automatisées dans `test/CardCatalog.test.ts` : relancer `npm test` pour les rejouer.
+Dernière mise à jour : décembre 2026 (extension Agences spatiales comprise). Ce document résume l'audit de toutes les cartes (`public/cards/*.csv`) et des opérations des robots. Les vérifications sont automatisées dans `test/CardCatalog.test.ts` : relancer `npm test` pour les rejouer.
 
 ## Méthode
 
-1. **Lecture des cartes (statique).** Pour chaque carte des 6 CSV (193 cartes), chaque élément des colonnes `Gain` et `Contrainte` doit être lu par `DataLoader`, et chaque effet produit doit être traité quelque part dans le moteur. Une carte sans aucun effet codé est signalée.
-2. **Jeu des cartes (dynamique).** Chaque carte hors Exertiens (178 cartes) est jouée par un joueur robot riche, puis toutes les interactions qu'elle déclenche sont résolues par `AIController`. Aucune erreur ni interaction « que l'IA ne sait pas gérer » n'est tolérée. Les 15 cartes Exertiens sont testées dans `test/FinalScoring.test.ts` (conditions de fin de partie et danger).
+1. **Lecture des cartes (statique).** Pour chaque carte des 10 CSV (267 cartes : 193 du jeu de base, 74 de l'extension), chaque élément des colonnes `Gain` et `Contrainte` doit être lu par `DataLoader`, et chaque effet produit doit être traité quelque part dans le moteur. Une carte sans aucun effet codé est signalée.
+2. **Jeu des cartes (dynamique).** Chaque carte hors Exertiens (252 cartes) est jouée par un joueur robot riche, puis toutes les interactions qu'elle déclenche sont résolues par `AIController`. Aucune erreur ni interaction « que l'IA ne sait pas gérer » n'est tolérée. Les 15 cartes Exertiens sont testées dans `test/FinalScoring.test.ts` (conditions de fin de partie et danger).
 3. **Couverture des robots.** Chaque type d'interaction que le moteur peut confier à un robot doit être traité par `AIController`. Seules les interactions créées par l'interface du joueur humain (`IDLE`, `ANALYZING`, `DISCARDING_CARD`, `TRADING_CARD`, `SELECTING_MISSION`) en sont exclues.
 
 ## Cartes corrigées
@@ -65,7 +65,7 @@ Ces cartes n'ont pas d'effet visible lors du test automatique, faute de contexte
 
 Section générée par `npm run cards:audit` (`tools/cards/cardAudit.ts`) à partir des CSV et du relevé de la FAQ (`tools/cards/faq-cards.json`, FAQ BGG 12.2025) ; `test/CardAudit.test.ts` vérifie qu'elle est à jour. Ne pas la modifier à la main.
 
-### Effets sans symbole (38 cartes)
+### Effets sans symbole (58 cartes)
 
 Parties d'effet que la face d'une carte (`ui/components/CardFace`) écrit en texte faute de symbole (tables `EFFECT_SYMBOLS` et `TEXT_EFFECTS` de `cardFaceModel.ts`).
 
@@ -102,6 +102,26 @@ Parties d'effet que la face d'une carte (`ui/components/CardFace`) écrit en tex
 | 120 | Orbite aux Points de Lagrange | Gardez la carte si elle est seule |
 | 133 | Fenêtre de Lancement Optimale | Fenêtre de lancement |
 | 136 | Radiotélescope d'Algonquin | Sans donnée |
+| EXT.1 | Atterrisseur Réutilisable | Planète avec atterrisseur : carte reprise |
+| EXT.2 | Satellites TDRS | Cartes d'un symbole révélées |
+| EXT.5 | Mission d'Entretien | Sonde voisine de la Terre : carte reprise |
+| EXT.6 | Diffusion en Direct de l'Atterrissage | Signal dans le secteur de l'atterrissage |
+| EXT.12 | Manœuvre de Survol de Deux Planètes | 3 PV si 2 planètes visitées |
+| EXT.14 | Lanceur Réutilisable | Sonde adverse sur Terre : carte reprise |
+| EXT.15 | Ingénierie Itérative | Bonus de la tuile gagné deux fois |
+| EXT.17 | Couverture Médiatique Payante | Par crédit dépensé : 2 PV et 2 Médias |
+| EXT.18 | Recherche sous Contrat | Médias à 0 ; Technologie déjà prise |
+| EXT.19 | Nouvelle Mission | Un orbiteur redevient une sonde |
+| EXT.20 | Mission Accomplie | Carte défaussée : action gratuite ×3 |
+| EXT.22 | Satellite TESS | Sans donnée |
+| EXT.27 | Meilleurs Panneaux Solaires | Sans énergie : 1 énergie par sonde |
+| EXT.28 | Restructuration | Cartes défaussées pour leur revenu |
+| EXT.29 | Mission Abandonnée | Mission non accomplie reprise en main |
+| EXT.30 | Orbiteur Akatsuki | Donnée par technologie Informatique |
+| EXT.32 | Concours d'Idées MUREP | Main défaussée |
+| EXT.34 | Investissement du Secteur Privé | Carte par technologie du type le plus possédé |
+| EXT.37 | Satellite Pandora | Sans donnée |
+| EXT.38 | Rendez-vous Spatial | 3 PV si case partagée |
 | ET.5 | Etude de l'Ecosystème | Consultez un spécimen |
 | ET.11 | Signes de Vie | Déplacement si Terre sur une anomalie |
 | ET.12 | Vue Rapprochée | Sans Média |
@@ -110,12 +130,13 @@ Parties d'effet que la face d'une carte (`ui/components/CardFace`) écrit en tex
 | ET.17 | Sommes-Nous Observés ? | Récompense de la prochaine anomalie |
 | ET.20 | Incertitudes et Stupéfaction | 1 PV par signal sur une anomalie |
 
-### Cartes sans photo dans la FAQ (98 sur 193)
+### Cartes sans photo dans la FAQ (172 sur 267)
 
 Aucune image de référence dans la FAQ pour vérifier leur visuel (comparer à une vraie carte) :
 
 - Paquet de base : 5-8, 10, 12-14, 18, 31-44, 48, 49, 56, 57, 59, 61-64, 66, 68-72, 74-77, 82, 83, 85-87, 90, 94-97, 102, 104, 105, 108-111, 115, 121, 130-132, 137
-- Cartes d'espèce : ET.8-ET.12, ET.16-ET.19, ET.24-ET.26, ET.28, ET.30, ET.34-ET.37, ET.41-ET.55
+- Paquet de l'extension : EXT.1-EXT.42
+- Cartes d'espèce : ET.8-ET.12, ET.16-ET.19, ET.24-ET.26, ET.28, ET.30, ET.34-ET.37, ET.41-ET.87
 
 ### Cartes de la FAQ absentes du jeu (1)
 

@@ -10,14 +10,17 @@ export interface FaqCards {
   cards: { id: string; name: string; page: number }[];
 }
 
+/** Feuilles de cartes auditées (`public/cards`) : jeu de base, puis extension */
+export const AUDITED_CSVS = ['main', 'mascamites', 'anomalies', 'oumuamua', 'centauriens', 'exertiens', 'main_ext1', 'glyphides', 'amibe', 'arkhos_securite'];
+
 export const AUDIT_START = '<!-- cards:audit:start -->';
 export const AUDIT_END = '<!-- cards:audit:end -->';
 
 /** Nom comparable : apostrophes typographiques, casse, accents et ponctuation ignorés */
 const normalize = (name: string) => name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, "'").replace(/[^a-z0-9']+/gi, ' ').trim().toLowerCase();
 
-/** Numéro de tri d'une carte (« 12 », « ET.7 ») : paquet de base puis cartes d'espèce */
-const order = (id: string) => (id.startsWith('ET.') ? 1000 : 0) + (Number(id.replace(/^ET\./, '')) || 0);
+/** Numéro de tri d'une carte (« 12 », « EXT.3 », « ET.7 ») : paquet de base, paquet de l'extension, cartes d'espèce */
+const order = (id: string) => (id.startsWith('ET.') ? 2000 : id.startsWith('EXT.') ? 1000 : 0) + (Number(id.replace(/^EX?T\./, '')) || 0);
 
 /** Suite de numéros résumée en plages (« 5-8, 10, ET.8-ET.12 ») */
 function ranges(ids: string[]): string {
@@ -60,7 +63,8 @@ export function buildCardAudit(cards: Card[], faq: FaqCards): string {
     '',
     'Aucune image de référence dans la FAQ pour vérifier leur visuel (comparer à une vraie carte) :',
     '',
-    `- Paquet de base : ${ranges(withoutPhoto.filter(card => !card.id.startsWith('ET.')).map(card => card.id)) || 'aucune'}`,
+    `- Paquet de base : ${ranges(withoutPhoto.filter(card => /^\d/.test(card.id)).map(card => card.id)) || 'aucune'}`,
+    `- Paquet de l'extension : ${ranges(withoutPhoto.filter(card => card.id.startsWith('EXT.')).map(card => card.id)) || 'aucune'}`,
     `- Cartes d'espèce : ${ranges(withoutPhoto.filter(card => card.id.startsWith('ET.')).map(card => card.id)) || 'aucune'}`,
     '',
     `### Cartes de la FAQ absentes du jeu (${absent.length})`,

@@ -512,7 +512,7 @@ export const EndGameModal = ({ game, historyLog, setActiveTooltip }: { game: Gam
           </div>
         </div>
 
-        <button className="seti-endgame-btn" onClick={() => window.location.reload()}>
+        <button className="seti-btn primary seti-endgame-close" onClick={() => window.location.reload()}>
           Nouvelle Partie
         </button>
       </div>

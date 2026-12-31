@@ -268,8 +268,8 @@ export const BoardUI: React.FC = () => {
         <div className="seti-online-banner">
           {online.state.status === 'connecting' ? 'Connexion au serveur perdue, reconnexion…' : 'Déconnecté du serveur.'}
           {/* Reprise automatique abandonnée (2 minutes) : nouvelle tentative à la demande, avec la place gardée */}
-          {online.state.status === 'disconnected' && online.storedSeat && <button className="seti-modal-btn" onClick={resumeOnline}>Reconnecter</button>}
-          {online.state.status === 'disconnected' && <button className="seti-modal-btn" onClick={() => setSettingsVisible(true)}>Menu</button>}
+          {online.state.status === 'disconnected' && online.storedSeat && <button className="seti-btn" onClick={resumeOnline}>Reconnecter</button>}
+          {online.state.status === 'disconnected' && <button className="seti-btn" onClick={() => setSettingsVisible(true)}>Menu</button>}
         </div>
       )}
       {/* Outils de débogage (réglage du menu Paramètres, masqués par défaut ; pas en ligne) */}

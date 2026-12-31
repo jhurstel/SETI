@@ -19,7 +19,7 @@
   padding: 4px 0;
   border: 1px solid #2c9a5c;
   border-radius: 6px;
-  background: rgba(0, 0, 0, 0.35);
+  background: var(--c-shade-35);
   color: inherit;
   cursor: help;
 }
@@ -36,10 +36,10 @@
   padding: 2px 5px;
   border: 1px solid #2c9a5c;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--c-veil-6);
   color: #e8ecf2;
-  font-size: 0.75rem;
+  font-size: var(--text-md);
   font-weight: 700;
   cursor: pointer;
 }
-.seti-translation-choice:hover { border-color: #ffd700; box-shadow: 0 0 6px rgba(255, 215, 0, 0.6); }
+.seti-translation-choice:hover { border-color: var(--c-gold); box-shadow: 0 0 6px rgba(255, 215, 0, 0.6); }

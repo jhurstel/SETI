@@ -25,18 +25,18 @@ input:not([type]), input[type="text"], input[type="number"], textarea {
 
 /* Generic button style for debug panel */
 .seti-root button {
-  background-color: #444; color: white; border: 1px solid #666;
+  background-color: var(--c-gray-9); color: white; border: 1px solid var(--c-gray-7);
   padding: 5px; border-radius: 4px; cursor: pointer;
 }
 
 .seti-root button:hover {
-   background-color: #555;
+   background-color: var(--c-gray-8);
 }
 
 /* Styles pour les panneaux repliables */
 .seti-foldable-container {
-  background-color: rgba(30, 30, 40, 0.9);
-  border: 1px solid #555;
+  background-color: var(--c-panel);
+  border: 1px solid var(--c-gray-8);
   border-radius: 6px;
   overflow: hidden;
   transition: box-shadow 0.3s ease, border-color 0.3s ease;
@@ -49,19 +49,19 @@ input:not([type]), input[type="text"], input[type="number"], textarea {
 }
 .seti-foldable-container:hover:not(.no-hover), .seti-foldable-container.open {
   max-height: 80vh; /* Assez grand pour le contenu */
-  box-shadow: 0 4px 12px rgba(0,0,0,0.5);
-  border-color: #4a9eff;
+  box-shadow: 0 4px 12px var(--c-shade-50);
+  border-color: var(--c-accent);
   z-index: 20;
 }
 .seti-foldable-header {
   padding: 0 10px;
-  color: #fff;
+  color: var(--c-white);
   font-weight: bold;
   cursor: pointer;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background-color: #333;
+  background-color: var(--c-gray-10);
   height: 40px;
   min-height: 40px;
   box-sizing: border-box;
@@ -109,8 +109,8 @@ input:not([type]), input[type="text"], input[type="number"], textarea {
 .seti-icon-panel.collapsed:hover:not(.no-hover) {
   width: 100%;
   border-radius: 6px;
-  box-shadow: 0 0 10px rgba(74, 158, 255, 0.5);
-  border-color: #4a9eff;
+  box-shadow: 0 0 10px var(--c-accent-50);
+  border-color: var(--c-accent);
 }
 .seti-icon-panel.collapsed .seti-foldable-header {
   justify-content: center;
@@ -120,7 +120,7 @@ input:not([type]), input[type="text"], input[type="number"], textarea {
   justify-content: space-between;
   padding: 0 10px;
 }
-.seti-icon-panel .panel-icon { display: none; font-size: 1.2rem; }
+.seti-icon-panel .panel-icon { display: none; font-size: var(--text-title-2); }
 .seti-icon-panel .panel-title { display: block; }
 .seti-icon-panel.collapsed .panel-icon { display: block; }
 .seti-icon-panel.collapsed .panel-title { display: none; }
@@ -148,7 +148,7 @@ input:not([type]), input[type="text"], input[type="number"], textarea {
   .seti-foldable-container:hover:not(.no-hover) > .seti-foldable-header {
     height: 28px;
     min-height: 28px;
-    font-size: 0.85rem;
+    font-size: var(--text-lg);
   }
 }
 
@@ -164,7 +164,7 @@ input:not([type]), input[type="text"], input[type="number"], textarea {
   justify-content: center;
   gap: 8px;
   position: relative;
-  border: 1px solid #555;
+  border: 1px solid var(--c-gray-8);
   border-radius: 8px;
   transition: border-color 0.2s, background-color 0.2s;
 }
@@ -213,17 +213,17 @@ input:not([type]), input[type="text"], input[type="number"], textarea {
    Même couleur et même rythme partout (panneaux, ordinateur, observation, missions). Sur le plateau du système solaire,
    planètes et slots de signaux ont leur propre anneau qui s'agrandit (SolarSystemBoardUI.css). */
 @keyframes seti-flash-green {
-  0%, 100% { box-shadow: 0 0 2px 1px rgba(76, 175, 80, 0.45); border-color: #4caf50; }
+  0%, 100% { box-shadow: 0 0 2px 1px rgba(76, 175, 80, 0.45); border-color: var(--c-success); }
   50% { box-shadow: 0 0 12px 4px rgba(76, 175, 80, 0.95); border-color: #81c784; }
 }
 .seti-flash-green {
   animation: seti-flash-green 1.6s ease-in-out infinite;
-  border-color: #4caf50;
+  border-color: var(--c-success);
 }
 /* Hexagone d'action : la pulsation suit la forme de l'hexagone (ombre portée sur le dessin, pas de halo rond) */
 @keyframes seti-flash-green-hex {
   0%, 100% { filter: drop-shadow(0 0 1px rgba(76, 175, 80, 0.5)); }
-  50% { filter: drop-shadow(0 0 4px rgba(76, 175, 80, 1)) drop-shadow(0 0 2px #4caf50); }
+  50% { filter: drop-shadow(0 0 4px rgba(76, 175, 80, 1)) drop-shadow(0 0 2px var(--c-success)); }
 }
 .obs-track-slot.hex.seti-flash-green {
   animation: none;
@@ -373,13 +373,13 @@ input:not([type]), input[type="text"], input[type="number"], textarea {
   overflow: hidden;
   min-height: 0;
   /* Bleu par défaut ; plateaux de jeu à la couleur du joueur qui a la main (BoardUI.css) */
-  border: 2px solid #4a9eff;
+  border: 2px solid var(--c-accent);
 }
 
 .seti-panel-title {
-  font-size: 0.9rem;
+  font-size: var(--text-xl);
   font-weight: bold;
-  color: #78a0ff;
+  color: var(--c-accent-soft);
   margin-bottom: 8px;
   text-align: center;
   text-transform: uppercase;
@@ -398,12 +398,12 @@ input:not([type]), input[type="text"], input[type="number"], textarea {
   display: flex;
   flex-direction: column;
   position: relative;
-  background-color: rgba(30, 30, 40, 0.9);
-  border: 1px solid #555;
+  background-color: var(--c-panel);
+  border: 1px solid var(--c-gray-8);
   box-shadow: 0 4px 8px rgba(0,0,0,0.4);
   padding: 6px;
   box-sizing: border-box;
-  font-size: 0.7rem;
+  font-size: var(--text-sm);
   overflow: hidden;
   flex-shrink: 0;
 }
@@ -415,21 +415,21 @@ input:not([type]), input[type="text"], input[type="number"], textarea {
 
 /* Phase: IDLE (Défaut) */
 .seti-card-idle {
-  border: 1px solid #555;
+  border: 1px solid var(--c-gray-8);
 }
 .seti-card-idle:hover {
-  border-color: #777;
+  border-color: var(--c-gray-6);
 }
 .seti-card-idle.selected {
-  border: 2px solid #4a9eff !important;
+  border: 2px solid var(--c-accent) !important;
   background-color: rgba(74, 158, 255, 0.1) !important;
   z-index: 10;
-  box-shadow: 0 0 15px rgba(74, 158, 255, 0.3);
+  box-shadow: 0 0 15px var(--c-accent-30);
 }
 
 /* Phase: DISCARD/TRADE/RESERVE */
 .seti-card-interact-mode {
-  border: 1px solid #ffd700;
+  border: 1px solid var(--c-gold);
 }
 /* Carte d'une fenêtre de choix (échange, défausses, réservation) : taille fixe, bord bleu et légèrement agrandie
    quand elle est choisie */
@@ -443,15 +443,15 @@ input:not([type]), input[type="text"], input[type="number"], textarea {
   flex-direction: column;
   gap: 2px;
   flex-shrink: 0;
-  background-color: rgba(30, 30, 40, 0.9);
-  border: 1px solid #555;
+  background-color: var(--c-panel);
+  border: 1px solid var(--c-gray-8);
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.2s;
 }
 .seti-choice-card-tile.seti-common-card.selected {
-  background-color: rgba(74, 158, 255, 0.2);
-  border: 2px solid #4a9eff;
+  background-color: var(--c-accent-20);
+  border: 2px solid var(--c-accent);
   transform: scale(1.05);
 }
 
@@ -479,7 +479,7 @@ input:not([type]), input[type="text"], input[type="number"], textarea {
 .seti-card-preview-overlay {
   position: fixed;
   inset: 0;
-  z-index: 2600;
+  z-index: var(--z-card-preview);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -501,7 +501,7 @@ input:not([type]), input[type="text"], input[type="number"], textarea {
 
 /* La carte survolée ressort (translate ne touche pas au scale de la sélection) */
 .seti-choice-card-tile:hover {
-  border-color: #ffd700 !important;
+  border-color: var(--c-gold) !important;
   box-shadow: 0 0 12px rgba(255, 215, 0, 0.75);
   translate: 0 -3px;
 }
@@ -509,25 +509,25 @@ input:not([type]), input[type="text"], input[type="number"], textarea {
 /* Choix d'une carte (rangée, pioche) : la carte survolée ressort */
 .seti-card-interact-mode:not(.disabled):hover,
 .seti-deck-card.active:hover {
-  border-color: #ffd700;
+  border-color: var(--c-gold);
   box-shadow: 0 0 12px rgba(255, 215, 0, 0.75);
   transform: translateY(-3px);
 }
 .seti-card-interact-mode.selected {
-  border: 2px solid #ffd700 !important;
+  border: 2px solid var(--c-gold) !important;
   background-color: rgba(255, 107, 107, 0.2) !important;
   opacity: 0.8;
 }
 .seti-card-interact-mode.disabled {
   opacity: 0.4;
   cursor: not-allowed;
-  border-color: #444;
+  border-color: var(--c-gray-9);
   filter: grayscale(0.8);
 }
 
 /* Action « Jouer une carte » choisie : cartes jouables mises en avant */
 .seti-card-playable-focus {
-  border: 2px solid #4caf50;
+  border: 2px solid var(--c-success);
   animation: seti-card-playable-pulse 1.6s ease-in-out infinite;
 }
 @keyframes seti-card-playable-pulse {
@@ -549,14 +549,14 @@ input:not([type]), input[type="text"], input[type="number"], textarea {
 /* Infobulles du jeu (composant Tooltip) : même aspect que les panneaux */
 .seti-tooltip {
   position: fixed;
-  z-index: 20000;
-  background: rgba(20, 25, 40, 0.97);
+  z-index: var(--z-tooltip);
+  background: var(--c-window);
   border: 1px solid rgba(100, 150, 255, 0.6);
   border-radius: 8px;
-  box-shadow: 0 0 12px rgba(74, 158, 255, 0.3), 0 4px 12px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 0 12px var(--c-accent-30), 0 4px 12px var(--c-shade-50);
   backdrop-filter: blur(6px);
   color: #e6e6e6;
-  font-size: 0.85rem;
+  font-size: var(--text-lg);
   line-height: 1.35;
   padding: 8px 12px;
   min-width: 120px;

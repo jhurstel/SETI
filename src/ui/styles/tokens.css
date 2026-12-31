@@ -1,0 +1,93 @@
+/*
+ * Variables communes de l'interface : couleurs, tailles de texte, niveaux d'empilement. Une nouvelle règle les utilise au
+ * lieu d'une valeur en dur ; les tailles en px ou en em (cartes, symboles) suivent la taille de leur élément et restent locales.
+ */
+:root {
+  /* Gris, du plus clair au plus sombre */
+  --c-white: #fff;
+  --c-black: #000;
+  --c-gray-1: #ddd;
+  --c-gray-2: #ccc;
+  --c-gray-3: #bbb;
+  --c-gray-4: #aaa;
+  --c-gray-5: #888;
+  --c-gray-6: #777;
+  --c-gray-7: #666;
+  --c-gray-8: #555;
+  --c-gray-9: #444;
+  --c-gray-10: #333;
+  --c-gray-11: #222;
+  /* Textes bleutés de l'accueil, des fenêtres et de la documentation */
+  --c-blue-text-1: #e8f1ff;
+  --c-blue-text-2: #e8eefc;
+  --c-blue-text-3: #cfe0ff;
+  --c-blue-text-4: #9fb2da;
+  --c-blue-text-5: #8fa6d6;
+  /* Couleurs de sens : action et sélection, récompense, alerte, réussite */
+  --c-accent: #4a9eff;
+  --c-accent-soft: #78a0ff;
+  --c-accent-light: #7fd4ff;
+  --c-panel-line: #333a47;
+  --c-gold: #ffd700;
+  --c-gold-soft: #ffd76a;
+  --c-danger: #ff6b6b;
+  --c-success: #4caf50;
+  /* Transparences */
+  --c-shade-30: rgba(0, 0, 0, 0.3);
+  --c-shade-35: rgba(0, 0, 0, 0.35);
+  --c-shade-50: rgba(0, 0, 0, 0.5);
+  --c-shade-60: rgba(0, 0, 0, 0.6);
+  --c-shade-70: rgba(0, 0, 0, 0.7);
+  --c-shade-80: rgba(0, 0, 0, 0.8);
+  --c-veil-6: rgba(255, 255, 255, 0.06);
+  --c-veil-10: rgba(255, 255, 255, 0.1);
+  --c-accent-20: rgba(74, 158, 255, 0.2);
+  --c-accent-30: rgba(74, 158, 255, 0.3);
+  --c-accent-50: rgba(74, 158, 255, 0.5);
+  --c-panel: rgba(30, 30, 40, 0.9);
+  --c-window: rgba(20, 25, 40, 0.97);
+
+  /* Tailles de texte */
+  --text-2xs: 0.6rem;
+  --text-xs: 0.65rem;
+  --text-sm: 0.7rem;
+  --text-md: 0.75rem;
+  --text-base: 0.8rem;
+  --text-lg: 0.85rem;
+  --text-xl: 0.9rem;
+  --text-2xl: 0.95rem;
+  --text-3xl: 1rem;
+  --text-title-1: 1.1rem;
+  --text-title-2: 1.2rem;
+  --text-title-3: 1.35rem;
+  --text-title-4: 1.5rem;
+  --text-title-5: 1.6rem;
+  --text-title-6: 2rem;
+  --text-title-7: 3rem;
+
+  /* Empilement, de bas en haut (les niveaux sous 900 sont internes à un plateau) */
+  --z-board-zoom: 900; /* Bouton « 1× » du plateau zoomé */
+  --z-panel: 1000; /* Plateaux latéraux, plateau Alien, historique, infobulle d'une planète */
+  --z-panel-hover: 1001; /* Plateau latéral survolé */
+  --z-panel-open: 1002; /* Historique déplié, panneaux du téléphone */
+  --z-choice-veil: 1500; /* Voile d'un choix à faire sur le plateau */
+  --z-choice-panel: 1501; /* Plateaux où ce choix se fait, au-dessus du voile */
+  --z-tutorial-highlight: 1900; /* Surbrillance du tutoriel */
+  --z-tutorial-bubble: 1950; /* Bulle du tutoriel */
+  --z-backdrop: 1999; /* Fond de l'accueil au-dessus d'une partie, voile de la sonde sélectionnée */
+  --z-modal: 2000; /* Fenêtres et accueil */
+  --z-modal-top: 2001; /* Fenêtre ouverte depuis l'accueil */
+  --z-docs: 2100; /* Documentation */
+  --z-card-preview: 2600; /* Carte en grand (téléphone) */
+  --z-tutorial-top: 3000; /* Bulle du tutoriel au-dessus des fenêtres */
+  --z-error-notice: 4000; /* Message d'erreur */
+  --z-report: 5000; /* Signalement et écran d'erreur */
+  --z-online-banner: 9000; /* Bandeau de connexion */
+  --z-announcement: 9500; /* Annonces (début de tour, découverte) */
+  --z-tech-tooltip: 9999; /* Infobulle d'une technologie */
+  --z-endgame: 10000; /* Écran de fin, bouton « Voir le plateau » */
+  --z-endgame-button: 10001; /* Bouton de l'écran de fin */
+  --z-first-player: 10500; /* Tirage du premier joueur */
+  --z-tooltip: 20000; /* Infobulles */
+  --z-rotate-notice: 100000; /* « Tournez votre téléphone » */
+}

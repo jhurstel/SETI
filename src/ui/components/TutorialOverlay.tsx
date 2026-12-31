@@ -191,9 +191,9 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = props => {
             <div className="seti-tutorial-title">Chapitre terminé !</div>
             <p className="seti-tutorial-body">Bravo, vous avez terminé ce chapitre.</p>
             <div className="seti-tutorial-buttons">
-              {props.nextChapterTitle && <button className="seti-modal-btn primary" onClick={props.onNextChapter}>Chapitre suivant : {props.nextChapterTitle}</button>}
-              <button className="seti-modal-btn secondary" onClick={props.onMenu}>Menu des chapitres</button>
-              <button className="seti-modal-btn secondary seti-tutorial-quit" onClick={props.onQuit}>Fermer</button>
+              {props.nextChapterTitle && <button className="seti-btn primary" onClick={props.onNextChapter}>Chapitre suivant : {props.nextChapterTitle}</button>}
+              <button className="seti-btn secondary" onClick={props.onMenu}>Menu des chapitres</button>
+              <button className="seti-btn secondary seti-tutorial-quit" onClick={props.onQuit}>Fermer</button>
             </div>
           </>
         ) : (
@@ -206,12 +206,12 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = props => {
               </div>
             ) : !props.isExplanation && <div className="seti-tutorial-hint">À vous de jouer</div>}
             <div className="seti-tutorial-buttons">
-              {props.isExplanation && <button className="seti-modal-btn primary" onClick={props.onNext}>{props.nextLabel ?? 'Suivant'}</button>}
+              {props.isExplanation && <button className="seti-btn primary" onClick={props.onNext}>{props.nextLabel ?? 'Suivant'}</button>}
               {props.deadEnd && (
-                <button className={`seti-modal-btn ${props.canUndo ? 'secondary' : 'primary'}`} onClick={props.onRestart}>Recommencer le chapitre</button>
+                <button className={`seti-btn ${props.canUndo ? 'secondary' : 'primary'}`} onClick={props.onRestart}>Recommencer le chapitre</button>
               )}
-              {props.hasDocLink && <button className="seti-modal-btn secondary" onClick={props.onDocLink}>En savoir plus</button>}
-              <button className="seti-modal-btn secondary seti-tutorial-quit" onClick={props.onQuit}>{props.quitLabel ?? 'Quitter'}</button>
+              {props.hasDocLink && <button className="seti-btn secondary" onClick={props.onDocLink}>En savoir plus</button>}
+              <button className="seti-btn secondary seti-tutorial-quit" onClick={props.onQuit}>{props.quitLabel ?? 'Quitter'}</button>
             </div>
           </>
         )}

@@ -4,7 +4,7 @@
   width: 100%;
   height: 18px;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--c-veil-6);
   margin-bottom: 8px;
   /* Dans une colonne flexible (fenêtre de fin de partie) : garde sa hauteur */
   flex-shrink: 0;
@@ -99,7 +99,7 @@ button.seti-progress-hit:focus-visible > span {
   background: none;
   box-shadow: none;
   color: #9aa4b8;
-  font-size: 0.72rem;
+  font-size: var(--text-md);
   text-align: left;
   white-space: nowrap;
 }
@@ -109,7 +109,7 @@ button.seti-progress-hit:focus-visible > span {
 }
 
 .seti-root button.seti-progress-round-label:hover {
-  color: #fff;
+  color: var(--c-white);
   background: none;
 }
 
@@ -122,22 +122,22 @@ button.seti-progress-hit:focus-visible > span {
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  border: 1px solid #555;
+  border: 1px solid var(--c-gray-8);
   background: #2e3a4f;
-  color: #ccc;
-  font-size: 0.7rem;
+  color: var(--c-gray-2);
+  font-size: var(--text-sm);
   line-height: 1;
 }
 
 .seti-root button.seti-progress-round-label:hover .seti-progress-round-pill {
   border-color: #8fd8ff;
-  color: #fff;
+  color: var(--c-white);
 }
 
 /* Manche pas encore jouée : pastille vide, comme une manche à venir sur le plateau des objectifs */
 .seti-progress-round.future .seti-progress-round-pill {
   background: none;
-  color: #888;
+  color: var(--c-gray-5);
 }
 
 .seti-progress-round.future .seti-progress-round-label {
@@ -174,5 +174,5 @@ button.seti-progress-hit:focus-visible > span {
 
 .seti-progress-chip .seti-progress-hit > span > svg {
   flex-shrink: 0;
-  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.8));
+  filter: drop-shadow(0 0 1px var(--c-shade-80));
 }

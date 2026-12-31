@@ -44,7 +44,7 @@ export const BugReportModal: React.FC<BugReportModalProps> = ({ buildReport, onC
             <p>Rapport enregistré : <strong>{saved}</strong></p>
             <p>Envoyez ce fichier au développeur (message, e-mail…). Merci !</p>
             <div className="seti-report-actions">
-              <button type="button" className="seti-report-btn primary" onClick={onClose}>Fermer</button>
+              <button type="button" className="seti-btn primary" onClick={onClose}>Fermer</button>
             </div>
           </>
         ) : (
@@ -59,8 +59,8 @@ export const BugReportModal: React.FC<BugReportModalProps> = ({ buildReport, onC
             </p>
             {error && <p className="seti-report-error" role="alert">{error}</p>}
             <div className="seti-report-actions">
-              <button type="button" className="seti-report-btn" onClick={onClose}>Annuler</button>
-              <button type="button" className="seti-report-btn primary" onClick={download}>Télécharger le rapport</button>
+              <button type="button" className="seti-btn" onClick={onClose}>Annuler</button>
+              <button type="button" className="seti-btn primary" onClick={download}>Télécharger le rapport</button>
             </div>
           </>
         )}

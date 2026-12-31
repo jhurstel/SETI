@@ -68,7 +68,7 @@ export const Announcement = ({ announcement, onDone }: { announcement: Announcem
         <div className="seti-announcement-title">{title}</div>
         {subtitle && <div className="seti-announcement-subtitle">{subtitle}</div>}
         {action && (
-          <button type="button" className="seti-modal-btn seti-announcement-action"
+          <button type="button" className="seti-btn seti-announcement-action"
             onClick={e => { e.stopPropagation(); onDone(); action.onClick(); }}>
             {action.label}
           </button>

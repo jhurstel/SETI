@@ -5,15 +5,14 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { DataLoader } from '../../src/core/DataLoader';
 import { Card } from '../../src/core/types';
-import { buildCardAudit, FaqCards, replaceAuditSection } from './cardAuditReport';
+import { AUDITED_CSVS, buildCardAudit, FaqCards, replaceAuditSection } from './cardAuditReport';
 
 const ROOT = path.resolve(__dirname, '../../..');
-const CSVS = ['main', 'mascamites', 'anomalies', 'oumuamua', 'centauriens', 'exertiens'];
 DataLoader.setReader(file => fs.promises.readFile(path.join(ROOT, 'public', file), 'utf-8'));
 
 (async () => {
   const cards: Card[] = [];
-  for (const name of CSVS) cards.push(...await DataLoader.loadCards(`cards/${name}.csv`));
+  for (const name of AUDITED_CSVS) cards.push(...await DataLoader.loadCards(`cards/${name}.csv`));
   const faq: FaqCards = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/cards/faq-cards.json'), 'utf-8'));
   const docPath = path.join(ROOT, 'docs/etat-des-lieux-cartes.md');
   // Fins de ligne du document gardées (CRLF sous Windows)

@@ -52,7 +52,7 @@
 /* Pioche à prendre : bord doré, comme les cartes de la rangée à choisir */
 .seti-common-card.seti-deck-pile.active {
   cursor: pointer;
-  border-color: #ffd700;
+  border-color: var(--c-gold);
 }
 
 .seti-deck-pile-count {
@@ -64,7 +64,7 @@
   border-radius: 999px;
   background: rgba(7, 11, 28, 0.85);
   border: 1px solid rgba(140, 170, 240, 0.5);
-  color: #e8eefc;
+  color: var(--c-blue-text-2);
   font-size: 12px;
   font-weight: bold;
   text-align: center;

@@ -89,8 +89,8 @@ export const NewGameModal: React.FC<NewGameModalProps> = ({ visible, onConfirm, 
         </section>
 
         <div className="seti-newgame-actions">
-          <button type="button" onClick={onCancel} className="seti-newgame-btn secondary">Annuler</button>
-          <button type="button" onClick={start} className="seti-newgame-btn primary" autoFocus>Commencer</button>
+          <button type="button" onClick={onCancel} className="seti-btn secondary">Annuler</button>
+          <button type="button" onClick={start} className="seti-btn primary" autoFocus>Commencer</button>
         </div>
       </div>
     </div>

@@ -5,7 +5,7 @@
 .seti-crash {
   position: fixed;
   inset: 0;
-  z-index: 5000;
+  z-index: var(--z-report);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -22,30 +22,30 @@
   max-height: 90vh;
   overflow-y: auto;
   padding: 24px;
-  border: 1px solid #4a9eff;
+  border: 1px solid var(--c-accent);
   border-radius: 12px;
   background: #151b30;
-  box-shadow: 0 0 40px rgba(74, 158, 255, 0.2);
+  box-shadow: 0 0 40px var(--c-accent-20);
 }
 
 .seti-report-panel h2,
 .seti-crash-panel h2 {
   margin: 0 0 12px;
-  font-size: 1.3rem;
-  color: #fff;
+  font-size: var(--text-title-3);
+  color: var(--c-white);
 }
 
 .seti-report-panel p,
 .seti-crash-panel p {
   margin: 0 0 12px;
   line-height: 1.45;
-  font-size: 0.92rem;
+  font-size: var(--text-2xl);
 }
 
 .seti-report-label {
   display: block;
   margin-bottom: 6px;
-  font-size: 0.9rem;
+  font-size: var(--text-xl);
 }
 
 .seti-report-comment {
@@ -58,12 +58,12 @@
   background: #0d1224;
   color: #dfe7ff;
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--text-xl);
   resize: vertical;
 }
 
 .seti-report-note {
-  color: #9fb2da;
+  color: var(--c-blue-text-4);
 }
 
 .seti-report-error {
@@ -76,7 +76,7 @@
   background: #0d1224;
   color: #ffb3b3;
   font-family: ui-monospace, Consolas, monospace;
-  font-size: 0.8rem;
+  font-size: var(--text-base);
   word-break: break-word;
 }
 
@@ -88,37 +88,12 @@
   margin-top: 8px;
 }
 
-.seti-report-actions button.seti-report-btn {
-  padding: 8px 16px;
-  border: 1px solid #4a6bb0;
-  border-radius: 8px;
-  background: transparent;
-  color: #dfe7ff;
-  font: inherit;
-  font-size: 0.9rem;
-  cursor: pointer;
-}
-
-.seti-report-actions button.seti-report-btn:hover {
-  background: rgba(74, 158, 255, 0.15);
-}
-
-.seti-report-actions button.seti-report-btn.primary {
-  border-color: #4a9eff;
-  background: #2f6fd6;
-  color: #fff;
-}
-
-.seti-report-actions button.seti-report-btn.primary:hover {
-  background: #3b7ff0;
-}
-
 /* Message discret d'une erreur hors de l'affichage (BoardUI) : la partie reste jouable */
 .seti-error-notice {
   position: fixed;
   left: 16px;
   bottom: 16px;
-  z-index: 4000;
+  z-index: var(--z-error-notice);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -128,8 +103,8 @@
   border-radius: 8px;
   background: #2a1620;
   color: #ffd9d9;
-  font-size: 0.85rem;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  font-size: var(--text-lg);
+  box-shadow: 0 4px 16px var(--c-shade-50);
 }
 
 .seti-error-notice button.seti-error-notice-report,
@@ -148,7 +123,7 @@
 }
 
 .seti-error-notice button.seti-error-notice-close {
-  font-size: 1.1rem;
+  font-size: var(--text-title-1);
   line-height: 1;
   opacity: 0.7;
 }

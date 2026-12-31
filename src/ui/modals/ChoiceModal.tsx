@@ -102,7 +102,7 @@ export const ChoiceFooterButton = ({ children, onClick, disabled = false, second
   /** Symbole de l'action, devant le libellé (réserver, défausser, échanger…) */
   icon?: React.ReactNode;
 }) => (
-  <button className={`seti-choice-footer-btn ${secondary ? 'secondary' : ''}`} onClick={onClick} disabled={disabled}>
+  <button className={`seti-btn ${secondary ? 'secondary' : 'primary'}`} onClick={onClick} disabled={disabled}>
     {icon && <span className="seti-choice-footer-icon">{icon}</span>}
     {children}
   </button>

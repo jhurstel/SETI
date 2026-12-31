@@ -5,7 +5,7 @@ description: Ajouter ou modifier une interaction à plusieurs étapes du moteur 
 
 # Ajouter une interaction
 
-Rappels (détail dans `.claude/rules/engine.md`, section Interactions) : l'interaction en cours et la file sont dans la partie (`game.interaction`, `game.pendingInteractions`, gérées par `session/InteractionQueue.ts`) ; une interaction est `choice` (choix du joueur), `automatic` (résolue par `InteractionResolver`) ou `local` (mode de sélection de l'interface). Les robots passent par les mêmes opérations que le joueur.
+Rappels (détail dans `.claude/rules/engine-interactions.md`) : l'interaction en cours et la file sont dans la partie (`game.interaction`, `game.pendingInteractions`, gérées par `session/InteractionQueue.ts`) ; une interaction est `choice` (choix du joueur), `automatic` (résolue par `InteractionResolver`) ou `local` (mode de sélection de l'interface). Les robots passent par les mêmes opérations que le joueur.
 
 Si l'interaction introduit une règle nouvelle (pas seulement un écran), proposer d'abord un changement OpenSpec (`/openspec-propose`) qui modifie `openspec/specs/game-rules`.
 

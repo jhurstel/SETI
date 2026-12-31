@@ -8,9 +8,15 @@ on:
 permissions:
   contents: read
 
+# Un nouveau push annule la vérification du précédent
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,6 +24,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Failles connues des dépendances de production (serveur) ; les outils de développement passent par Dependabot
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm run typecheck
       - run: npm run lint
       # Cycles d'import : seuls les systèmes de règles listés dans tools/check-cycles.mjs
@@ -25,9 +33,14 @@ jobs:
       # Tests et seuils de couverture du moteur (jest.config.ts) : une instruction non couverte fait échouer la CI
       - run: npm run test:coverage
       - run: npx vite build
+      # Specs (openspec/) bien formées
+      - run: npx -y @fission-ai/openspec@2.0.0 validate --specs --no-interactive
+        env:
+          OPENSPEC_TELEMETRY: '0'
 
   e2e:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
