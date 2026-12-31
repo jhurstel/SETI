@@ -3,7 +3,7 @@
   "compilerOptions": {
     // Jest (ts-jest) exécute les tests en CommonJS ; l'application, elle, est un module ES (Vite)
     "module": "commonjs",
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "rootDir": "..",
     "types": ["jest", "node"]
   },

@@ -239,7 +239,7 @@ export class ProbeSystem {
     const player = updatedGame.players.find(p => p.id === playerId)!;
     const historyEntries = []
     const newPendingInteractions: InteractionState[] = [];
-    let message = '';
+    let message: string;
 
     // Calculer la position réelle absolue de la Terre
     const earthPos = getObjectPosition('earth', solarSystem.rotationAngleLevel1, solarSystem.rotationAngleLevel2, solarSystem.rotationAngleLevel3, solarSystem.extraCelestialObjects)!;

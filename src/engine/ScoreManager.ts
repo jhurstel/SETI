@@ -303,7 +303,7 @@ export class ScoreManager {
       // Marqueur posé d'office sur le dernier emplacement (Mission Relay) : récompense des suivants
       const index = tile.lastMarkers?.includes(player.id) ? 2 : tile.markers.indexOf(player.id);
       if (index !== -1) {
-        let rewardValue = 0;
+        let rewardValue: number;
         if (index === 0) rewardValue = tile.rewards.first;
         else if (index === 1) rewardValue = tile.rewards.second;
         else rewardValue = tile.rewards.others;

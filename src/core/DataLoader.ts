@@ -88,7 +88,7 @@ export class DataLoader {
 
       const [id, nom, type, texte, actionGratuite, couleurScan, revenue, cout, gain, contrainte] = columns;
 
-      let cost = 0;
+      let cost: number;
       let costType = CostType.CREDIT;
       const costStr = cout.trim().toLowerCase();
       if (costStr.includes('energie') || costStr.includes('energy')) {

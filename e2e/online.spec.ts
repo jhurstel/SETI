@@ -27,8 +27,8 @@ test('partie en ligne à deux : salle, liste des salles, commande vue des deux c
   await room.getByRole('button', { name: 'Rejoindre' }).click();
 
   // La partie commence chez les deux : tirage du premier joueur, puis mise en place (chacun réserve à son tour)
-  await dismissFirstPlayerDraw(alice);
-  await dismissFirstPlayerDraw(bob);
+  // Ensemble : l'animation se ferme d'elle-même, celle de Bob n'attend pas Alice
+  await Promise.all([dismissFirstPlayerDraw(alice), dismissFirstPlayerDraw(bob)]);
   const pages = [alice, bob];
   await expect.poll(async () => {
     for (const page of pages) await reserveIfAsked(page);
@@ -92,8 +92,8 @@ test("partie en ligne à deux avec l'extension : choix d'agence simultanés, ré
   await expect(room).toContainText('Agences spatiales', { timeout: 15_000 });
   await room.getByRole('button', { name: 'Rejoindre' }).click();
 
-  await dismissFirstPlayerDraw(alice);
-  await dismissFirstPlayerDraw(bob);
+  // Ensemble : l'animation se ferme d'elle-même, celle de Bob n'attend pas Alice
+  await Promise.all([dismissFirstPlayerDraw(alice), dismissFirstPlayerDraw(bob)]);
 
   // Les deux choisissent en même temps : la fenêtre de Bob reste ouverte après le choix d'Alice
   for (const page of [alice, bob]) {

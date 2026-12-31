@@ -398,7 +398,7 @@ export class SpeciesSystem {
 
         const species = updatedGame.species.find(s => s.name === board.speciesId);
 
-        let bonusToApply: Bonus = {};
+        let bonusToApply: Bonus;
         let costText = '';
         // Emplacement de la piste d'espèce effectivement occupé (sans objet pour le triangle)
         let speciesSlotIndex: number | undefined;

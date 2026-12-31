@@ -73,7 +73,7 @@ export const SlotTooltipContent: React.FC<{ game: Game; interactionState: Intera
     const isNextAvailable = index === Math.min(planetData!.orbiters.length, orbitSlots.length - 1);
 
     let canOrbit = false;
-    let orbitReason = "";
+    let orbitReason: string;
     if (playerProbe) {
       if (currentPlayer.hasPerformedMainAction || isRobot) {
         orbitReason = isRobot ? "Tour du robot" : "Action principale déjà effectuée";
@@ -90,7 +90,7 @@ export const SlotTooltipContent: React.FC<{ game: Game; interactionState: Intera
       orbitReason = "Nécessite une sonde sur la planète";
     }
 
-    let isClickable = false;
+    let isClickable: boolean;
     if (interactionState.type === 'REMOVING_ORBITER') {
       isClickable = isOccupied && !!player && player.id === currentPlayer.id && actions.orbit;
     } else {
@@ -104,8 +104,8 @@ export const SlotTooltipContent: React.FC<{ game: Game; interactionState: Intera
   }
 
   if (type === 'lander') {
-    let landSlots: Bonus[] = [];
-    let landers: Probe[] = [];
+    let landSlots: Bonus[];
+    let landers: Probe[];
 
     if (satelliteData) {
       landSlots = [satelliteData.landBonus];
@@ -131,7 +131,7 @@ export const SlotTooltipContent: React.FC<{ game: Game; interactionState: Intera
       : ProbeSystem.landingSlotForClick(game, planetData!.id, index, allowOccupiedLanding) !== null;
 
     let canLand = false;
-    let landReason = "";
+    let landReason: string;
     let landEnergyCost = 0;
 
     if (playerProbe) {
@@ -159,7 +159,7 @@ export const SlotTooltipContent: React.FC<{ game: Game; interactionState: Intera
       }
     }
 
-    let isClickable = false;
+    let isClickable: boolean;
     if (interactionState.type === 'REMOVING_LANDER') {
         isClickable = isOccupied && !!player && player.id === currentPlayer.id && actions.land;
     } else {

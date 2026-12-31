@@ -7,8 +7,24 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     groups:
+      # Paquets qui ne se mettent à jour qu'ensemble
+      eslint:
+        patterns: [eslint, '@eslint/*', typescript-eslint, eslint-plugin-*]
+      vite:
+        patterns: [vite, '@vitejs/*', esbuild]
       mineures:
         update-types: [minor, patch]
+    # Versions majeures que le reste des outils refuse encore : à retirer quand ils les acceptent
+    ignore:
+      # ts-jest (< 7) et typescript-eslint (< 6.1)
+      - dependency-name: typescript
+        versions: ['>=6.1']
+      # Entraîne Babel 8, alors que Jest 30 est en Babel 7
+      - dependency-name: '@vitejs/plugin-react'
+        versions: ['>=6']
+      # Suit la version de Node de la CI, de Netlify et de Render (22)
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule:
